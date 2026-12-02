@@ -23,6 +23,17 @@ async function countBlocks(page: Page): Promise<number> {
   return blocksOf(page).count();
 }
 
+/**
+ * Seleciona um bloco pelo teclado. Antes do primeiro ajuste à tela (`data-fitting` no canvas) o
+ * diagrama ainda está sendo medido e a seleção por Enter pode se perder; espera o ajuste acabar.
+ */
+async function selectBlock(page: Page, name: RegExp) {
+  await countBlocks(page);
+  await expect(page.locator('[data-fitting]')).toHaveCount(0);
+  await diagramOf(page).getByRole('group', { name }).focus();
+  await page.keyboard.press('Enter');
+}
+
 /** Adiciona um S3 pela paleta (pelo teclado), para o design ter uma alteração reconhecível. */
 async function addS3(page: Page) {
   const before = await countBlocks(page);
@@ -73,11 +84,8 @@ test('re-estimar a carga preenche o uso e preserva o override feito antes', asyn
   baseURL,
 }) => {
   const backend = await signedIn(page, baseURL);
-  const diagram = diagramOf(page);
-
   // Override à mão no armazenamento do S3 do template, antes de estimar.
-  await diagram.getByRole('group', { name: /^S3, Arquivos estáticos,/ }).focus();
-  await page.keyboard.press('Enter');
+  await selectBlock(page, /^S3, Arquivos estáticos,/);
   await page.getByRole('tab', { name: 'Bloco' }).click();
   const storage = page.getByRole('textbox', { name: 'Armazenamento' });
   await storage.fill('5000');
@@ -98,8 +106,7 @@ test('re-estimar a carga preenche o uso e preserva o override feito antes', asyn
   await expect(page.getByText('alterado à mão').first()).toBeVisible();
 
   // O Lambda não tinha override: recebe o valor estimado.
-  await diagram.getByRole('group', { name: /^Lambda, Tarefas assíncronas,/ }).focus();
-  await page.keyboard.press('Enter');
+  await selectBlock(page, /^Lambda, Tarefas assíncronas,/);
   await expect(page.getByRole('textbox', { name: 'Requisições por mês' })).toHaveValue('4000000');
   await expect(page.getByText('estimado pela LLM').first()).toBeVisible();
 });
