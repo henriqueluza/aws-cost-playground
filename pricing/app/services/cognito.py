@@ -16,7 +16,7 @@ from app.model import (
     ServiceSpec,
     region_filter,
 )
-from app.products import tiers
+from app.products import build_price, single_product
 
 _CODE = "AmazonCognito"
 _UNITS = frozenset({"CognitoUserPoolsMAU"})
@@ -72,18 +72,10 @@ def _free_tier(products: Sequence[Product]) -> FreeTier:
 def _price(products: Sequence[Product], region: str, sku: str, free: FreeTier) -> Price | None:
     operation, description, has_free = _SKUS[sku]
     found = _select(products, region, operation=operation)
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit not in _UNITS for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
-    # A AWS já desloca as faixas pela franquia; elas entram como vêm.
-    price_tiers = tiers(found[0].dimensions)
-    # Zero sai sempre "0" (`decimal_text`); 1ª faixa grátis contaria a franquia duas vezes.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {sku}")
-    return Price(sku, description, "MAU", price_tiers, free if has_free else None)
+    return build_price(product, sku, description, "MAU", _UNITS, free if has_free else None)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:
