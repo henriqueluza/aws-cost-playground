@@ -7,10 +7,18 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app import contracts as module
-from app.contracts import PRD_BLOCK_LEVELS, BlockType, Contracts, get_contracts, load_contracts
+from app.contracts import (
+    PRD_BLOCK_LEVELS,
+    BlocksFile,
+    BlockType,
+    Contracts,
+    EdgesFile,
+    get_contracts,
+    load_contracts,
+)
 
 REPO = Path(__file__).resolve().parents[2] / "contracts"
 RAW_BLOCKS = json.loads((REPO / "blocks.json").read_text())
@@ -69,67 +77,29 @@ def _arch(blocks: Json) -> Json:
     return _lambda(blocks)["attributes"][0]
 
 
-def _attrs(count: int) -> list[Json]:
-    return [{"key": f"k{i}", "options": ["a"]} for i in range(count)]
+EXAMPLES = REPO / "examples"
+MODELS: dict[str, type[BaseModel]] = {"blocks": BlocksFile, "edges": EdgesFile}
+CASES = [
+    (kind, verdict, path)
+    for kind in MODELS
+    for verdict in ("valid", "invalid")
+    for path in sorted((EXAMPLES / kind / verdict).glob("*.json"))
+]
 
 
-def _usages(blocks: Json, count: int) -> list[Json]:
-    return [{**_usage(blocks, "avgDurationMs"), "key": f"k{i}"} for i in range(count)]
+@pytest.mark.parametrize(("kind", "verdict", "path"), CASES, ids=lambda c: getattr(c, "name", c))
+def test_exemplos_compartilhados_com_o_web(kind: str, verdict: str, path: Path) -> None:
+    """Mesmos arquivos do `web/` (`contractExamples.test.ts`): o veredito tem de ser igual."""
+    if verdict == "valid":
+        MODELS[kind].model_validate_json(path.read_bytes())
+    else:
+        with pytest.raises(ValidationError):
+            MODELS[kind].model_validate_json(path.read_bytes())
 
 
-def _pairs(edges: Json, count: int) -> list[Json]:
-    return edges["kinds"][0]["pairs"][:1] * count
-
-
-def _at_limits(blocks: Json, edges: Json) -> None:
-    """32 atributos, 32 chaves de uso, 32 pares e textos de 40 caracteres: o teto de cada regra."""
-    usage = _usages(blocks, 32)
-    usage[0]["unit"] = "u" * 40
-    _lambda(blocks).update(attributes=_attrs(32), usage=usage, name="a" * 40)
-    edges["kinds"][0].update(pairs=_pairs(edges, 32), usage=usage)
-
-
-def test_aceita_contrato_nos_limites(tmp_path: Path) -> None:
-    contracts = load_contracts(_write(tmp_path, _at_limits))
-    block = contracts.blocks["aws.lambda"]
-    assert (len(block.attributes), len(block.usage), len(block.name)) == (32, 32, 40)
-    assert len(contracts.edges[RAW_EDGES["kinds"][0]["kind"]].pairs) == 32
-
-
-INVALID: dict[str, Mutation] = {
-    "33 atributos": lambda b, e: _lambda(b).update(attributes=_attrs(33)),
-    "33 chaves de uso no bloco": lambda b, e: _lambda(b).update(usage=_usages(b, 33)),
-    "33 chaves de uso na aresta": lambda b, e: e["kinds"][0].update(usage=_usages(b, 33)),
-    "33 pares": lambda b, e: e["kinds"][0].update(pairs=_pairs(e, 33)),
-    "33 opções": lambda b, e: _arch(b).update(options=[f"o{i}" for i in range(33)]),
-    "nome de 41 caracteres": lambda b, e: _lambda(b).update(name="a" * 41),
-    "opção de 65 caracteres": lambda b, e: _arch(b)["options"].append("a" * 65),
-    "padrão fora da faixa": lambda b, e: _usage(b, "avgDurationMs").update(default=900001),
-    "faixa vazia": lambda b, e: _usage(b, "avgDurationMs").update(min=120, max=120),
-    "integer com fração": lambda b, e: _usage(b, "requestsPerMonth").update(default=1.5),
-    "bool como número": lambda b, e: _usage(b, "avgDurationMs").update(default=True),
-    "chave repetida": lambda b, e: _lambda(b)["usage"].append(_usage(b, "avgDurationMs")),
-    "nível diferente do PRD": lambda b, e: _lambda(b).update(level="B"),
-    "categoria desconhecida": lambda b, e: _lambda(b).update(category="ml"),
-    "tipo repetido": lambda b, e: b.update(blocks=[*b["blocks"][:-1], _lambda(b)]),
-    "padrão de atributo fora das opções": lambda b, e: _arch(b).update(default="ppc"),
-    "padrão de atributo null": lambda b, e: _arch(b).update(default=None),
-    "opção repetida": lambda b, e: _arch(b)["options"].append("arm64"),
-    "opções de tipos diferentes": lambda b, e: _arch(b)["options"].append(1),
-    "opção 10**400": lambda b, e: _lambda(b)["attributes"][1]["options"].append(10**400),
-    "client fora de data": lambda b, e: e["kinds"][1]["pairs"][0]["targets"].append("client"),
-    "kind faltando": lambda b, e: e["kinds"].pop(),
-    "kind repetido": lambda b, e: e["kinds"].append(e["kinds"][0]),
-    "schemaVersion booleano": lambda b, e: b.update(schemaVersion=True),
-    "unidade de 41 caracteres": lambda b, e: _usage(b, "avgDurationMs").update(unit="a" * 41),
-    "kind sem pares": lambda b, e: e["kinds"][0].update(pairs=[]),
-}
-
-
-@pytest.mark.parametrize("mutate", INVALID.values(), ids=list(INVALID))
-def test_recusa_contrato_quebrado(tmp_path: Path, mutate: Mutation) -> None:
-    with pytest.raises(ValidationError):
-        load_contracts(_write(tmp_path, mutate))
+def test_cada_diretorio_de_exemplos_tem_casos() -> None:
+    found = {(kind, verdict) for kind, verdict, _ in CASES}
+    assert found == {(k, v) for k in MODELS for v in ("valid", "invalid")}
 
 
 def test_lista_de_opcoes_vazia_e_recusada_so_pela_regra_do_tamanho(tmp_path: Path) -> None:
