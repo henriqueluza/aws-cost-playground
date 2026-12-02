@@ -146,13 +146,14 @@ Dentro de cada feature do `web/`: `ui/` → `hooks/` → `application/` → `mod
 
 | Item | PK | SK | Atributos |
 |---|---|---|---|
-| Design | `USER#<sub>` | `DESIGN#<ulid>` | `name`, `region`, `schemaVersion`, `blockCount`, `sizeBytes`, `createdAt`, `updatedAt`, `version`, `doc` (JSON em string) |
+| Design (metadados) | `USER#<sub>` | `DESIGN#<ulid>` | `name`, `region`, `schemaVersion`, `blockCount`, `sizeBytes`, `createdAt`, `updatedAt`, `version`, `docVersion` |
+| Documento do design | `USER#<sub>` | `DOC#<ulid>` | `doc` (JSON em string), `version` (a do design quando o `doc` foi gravado) |
 | Quota do usuário | `USER#<sub>` | `QUOTA#<aaaa-mm-dd>` | `count`, `ttl` |
 | Quota global | `GLOBAL` | `QUOTA#<aaaa-mm-dd>` | `count`, `ttl` |
 
 - `<sub>` vem do JWT. Nunca do path nem do corpo.
 - `version` implementa trava otimista: a atualização é um `UpdateItem` com `ConditionExpression attribute_exists(PK) AND version = :esperada`, sem ler antes (um `PutItem` regravaria o item inteiro e obrigaria a ler `createdAt` e o `doc` ao renomear). Duas abas abertas não se sobrescrevem em silêncio: a versão desatualizada é 409 e nada é gravado (#54).
-- Listagem: `Query` em `PK` com `begins_with(SK, "DESIGN#")`, projetando tudo menos `doc`.
+- Listagem: `Query` em `PK` com `begins_with(SK, "DESIGN#")`, projetando os metadados. O item `DOC#` não entra nem na listagem nem na contagem do limite (ver "Documento em item próprio").
 - Limites validados na API: 10 designs por usuário, `doc` até 100 KB (100.000 bytes), 100 blocos por design. Eram 50 e 350 KB até a decisão da #277 (ver "Custo da listagem de designs").
 - O ponteiro para S3 previsto no discovery fica fora do MVP: um design de 20 blocos tem 8 KB. Acima de 100 KB a API responde 413. O ponteiro vira Issue quando alguém bater no limite.
 - Consistência forte só na quota. Os dois contadores sobem numa `TransactWriteItems` com `ADD count :1` e `ConditionExpression count < :limite` em cada item: ou os dois incrementam, ou a chamada é recusada com 429. Sem leitura antes da escrita. A condição implementada é `attribute_not_exists(count) OR count < :limite` (o item nasce no primeiro `Update` do dia) e o `ttl` entra por `if_not_exists`.
@@ -170,7 +171,7 @@ O `doc` fica no mesmo item dos metadados, e o DynamoDB cobra o item inteiro mesm
 
 - **c (feita na #386):** 10 designs por usuário e `doc` de até 100.000 bytes.
 - **b (manual do autor):** limite de taxa em `GET /designs` e `POST /designs` no API Gateway. É configuração de custo, feita à mão.
-- **a (depois do prazo):** separar o `doc` do resumo em outro item, com ADR novo. **É pré-requisito para reabrir o cadastro**, que fica fechado até depois da apresentação (#383).
+- **a (feita na #411):** separar o `doc` do resumo em outro item (ver "Documento em item próprio"). **Era pré-requisito para reabrir o cadastro** (#383).
 
 Pior caso de uma listagem, com leitura consistente (1 unidade de leitura a cada 4 KB):
 
@@ -184,6 +185,41 @@ Com 4 KB = 4.096 bytes, e arredondando para cima como o DynamoDB faz, são 4.273
 Por que c não basta sozinha, nem b: com a partição cheia, 1 requisição por segundo sustentada ainda lê 250 × 86.400 ≈ 21,6 milhões de unidades por dia (eram cerca de 380 milhões). Ao preço on-demand de us-east-1 usado na #277 (US$ 0,125 por milhão; conferir o preço atual), são cerca de US$ 2,70 por dia, contra cerca de US$ 47 antes. A ação do Budgets só desliga o proxy da LLM, não as rotas de designs. O que torna b + c suficiente agora é o cadastro fechado: o único usuário logado é o autor.
 
 O teto de 100 KB foi medido antes de ser fixado (`api/tests/test_design_limits.py`, na medida da API: bytes UTF-8 do JSON compacto): o template de 20 blocos tem 7.987 bytes e, com descrição de 2.000 caracteres e rótulos de 80 no pior caso de UTF-8, 21.259 bytes. Cabe 12 vezes como está e 4,7 vezes no pior caso.
+
+### Documento em item próprio (#411)
+
+Opção a da #277. O design tem dois itens na partição do usuário: `DESIGN#<ulid>` com os metadados e `DOC#<ulid>` com o `doc`. Listar e contar consultam só `begins_with(SK, "DESIGN#")`, então o DynamoDB lê e cobra só os metadados (algumas centenas de bytes por design). Ler um design faz dois `GetItem`. As ações do papel da `api` não mudam: nenhuma `TransactWriteItems`, nenhuma `BatchGetItem`, e a política fica como está (nada a aplicar).
+
+**Versões.** A trava otimista continua no item de metadados (`version`). Ele registra também `docVersion`, a versão em que o `doc` foi gravado pela última vez. O item `DOC#` guarda a mesma versão em `version`. Os dois concordam quando `DOC#.version = docVersion`.
+
+**Ordem das escritas e falha da segunda:**
+
+| Operação | 1ª escrita | 2ª escrita | Se a 2ª falhar |
+|---|---|---|---|
+| Criar e duplicar | `DOC#` (versão 1), condicional a não existir | `DESIGN#` (`PutItem` condicional) e a recontagem do limite | Apaga o `DOC#` (e o `DESIGN#`, se gravou) e responde o erro. Se a limpeza também falhar, sobra um `DOC#` sem metadados: não é listado, não conta no limite, ocupa até 100 KB e sai com a exclusão da conta |
+| Atualizar com `doc` | `DESIGN#` (`UpdateItem` com `version = :esperada`, grava `docVersion = version + 1`) | `DOC#`, condicional a não existir ou ter `version` menor | Os metadados já avançaram e o `doc` ficou no anterior. A leitura responde 503 por 60 s (`PENDING_DOC_SECONDS`, seis vezes o timeout de 10 s da função), porque a escrita ainda pode chegar. Depois disso a escrita morreu: a leitura devolve o `doc` anterior com a versão nova e os metadados derivados dele, e registra `StaleDoc` no log. O próximo salvamento com `doc` volta a alinhar os dois |
+| Renomear | `DESIGN#` | nenhuma (o `DOC#` só é lido para a resposta) | — |
+| Apagar | `DESIGN#` | `DOC#` | Sobra um `DOC#` sem metadados, que some num novo `DELETE` (idempotente) ou com a exclusão da conta |
+
+- Os metadados vão primeiro na atualização porque são a trava: só quem venceu a versão grava o `doc`. Com o `doc` primeiro, uma aba com versão velha sobrescreveria o documento antes de receber o 409.
+- Na criação o `doc` vai primeiro para que um design listado nunca aponte para um documento que não existe.
+- A condição `version < :nova` no `DOC#` impede que uma atualização mais antiga, atrasada, desfaça o `doc` de uma mais nova.
+- Dentro dos 60 s a leitura não devolve o `doc` anterior com a versão nova: o cliente o editaria e sobrescreveria o `doc` que ainda está a caminho.
+- Itens anteriores à #411 têm o `doc` nos metadados e não têm `docVersion`. A API ainda os lê assim; o primeiro salvamento com `doc` grava o `DOC#` e remove o `doc` dos metadados (`REMOVE doc` no mesmo `UpdateItem` da trava). Se a segunda escrita falhar nesse primeiro salvamento, o documento se perde e a leitura responde 500 até um novo salvamento com `doc`. Só o autor tem designs gravados antes da #411 (cadastro fechado).
+
+**Custo do pior caso** (partição cheia: 10 designs de 100.000 bytes; metadados com até cerca de 600 bytes, com nome de 80 caracteres no pior caso de UTF-8; leitura consistente, 1 unidade a cada 4 KB; escrita, 1 unidade a cada 1 KB):
+
+| Operação | Antes (item único) | Depois (dois itens) |
+|---|---|---|
+| `GET /designs` | ≈ 250 unidades de leitura | 1 a 2 unidades de leitura |
+| Contagem do limite (2 por criação e por duplicate) | ≈ 250 unidades de leitura cada | 1 a 2 cada |
+| `GET /designs/{id}` | 25 unidades de leitura | 1 + 25 |
+| Renomear | ≈ 98 unidades de escrita | 1 de escrita + 25 de leitura (a resposta traz o `doc`) |
+| Atualizar o `doc` | ≈ 98 unidades de escrita | 1 + ≈ 98 de escrita |
+| Atualização recusada com 409 | ≈ 98 unidades de escrita | 1 de escrita |
+| Apagar | ≈ 98 unidades de escrita | 1 + ≈ 98 de escrita |
+
+Com 1 listagem por segundo sustentada, a leitura cai de cerca de 21,6 milhões para cerca de 170 mil unidades por dia: de cerca de US$ 2,70 para cerca de US$ 0,02 por dia, ao preço on-demand de us-east-1 usado na #277 (US$ 0,125 por milhão; conferir o preço atual). O que continua caro é o que mexe no `doc` (salvar, ler, apagar), que a separação não muda; para esses vetores vale o limite de taxa da opção b. Um `DOC#` sem metadados custa só armazenamento (US$ 0,25 por GB-mês): mil deles, cerca de 100 MB, são US$ 0,025 por mês.
 
 ### Fluxo da estimativa de carga
 

@@ -1,4 +1,8 @@
-"""Itens de design na tabela única (ADR-0001): `PK = USER#<sub>`, `SK = DESIGN#<ulid>`.
+"""Itens de design na tabela única (ADR-0001, #411): `PK = USER#<sub>`, dois itens por design.
+
+`SK = DESIGN#<ulid>` guarda só os metadados (e a trava `version`); `SK = DOC#<ulid>` guarda o
+`doc` e a `version` em que ele foi gravado. Listar e contar leem só `DESIGN#`. Item anterior à
+#411 ainda pode ter o `doc` dentro dos metadados, sem `docVersion`.
 
 Toda chave sai de `_key`/`_pk`, a partir do `sub` do JWT. Só `GetItem`, `PutItem`, `UpdateItem`,
 `DeleteItem` e `Query`, as ações que a política do papel da função concede
@@ -30,6 +34,7 @@ from app.dynamo import get_table
 
 USER_PREFIX = "USER#"
 DESIGN_PREFIX = "DESIGN#"
+DOC_PREFIX = "DOC#"
 _UNAVAILABLE_CODES = frozenset(
     {
         "ProvisionedThroughputExceededException",
@@ -56,10 +61,10 @@ def _pk(user_id: str) -> str:
     return USER_PREFIX + user_id
 
 
-def _key(user_id: str, design_id: str) -> dict[str, str]:
+def _key(user_id: str, design_id: str, prefix: str = DESIGN_PREFIX) -> dict[str, str]:
     if not re.fullmatch(DESIGN_ID_PATTERN, design_id):
         raise ValueError("invalid design id")
-    return {"PK": _pk(user_id), "SK": DESIGN_PREFIX + design_id}
+    return {"PK": _pk(user_id), "SK": prefix + design_id}
 
 
 def _translate(exc: ClientError | BotoCoreError) -> DesignError:
@@ -124,6 +129,42 @@ def put_new(user_id: str, design_id: str, attributes: dict[str, Any]) -> bool:
     return not exists
 
 
+def put_doc(user_id: str, design_id: str, doc: str, version: int) -> bool:
+    """Grava o `doc` da `version` se o item não existe ou guarda um `doc` mais antigo.
+
+    `False` quando o item já guarda a `version` ou uma posterior: no design novo (`version` 1),
+    o id já existe; na atualização, outra escrita mais nova chegou antes e esta não a desfaz.
+    """
+    key = _key(user_id, design_id, DOC_PREFIX)
+    with _store_errors(tolerate=_CONDITION_FAILED) as superseded:
+        get_table().update_item(
+            Key=key,
+            UpdateExpression="SET #doc = :doc, #version = :version",
+            ConditionExpression="attribute_not_exists(PK) OR #version < :version",
+            ExpressionAttributeNames={"#doc": "doc", "#version": "version"},
+            ExpressionAttributeValues={":doc": doc, ":version": version},
+        )
+    return not superseded
+
+
+def get_doc(user_id: str, design_id: str) -> dict[str, Any] | None:
+    """O item `DOC#` como `{"doc", "version"}`, ou `None` se ele não existe."""
+    key = _key(user_id, design_id, DOC_PREFIX)
+    with _store_errors():
+        item = get_table().get_item(Key=key, ConsistentRead=True).get("Item")
+    if item is None:
+        return None
+    record = _record(item)
+    del record["id"]
+    return record
+
+
+def delete_doc(user_id: str, design_id: str) -> None:
+    key = _key(user_id, design_id, DOC_PREFIX)
+    with _store_errors():
+        get_table().delete_item(Key=key)
+
+
 def get(user_id: str, design_id: str) -> dict[str, Any] | None:
     key = _key(user_id, design_id)
     with _store_errors():
@@ -132,25 +173,31 @@ def get(user_id: str, design_id: str) -> dict[str, Any] | None:
 
 
 def update(
-    user_id: str, design_id: str, expected_version: int, attributes: dict[str, Any]
+    user_id: str,
+    design_id: str,
+    expected_version: int,
+    attributes: dict[str, Any],
+    remove: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """Grava `attributes` e `version + 1` só se a `version` gravada é `expected_version`.
+    """Grava `attributes`, apaga `remove` e grava `version + 1` se a `version` é a esperada.
 
     Escrita condicional, sem ler antes: a condição decide. Na recusa, o item antigo que o
     DynamoDB devolve só diz se ele existe (`VersionConflict`) ou não (`DesignNotFound`); a
     condição `attribute_exists(PK)` impede que o `UpdateItem` crie um item novo. Os nomes dos
     atributos vêm do serviço, nunca do corpo, e entram como `#aN` (nada de nome no texto).
     """
-    if not attributes or attributes.keys() & {"PK", "SK", "version"}:
+    if not attributes or (attributes.keys() | set(remove)) & {"PK", "SK", "version"}:
         raise ValueError("invalid update attributes")
     key = _key(user_id, design_id)
     names = {f"#a{i}": name for i, name in enumerate(attributes)}
+    names |= {f"#r{i}": name for i, name in enumerate(remove)}
     values = {f":a{i}": value for i, value in enumerate(attributes.values())}
     sets = "".join(f"#a{i} = :a{i}, " for i in range(len(attributes)))
+    removes = " REMOVE " + ", ".join(f"#r{i}" for i in range(len(remove))) if remove else ""
     try:
         response = get_table().update_item(
             Key=key,
-            UpdateExpression=f"SET {sets}#version = :next",
+            UpdateExpression=f"SET {sets}#version = :next{removes}",
             ConditionExpression="attribute_exists(PK) AND #version = :expected",
             ExpressionAttributeNames=names | {"#version": "version"},
             ExpressionAttributeValues=values
@@ -168,10 +215,14 @@ def update(
 
 
 def delete(user_id: str, design_id: str) -> None:
-    """Idempotente: apagar o que não existe na partição não é erro (nem toca outra partição)."""
+    """Apaga os metadados e depois o `doc`: o design some da lista antes de perder o documento.
+
+    Idempotente: apagar o que não existe na partição não é erro (nem toca outra partição).
+    """
     key = _key(user_id, design_id)
     with _store_errors():
         get_table().delete_item(Key=key)
+    delete_doc(user_id, design_id)
 
 
 def count(user_id: str) -> int:
