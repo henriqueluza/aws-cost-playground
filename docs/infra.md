@@ -79,7 +79,7 @@ O runtime `python3.14` das Lambdas já está resolvido (#307): o módulo `functi
 
 1. #166, #167, #169 e #338 (em `main`; a #338 traz o risco aceito pelo autor e o que ficou manual, em `infra/bootstrap/README.md`): permissões de escrita do apply. Além do Terraform, o deploy precisa de `s3:PutObject`/`s3:GetObject` no bucket de artefatos, de objetos do bucket do site, de `lambda:GetFunctionConfiguration` e de `cloudfront:CreateInvalidation`/`cloudfront:GetInvalidation`.
 2. #209 (em `main`): bucket de artefatos, um por ambiente, criado no bootstrap com `s3:PutObject`/`s3:GetObject` do papel apply só em `functions/*` (`infra/bootstrap/README.md`, "Bucket de artefatos"). O autor reaplica o bootstrap para criá-lo.
-3. #77: bootstrap aplicado, Environment `staging` restrito a `main` e primeiro apply manual.
+3. #77: bootstrap aplicado e Environment `staging` restrito a `main`. O primeiro apply de staging é feito pelo próprio workflow `deploy-staging.yml` (passos `package` e `terraform`), sem zip posto à mão.
 4. As variáveis da seção anterior.
 
 ## Produção

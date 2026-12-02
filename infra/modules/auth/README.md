@@ -36,9 +36,9 @@ module "auth" {
 }
 ```
 
-O exemplo descreve a composição da #21 e depende da #121: hoje o módulo `dns` só expõe `zone_id`, `domain_names` e `certificate_arns`. A saída `auth_domain` (que espera o registro A do site) e as variáveis `site_alias`, `api_alias` e `auth_alias` chegam com a #121. Até lá, `module.dns.domain_names["auth"]` dá o mesmo nome, mas não garante a ordem: o Cognito exige o registro A do domínio pai antes de criar o domínio.
+O exemplo descreve a composição da #21, como `infra/envs/staging/main.tf` a usa: o módulo `dns` expõe `auth_domain` (que só sai depois do registro A do site, e o Cognito exige esse registro antes de criar o domínio), `zone_id`, `domain_names` e `certificate_arns`, e aceita os alias `site_alias`, `api_alias` e `auth_alias` (#121).
 
-O caminho de volta é no módulo `dns` (variável `auth_alias`, da #121), que cria o registro do login:
+O caminho de volta é no módulo `dns` (variável `auth_alias`), que cria o registro do login:
 
 ```hcl
 auth_alias = {
