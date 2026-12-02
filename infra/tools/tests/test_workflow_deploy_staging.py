@@ -290,7 +290,7 @@ class DeployStepsTest(unittest.TestCase):
     def test_smoke_runs_the_versioned_script_against_the_release_manifest(self) -> None:
         run = joined(run_block(step(job("deploy"), "smoke")))
         if "smoke-test.sh" not in run:
-            self.skipTest("smoke de staging ainda inline: workflows-pending/321 não foi movido (#321)")
+            self.skipTest("smoke de staging ainda inline: workflow de staging ainda não usa scripts/smoke-test.sh (#321)")
         self.assertEqual(
             run,
             'scripts/smoke-test.sh "$SITE_URL" "$API_BASE_URL" "$RUNNER_TEMP/config.json" '

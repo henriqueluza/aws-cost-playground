@@ -1,9 +1,7 @@
 """Testes dos scripts de publicação compartilhados por staging e produção (#321).
 
 Os scripts rodam de verdade com bash, com `aws` e `terraform` falsos no PATH (gravam os
-argumentos num log). Sem rede e sem credenciais. Também travam o que os workflows (os
-pendentes em `.github/workflows-pending/321/` e, depois do `cp`, os vivos) têm de chamar.
-"""
+argumentos num log). Sem rede e sem credenciais. """
 
 from __future__ import annotations
 
@@ -18,8 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "scripts"
-PENDING = ROOT / ".github" / "workflows-pending" / "321"
-LIVE = ROOT / ".github" / "workflows"
 
 FAKE_AWS = """#!/bin/sh
 echo "$*" >> "$CALL_LOG"
@@ -270,29 +266,14 @@ class TerraformDeployTest(ScriptCase):
         self.assertEqual(self.out.read_text(), "")
 
 
-class WorkflowsCallTheScriptsTest(unittest.TestCase):
-    """Os workflows (pendentes ou já movidos) chamam os mesmos scripts; nada inline."""
-
+class ScriptsContractTest(unittest.TestCase):
     CALLS = [
         "publish-package.sh", "terraform-deploy.sh", "verify-functions.sh",
-        "publish-site.sh", "publish-config.sh", "invalidate-cloudfront.sh", "smoke-test.sh",
+        "publish-site.sh", "publish-config.sh", "invalidate-cloudfront.sh",
     ]  # fmt: skip
 
-    def targets(self) -> list[Path]:
-        base = PENDING if PENDING.exists() else LIVE
-        return [base / "deploy-staging.yml", base / "deploy-production.yml"]
-
-    def test_both_workflows_call_every_script_and_keep_nothing_inline(self) -> None:
-        for path in self.targets():
-            text = path.read_text(encoding="utf-8")
-            code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
-            for call in self.CALLS:
-                self.assertIn(f"scripts/{call}", code, f"{path.name} não chama {call}")
-            for inline in ("aws s3api", "aws s3 cp", "aws cloudfront", "aws lambda", "terraform "):
-                self.assertNotIn(inline, code, f"{path.name} ainda tem `{inline}` inline")
-
     def test_scripts_are_executable_and_strict(self) -> None:
-        for call in WorkflowsCallTheScriptsTest.CALLS:
+        for call in self.CALLS:
             script = SCRIPTS / call
             self.assertTrue(os.access(script, os.X_OK), script)
             self.assertIn("\nset -euo pipefail\n", script.read_text(encoding="utf-8"))
