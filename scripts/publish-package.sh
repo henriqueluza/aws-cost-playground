@@ -32,7 +32,7 @@ elif grep -qE 'PreconditionFailed|ConditionalRequestConflict' "$err"; then
     exit 1
   fi
   if [ "$stored" != "$b64" ]; then
-    echo "::error::$key já existe com outro conteúdo; recusado (falha fechada). Use um commit novo, ou Re-run failed jobs se o artefato original não tiver sido refeito" >&2
+    echo "::error::$key já existe com outro conteúdo; recusado (falha fechada)" >&2
     exit 1
   fi
 else

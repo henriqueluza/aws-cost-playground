@@ -189,7 +189,9 @@ class DeployStepsTest(unittest.TestCase):
         self.assertRegex(chunk, r"(?m)^\s+working-directory: release-src/infra/envs/production\s*$")
         self.assertIn("TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET_PRODUCTION }}", chunk)
         run = run_block(chunk)
-        self.assertIn("/infra/tools/plan_guard.py", expand(run))
+        self.assertIn('"$GITHUB_WORKSPACE/infra/tools/plan_guard.py"', run)
+        self.assertNotIn("release-src/infra/tools/plan_guard.py", expand(run))
+        self.assertNotIn("release-src/scripts/", expand(run))
         self.assertNotIn("TF_STATE_BUCKET_STAGING", CODE)
 
     def test_no_step_is_conditional_or_allowed_to_fail(self) -> None:
