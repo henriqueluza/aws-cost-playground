@@ -204,7 +204,7 @@ Geradores em `model/generators/lambda.ts`, `sqs.ts` e `dynamodb.ts`.
 
 - **Recursos:** `aws_dynamodb_table`.
 - **Do design:** `capacityMode`. `provisioned` vira `PROVISIONED` com `read_capacity` e `write_capacity` tirados de `provisionedReadUnits` e `provisionedWriteUnits` do uso, com mínimo 1; o outro modo vira `PAY_PER_REQUEST`.
-- **Padrões seguros:** criptografia em repouso, recuperação pontual e `deletion_protection_enabled = true`.
+- **Padrões seguros:** recuperação pontual e `deletion_protection_enabled = true`. Sem bloco `server_side_encryption`: a tabela é criptografada em repouso pela chave própria da AWS (padrão do serviço, sem custo). `enabled = true` usaria a chave gerenciada do KMS, que cobra requisições que o painel de custo não mostra; um comentário no arquivo gerado registra isso.
 
 ### O que cada aresta cria
 
