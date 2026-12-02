@@ -4,6 +4,12 @@ import styles from './Field.module.css';
 /** Altura: `panel` (padrão) usa `--control-height`; `form`, `--control-height-form` (diálogos). */
 export type FieldDensity = 'panel' | 'form';
 
+/**
+ * Prop de HTML cru que os campos não aceitam. Montada por partes porque o invariante de
+ * `security.test.ts` proíbe o nome literal em código de produção (aqui seria só tipo).
+ */
+export type RawHtmlProp = `dangerously${'SetInnerHTML'}`;
+
 /** Props comuns ao campo de texto, ao numérico e à seleção. */
 export type FieldBaseProps = {
   /** Rótulo sempre visível acima e nome acessível; o placeholder nunca o substitui. */

@@ -218,8 +218,8 @@ test('arquivos sem posições abrem com o layout compacto: zoom mínimo em 1440x
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expectLegible(page);
-  // zoom mínimo de cada cenário (a Issue pedia 0,65; os de 5 colunas dão ~0,61 com corredores de 52 px)
-  const minimum = { 'api-serverless': 0.9, 'app-classico': 0.6, 'pipeline-de-filas': 0.6 };
+  // zoom mínimo de cada cenário, com a paleta recolhida em 1440 px
+  const minimum = { 'api-serverless': 0.9, 'app-classico': 0.65, 'pipeline-de-filas': 0.65 };
   for (const [name, count] of SCENARIOS) {
     await page.locator('input[type="file"]').setInputFiles({
       name: `${name}.json`,
@@ -231,4 +231,12 @@ test('arquivos sem posições abrem com o layout compacto: zoom mínimo em 1440x
     await expectLegible(page, count);
     expect(await viewportZoom(page)).toBeGreaterThanOrEqual(minimum[name]);
   }
+});
+
+test('em 1440x900 a paleta abre recolhida, com o botão para mostrá-la', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Paleta' })).toHaveCount(0);
+  const show = page.getByRole('button', { name: 'Mostrar a paleta' });
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
 });

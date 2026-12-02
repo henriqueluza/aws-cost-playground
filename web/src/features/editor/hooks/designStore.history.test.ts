@@ -79,7 +79,15 @@ const MUTATIONS: Record<string, (s: DesignStore) => void> = {
   newDesign: (s) => s.getState().newDesign(),
 };
 /** Ações que não tocam o documento nem o layout: não entram no histórico. */
-const NOT_DOCUMENT = ['select', 'markSaved', 'undo', 'redo', 'beginGesture', 'endGesture'];
+const NOT_DOCUMENT = [
+  'select',
+  'markSaved',
+  'setServerLinked',
+  'undo',
+  'redo',
+  'beginGesture',
+  'endGesture',
+];
 
 describe('histórico: toda ação da store é desfazível', () => {
   const actions = Object.entries(setup().getState())

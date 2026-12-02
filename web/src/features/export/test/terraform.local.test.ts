@@ -38,6 +38,7 @@ const serverlessOnly = design(
   ],
   [
     ['cdn', 'site'],
+    ['cdn', 'archive'],
     ['cdn', 'client'],
     ['queue', 'worker'],
     ['worker', 'queue'],

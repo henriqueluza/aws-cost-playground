@@ -153,7 +153,7 @@ Geradores em `model/generators/s3.ts` e `cloudfront.ts`.
 - **Recursos:** `aws_cloudfront_distribution`, `data "aws_cloudfront_cache_policy"` (`Managed-CachingOptimized`) e, com bucket ligado, `aws_cloudfront_origin_access_control` (`s3`, `always`, `sigv4`).
 - **Do design:** nada. O bloco não tem atributos.
 - **Padrões seguros:** `redirect-to-https`, métodos `GET` e `HEAD`, certificado padrão do CloudFront, sem restrição geográfica.
-- **Aresta `data` CloudFront → S3:** cada bucket ligado vira uma origem privada na distribuição, lida pelo Origin Access Control. O comportamento padrão aponta para a primeira origem e a distribuição ganha `default_root_object = "index.html"`.
+- **Aresta `data` CloudFront → S3:** cada bucket ligado vira uma origem privada na distribuição, lida pelo Origin Access Control. O comportamento padrão aponta para a primeira origem e a distribuição ganha `default_root_object = "index.html"`. Cada origem seguinte ganha um `ordered_cache_behavior` com `path_pattern = "/<nome do bucket>/*"` (o nome de recurso do bucket, na ordem das arestas); o objeto precisa ter essa chave no bucket. O Origin Access Control se chama `<nome>-<hash>`, com hash FNV-1a de 8 hex dos ids e nomes dos blocos do design: estável, sem valor aleatório, e diferente entre designs, para dois exports na mesma conta não colidirem.
 - **Sem aresta:** a origem é o domínio informado em `var.<nome>__origin_domain` (variável sem padrão), só HTTPS e TLS 1.2.
 
 ### Limites assumidos

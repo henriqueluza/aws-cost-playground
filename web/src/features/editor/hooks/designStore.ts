@@ -57,6 +57,8 @@ export type DesignActions = {
   newDesign(): void;
   /** Marca `saved` (por omissão, o documento atual) como salvo: zera o aviso de alteração pendente. */
   markSaved(saved?: DesignDocument): void;
+  /** Quem guarda o vínculo com o servidor avisa aqui: baixar o arquivo não vale como salvar nele. */
+  setServerLinked(linked: boolean): void;
   /** Desfaz o último passo; devolve o que foi desfeito, ou `null` se não havia. */
   undo(): StepKind | null;
   redo(): StepKind | null;
@@ -74,6 +76,8 @@ export type DesignStoreState = EditorState &
   DesignActions & {
     readonly history: History;
     readonly baseline: DesignDocument;
+    /** O design está vinculado a um salvo no servidor (só esse caso mantém o aviso após baixar). */
+    readonly serverLinked: boolean;
     readonly replacements: number;
   };
 export type DesignStore = StoreApi<DesignStoreState>;
@@ -153,6 +157,7 @@ export function createDesignStore(
       ...initial,
       baseline: initial.document,
       replacements: 0,
+      serverLinked: false,
       history: EMPTY_HISTORY,
       addBlock: (block, position) => {
         if (!finite(position)) return fail('invalid-position');
@@ -220,6 +225,7 @@ export function createDesignStore(
           replacements: get().replacements + 1,
         })),
       markSaved: (saved = get().document) => set({ baseline: saved }),
+      setServerLinked: (linked) => set({ serverLinked: linked }),
       newDesign: () => {
         const template = referenceDesign();
         set((s) => ({

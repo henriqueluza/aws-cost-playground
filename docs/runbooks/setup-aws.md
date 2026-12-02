@@ -461,7 +461,7 @@ Vale saber:
 
 ### Reabrir o cadastro
 
-Não é só trocar a variável. Antes, precisam estar em `main` a opção a da #277 e a opção b da #284 (ADR, "Cadastro fechado"). Depois, por PR com revisão normal: `self_signup_enabled = true` em `infra/envs/production/terraform.tfvars`. O plano mostra uma atualização in-place do pool (`allow_admin_create_user_only: true → false`), sem substituição, e o deploy seguinte publica `"selfSignupEnabled": true` no `/config.json`: o site volta a mostrar "Criar conta" sem novo build.
+Não é só trocar a variável. Antes, precisam estar em `main` a opção a da #277 (feita na #411) e a opção b da #284 (ADR, "Cadastro fechado"). Depois, por PR com revisão normal: `self_signup_enabled = true` em `infra/envs/production/terraform.tfvars`. O plano mostra uma atualização in-place do pool (`allow_admin_create_user_only: true → false`), sem substituição, e o deploy seguinte publica `"selfSignupEnabled": true` no `/config.json`: o site volta a mostrar "Criar conta" sem novo build.
 
 ## 8. Catálogo de preços (#77)
 

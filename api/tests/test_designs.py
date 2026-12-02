@@ -54,7 +54,10 @@ def create(app: FastAPI, name: str = "Loja", doc: Any = None, *, sub: str = USER
 
 
 def seed(count: int, *, sub: str = USER_A, **changes: Any) -> list[str]:
-    """Grava `count` designs válidos direto no repositório (sem passar pelo limite)."""
+    """Grava `count` designs válidos direto no repositório (sem passar pelo limite).
+
+    No formato anterior à #411 (`doc` nos metadados, sem item `DOC#`), que a API ainda lê.
+    """
     stamp = "2026-11-01T00:00:00.000Z"
     attributes = {"name": "s", "region": "us-east-1", "schemaVersion": 1, "blockCount": 0}
     attributes |= {"sizeBytes": 1, "createdAt": stamp, "updatedAt": stamp, "version": 1}
@@ -68,6 +71,15 @@ def stored(table: Any) -> list[dict[str, Any]]:
     return list(table.scan()["Items"])  # só no teste: a API nunca usa Scan
 
 
+def designs(table: Any) -> list[dict[str, Any]]:
+    """Itens de metadados. Falha se um `DOC#` sobrou sem metadados, ou faltou a um design."""
+    items = stored(table)
+    meta = [item for item in items if item["SK"].startswith("DESIGN#")]
+    docs = {item["SK"].removeprefix("DOC#") for item in items if item["SK"].startswith("DOC#")}
+    assert docs == {item["SK"].removeprefix("DESIGN#") for item in meta if "docVersion" in item}
+    return meta
+
+
 def test_criar_grava_o_item_do_adr_na_particao_do_sub(app: FastAPI, table: Any) -> None:
     design = create(app, "  Loja  ")
     assert re.fullmatch(DESIGN_ID_PATTERN, design["id"])
@@ -79,11 +91,13 @@ def test_criar_grava_o_item_do_adr_na_particao_do_sub(app: FastAPI, table: Any) 
     assert ISO_MS.fullmatch(design["createdAt"])
     assert design["doc"] == ADR
 
-    (item,) = stored(table)
+    (item,) = designs(table)
     assert (item["PK"], item["SK"]) == (f"USER#{USER_A}", f"DESIGN#{design['id']}")
-    assert set(item) == {"PK", "SK", "doc"} | META
-    assert json.loads(item["doc"]) == ADR
+    assert set(item) == {"PK", "SK", "docVersion"} | META  # o `doc` fica no outro item (#411)
     assert {key: item[key] for key in META} == {key: design[key] for key in META}
+    doc_item = table.get_item(Key={"PK": item["PK"], "SK": f"DOC#{design['id']}"})["Item"]
+    assert set(doc_item) == {"PK", "SK", "doc", "version"}
+    assert (json.loads(doc_item["doc"]), doc_item["version"], item["docVersion"]) == (ADR, 1, 1)
 
 
 def test_ids_sao_ulids_distintos_do_servidor() -> None:
@@ -107,7 +121,8 @@ def test_corpo_cabecalho_e_query_nao_escolhem_particao_nem_id(app: FastAPI, tabl
     status, _, design = invoke(app, event)
     assert (status, design["version"]) == (201, 1)
     assert design["id"] != MISSING
-    assert [item["PK"] for item in stored(table)] == [f"USER#{USER_A}"]
+    assert {item["PK"] for item in stored(table)} == {f"USER#{USER_A}"}
+    assert len(designs(table)) == 1
 
 
 def test_ler_devolve_o_que_foi_criado_e_404_sem_existir(app: FastAPI) -> None:
@@ -184,7 +199,7 @@ def test_limite_de_designs_responde_409_sem_gravar(app: FastAPI, table: Any) -> 
     create(app)
     status, problem = call(app, "POST", "/designs", {"name": "n", "doc": ADR})
     assert (status, problem["detail"]) == (409, "Design limit reached")
-    assert len(stored(table)) == service.MAX_DESIGNS + 3
+    assert len(designs(table)) == service.MAX_DESIGNS + 3
     assert call(app, "POST", "/designs", {"name": "n", "doc": ADR}, sub=USER_B)[0] == 201
 
 
