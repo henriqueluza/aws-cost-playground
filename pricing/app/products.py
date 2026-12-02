@@ -2,11 +2,11 @@
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from decimal import Decimal
 from types import MappingProxyType
 
-from app.model import Dimension, PricingError, Product, Tier, decimal_text
+from app.model import Dimension, FreeTier, Price, PricingError, Product, Tier, decimal_text
 
 _MAX_RAW = 200_000
 _MAX_FAMILY = 128
@@ -111,3 +111,43 @@ def tiers(dimensions: Sequence[Dimension]) -> tuple[Tier, ...]:
         if end is not None:
             expected = end
     return tuple(Tier(up_to=x.end, unit_price=x.usd) for x in ordered)
+
+
+def single_product(found: Sequence[Product], sku: str) -> Product | None:
+    """O único produto que casou com o SKU; `None` se nenhum casou, erro se houver mais de um."""
+    if len(found) > 1:
+        raise PricingError(f"mais de um produto da AWS: {sku}")
+    return found[0] if found else None
+
+
+def check_units(product: Product, sku: str, aws_units: str | Collection[str]) -> None:
+    """Recusa dimensão em outra unidade (preço por 1.000 unidades daria custo 1.000x)."""
+    allowed = frozenset({aws_units}) if isinstance(aws_units, str) else aws_units
+    if any(d.unit not in allowed for d in product.dimensions):
+        raise PricingError(f"unidade da AWS inesperada: {sku}")
+
+
+def build_price(
+    product: Product,
+    sku: str,
+    description: str,
+    unit: str,
+    aws_units: str | Collection[str],
+    free: FreeTier | None = None,
+    *,
+    every_tier_priced: bool = False,
+) -> Price:
+    """Monta o `Price` conferindo unidade e preço zero (zero sai sempre "0", por `decimal_text`).
+
+    Faixa grátis contaria a franquia duas vezes (ou seria franquia não declarada). Por padrão
+    só a primeira faixa é conferida; `every_tier_priced` confere todas.
+    """
+    check_units(product, sku, aws_units)
+    if every_tier_priced:
+        if any(d.usd == "0" for d in product.dimensions):
+            raise PricingError(f"faixa sem preço: {sku}")
+        return Price(sku, description, unit, tiers(product.dimensions), free)
+    price_tiers = tiers(product.dimensions)
+    if price_tiers[0].unit_price == "0":
+        raise PricingError(f"primeira faixa sem preço: {sku}")
+    return Price(sku, description, unit, price_tiers, free)

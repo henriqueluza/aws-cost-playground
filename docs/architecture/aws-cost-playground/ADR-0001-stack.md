@@ -273,7 +273,7 @@ Exigência do autor no Gate 2: nenhum agente pode apagar a infra por acidente. A
 | Camada | Trava |
 |---|---|
 | Agente | Nunca roda `apply`, `destroy`, `import` nem comandos de estado; o hook do repositório bloqueia. O papel `plan` usado em PR é só leitura |
-| Código | `lifecycle { prevent_destroy = true }` em tudo que guarda dado ou identidade: tabela DynamoDB, User Pool do Cognito, buckets, zona do Route 53, papéis IAM das funções. O parâmetro do SSM é criado à mão e não é recurso do Terraform |
+| Código | `lifecycle { prevent_destroy = true }` em tudo que guarda dado ou identidade: tabela DynamoDB, User Pool do Cognito, buckets, papéis IAM das funções. A zona do Route 53 é do autor e fora do Terraform (o módulo `dns` só a lê). O parâmetro do SSM é criado à mão e não é recurso do Terraform |
 | Serviço | Proteção contra exclusão ligada na tabela DynamoDB e no User Pool; versionamento nos buckets; PITR na tabela de produção |
 | CI | Um passo `plan-guard` lê o plano em JSON e reprova o PR se houver `delete` ou `replace` em qualquer recurso. Só o autor libera, com a label `infra:destroy-approved`, e o PR recebe `needs-human` |
 | IAM | Os papéis `apply-staging` e `apply-production` têm negação explícita para `dynamodb:DeleteTable`, `cognito-idp:DeleteUserPool`, `s3:DeleteBucket` e `route53:DeleteHostedZone`. Mesmo um plano destrutivo aprovado por engano falha no apply |

@@ -102,7 +102,7 @@ Chaves: `apiBaseUrl`, `cognitoAuthority`, `cognitoClientId` e `selfSignupEnabled
 
 ## Primeiro apply (feito pelo autor)
 
-- O zip das funções precisa existir no bucket de artefatos antes.
+- O workflow `deploy-staging.yml` faz a primeira aplicação de staging sozinho: o passo `package` sobe o zip para `functions/<sha>.zip` e o passo `terraform` aplica. Não ponha o zip à mão: uma chave já existente com outro conteúdo faz a publicação desse commit falhar fechada. O workflow só dispara por `push` em `main`; para a primeira publicação sem esperar um merge, reexecute a última execução. O bucket de artefatos (bootstrap) e as variáveis do GitHub precisam existir antes.
 - A validação do ACM e o domínio do Cognito podem levar até ~1 h; se falhar por tempo, rode o plan de novo.
 - O parâmetro do SSM com a chave da Claude API **não é criado pelo Terraform**. O autor o cria à mão, com o nome da saída `llm_api_key_parameter_name` (ver `modules/functions/README.md`), e só então muda `llm_enabled` para `true` por PR. Até lá fica `false`, nos dois ambientes.
 - O e-mail de `alarm_email` recebe uma confirmação de assinatura do SNS, que precisa ser aceita; sem ela nenhum alarme chega (ver `modules/alarms/README.md` e `docs/runbooks/alarmes.md`).

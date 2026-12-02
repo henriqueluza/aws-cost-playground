@@ -19,8 +19,8 @@ do catálogo, nunca texto da AWS.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from app.model import Filter, Price, PricingError, Product, Query, ServiceSpec, region_filter
-from app.products import tiers
+from app.model import Filter, Price, Product, Query, ServiceSpec, region_filter
+from app.products import build_price, single_product
 
 _CODE = "AmazonEC2"
 # Ordem do contrato (`contracts/blocks.json`).
@@ -98,17 +98,10 @@ def _select(products: Sequence[Product], region: str, **attributes: str) -> list
 def _price(products: Sequence[Product], region: str, sku: str) -> Price | None:
     spec = _SKUS[sku]
     found = _select(products, region, **spec.attributes)
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit != spec.aws_unit for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
-    price_tiers = tiers(found[0].dimensions)
-    # Zero sai sempre "0" (`decimal_text`); faixa grátis aqui seria franquia não declarada.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {sku}")
-    return Price(sku, spec.description, spec.unit, price_tiers)
+    return build_price(product, sku, spec.description, spec.unit, spec.aws_unit)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:

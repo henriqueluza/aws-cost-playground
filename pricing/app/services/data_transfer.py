@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.model import Filter, FreeTier, Price, PricingError, Product, Query, ServiceSpec
-from app.products import tiers
+from app.products import build_price, single_product
 
 _CODE = "AWSDataTransfer"
 _FAMILY = "Data Transfer"
@@ -93,21 +93,17 @@ def _free_tier(products: Sequence[Product]) -> FreeTier:
 def _price(products: Sequence[Product], region: str, sku: str, free: FreeTier) -> Price | None:
     spec = _SKUS[sku]
     found = _select(products, _wanted(region, spec))
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit != _UNIT for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
-    # Zero sai sempre "0" (`decimal_text`); faixa grátis contaria a franquia duas vezes.
-    if any(d.usd == "0" for d in found[0].dimensions):
-        raise PricingError(f"faixa sem preço: {sku}")
-    return Price(
+    return build_price(
+        product,
         sku,
         spec.description,
         _UNIT,
-        tiers(found[0].dimensions),
+        _UNIT,
         free if sku == _OUT else None,
+        every_tier_priced=True,
     )
 
 

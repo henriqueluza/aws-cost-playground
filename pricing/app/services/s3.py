@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.model import Filter, Price, PricingError, Product, Query, ServiceSpec, region_filter
-from app.products import tiers
+from app.products import build_price, single_product
 
 _PREFIX = {"us-east-1": "", "sa-east-1": "SAE1-"}
 _CODE = "AmazonS3"
@@ -81,21 +81,13 @@ def _pick(item: _Item, region: str, prefix: str, products: Sequence[Product]) ->
         and p.attributes.get("regionCode") == region
         and (item.volume_type is None or p.attributes.get("volumeType") == item.volume_type)
     ]
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {item.sku}")
-    return found[0] if found else None
+    return single_product(found, item.sku)
 
 
 def _price(item: _Item, product: Product) -> Price:
     """Preço do item; recusa outra unidade (preço por 1.000 requisições daria custo 1.000x)."""
-    if any(d.unit != item.kind.aws_unit for d in product.dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {item.sku}")
-    price_tiers = tiers(product.dimensions)
-    # Zero sai sempre "0" (`decimal_text`); 1ª faixa grátis é a franquia, fora do contrato.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {item.sku}")
     description = item.kind.description.format(item.storage_class)
-    return Price(item.sku, description, item.kind.unit, price_tiers)
+    return build_price(product, item.sku, description, item.kind.unit, item.kind.aws_unit)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:

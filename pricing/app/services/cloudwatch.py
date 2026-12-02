@@ -22,7 +22,7 @@ from app.model import (
     ServiceSpec,
     region_filter,
 )
-from app.products import tiers
+from app.products import build_price, single_product
 
 _CODE = "AmazonCloudWatch"
 
@@ -122,17 +122,10 @@ def _free_tier(products: Sequence[Product], sku: str) -> FreeTier:
 def _price(products: Sequence[Product], region: str, sku: str, free: FreeTier) -> Price | None:
     spec = _SKUS[sku]
     found = _select(products, region, **spec.attributes)
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit != spec.aws_unit for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
-    price_tiers = tiers(found[0].dimensions)
-    # Zero sai sempre "0" (`decimal_text`); 1ª faixa grátis contaria a franquia duas vezes.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {sku}")
-    return Price(sku, spec.description, spec.unit, price_tiers, free)
+    return build_price(product, sku, spec.description, spec.unit, spec.aws_unit, free)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:
