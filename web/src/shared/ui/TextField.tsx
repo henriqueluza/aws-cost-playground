@@ -1,10 +1,26 @@
 import type { ComponentPropsWithRef } from 'react';
-import { Field, fieldBoxClass, useFieldControl, type FieldBaseProps } from './Field';
+import {
+  Field,
+  fieldBoxClass,
+  useFieldControl,
+  type FieldBaseProps,
+  type RawHtmlProp,
+} from './Field';
 
 /** Atributos nativos do `<input>` que o chamador pode passar; o resto o campo controla. */
 export type NativeInputProps = Omit<
   ComponentPropsWithRef<'input'>,
-  'className' | 'style' | 'type' | 'id' | 'size' | 'children' | 'aria-invalid' | 'aria-describedby'
+  | 'className'
+  | 'style'
+  | 'type'
+  | 'id'
+  | 'size'
+  | 'children'
+  | RawHtmlProp
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'aria-invalid'
+  | 'aria-describedby'
 >;
 
 export type TextFieldProps = NativeInputProps & FieldBaseProps;
