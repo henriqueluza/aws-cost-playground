@@ -54,7 +54,6 @@ Nenhum segredo vai em código nem em variável commitada.
 - `design_document.py` — modelos Pydantic do documento do design, equivalentes ao schema zod do `web/`.
 - `contracts.py` — leitor de `contracts/blocks.json` e `contracts/edges.json` (`load_contracts()`, `get_contracts()`).
 - `designs/`, `estimates/`, `quotas/`, `account/` — um pacote por funcionalidade. `designs/` segue `router` → `service` → `repository`, com `schemas.py` (entradas e saídas) e `errors.py` (`DesignError` e subclasses, com status e `detail` fixos). A `DesignRoute`, em `designs/router.py`, converte `DesignError` em problem details. `quotas/` e `account/` também seguem `router` → `service.py` → `repository.py` (`account/` sem schemas; o `service.py` dele tem a ordem da exclusão e o Cognito). `estimates/` tem `router.py`, `service.py` e `schemas.py`, sem repositório próprio (usa o serviço de `quotas/` e o `claude_client.py`).
-- `account/marker.py` — marcador de conta excluída (`PK = USER#<sub>`, `SK = ACCOUNT#DELETED`, `ttl`) e `ensure_active()`, a primeira linha dos handlers de escrita: 403 se o marcador existe, 503 se a leitura falha.
 - `estimates/prompt.py` — system prompt fixo, JSON Schema da saída e `build_plan()`, que monta a mensagem para a LLM. Puro: sem rede, SDK nem AWS.
 - `estimates/revalidation.py` — `revalidate()`, que trata a saída da LLM como entrada hostil e monta o resultado do zero. Puro.
 - `estimates/claude_client.py` — `ClaudeClient` (`prepare()` e `estimate()`), `EstimateError`, `UsageEstimate` e `get_claude_client()`. Único ponto que chama o SSM e a Claude API.
@@ -138,10 +137,9 @@ Toda falha é um `EstimateError` com `code` e mensagem fixos; os tokens vêm pre
 
 ### Rota de estimativa
 
-`POST /estimates` (`estimates/service.py`, `estimate_usage`) é onde o teto de gasto com a LLM é aplicado. Ordem: 401 → 413 (corpo) → 422 (`ProtectedRoute` e Pydantic) → 403 (conta excluída, `ensure_active`) → `prepare` (interruptor e tamanho, sem rede) → `consume` (quota) → `estimate` (uma chamada, sem nova tentativa). Sem nada a estimar, o `consume` é trocado por uma leitura da quota e não há chamada.
+`POST /estimates` (`estimates/service.py`, `estimate_usage`) é onde o teto de gasto com a LLM é aplicado. Ordem: 401 → 413 (corpo) → 422 (`ProtectedRoute` e Pydantic) → `prepare` (interruptor e tamanho, sem rede) → `consume` (quota) → `estimate` (uma chamada, sem nova tentativa). Sem nada a estimar, o `consume` é trocado por uma leitura da quota e não há chamada.
 
 - Entrada inválida e interruptor desligado não consomem quota.
-- Conta excluída (#412) responde 403 antes de `prepare`: não consome quota nem chama a LLM. Leitura do marcador com falha responde 503, também antes de `prepare`. Nenhum dos dois grava evento `app.estimate` (o 403 grava `write refused for deleted account` em `app.account`).
 - Diagrama sem nada a estimar (sem blocos, ou só com itens sem chave de uso no contrato) também não: a decisão sai do plano (`EstimatePlan.nothing_to_estimate`) antes do `consume`. A resposta é 200 com os padrões e a quota atual, lida sem consumir (`read`); a LLM não é chamada. Se a leitura da quota falhar, 503.
 - Quota recusada ou indisponível nunca chama a LLM.
 - Falha da LLM depois do consumo NÃO devolve a quota: devolver abriria repetição gratuita, bastaria provocar a falha.
@@ -164,8 +162,6 @@ Toda falha é um `EstimateError` com `code` e mensagem fixos; os tokens vêm pre
 | `refused`, `truncated`, `invalid_output` | 502 |
 | Quota esgotada | 429 com `scope` e `resetsAt` |
 | Quota indisponível | 503 |
-| Conta excluída | 403 `Account deleted` |
-| Leitura do marcador de conta excluída com falha | 503 |
 
 **Log.** O logger `app.estimate` grava um evento por chamada: `estimate completed` (INFO), `estimate rejected` (WARNING: recusada antes da LLM, inclusive pela quota; `result` `quota_unavailable` pode ter consumido, se a leitura do restante falhou depois do incremento) e `estimate failed after quota consumed` (ERROR). Campos: `result`, `duration_ms`, `input_tokens`, `output_tokens`, `block_count`, `edge_count`, `sub` e `request_id`. Nunca vão descrição, ids, rótulos nem e-mail.
 
@@ -191,11 +187,10 @@ Mesmo mapa do adaptador do cliente (`web/src/shared/lib/http/httpApi.ts`). Corpo
 - `PATCH`: 404 se o design não existe na partição do usuário (também quando é de outro usuário), sem criar item; 409 se `expectedVersion` não é a `version` gravada. Renomear é mandar só `name`. Na resposta, `version` avança 1 e `updatedAt` muda; `createdAt` fica.
 - Duplicate: 404 se a origem não existe na partição do usuário, conferido antes do limite de 10. Origem gravada acima do teto atual do `doc` (o teto já foi 350.000 bytes) responde 413 e não é copiada. A cópia tem id novo, `version` 1, datas novas e o `doc` da origem.
 - `DELETE /designs/{design_id}`: 204 sem corpo e idempotente, também para id inexistente ou de outro usuário (nada é apagado fora da partição do `sub`).
-- 403 `Account deleted` em `POST /designs`, `PATCH /designs/{design_id}`, `POST /designs/{design_id}/duplicate` e `POST /estimates` quando o `sub` tem marcador de conta excluída (#412): o token ainda é válido, mas a conta não existe mais. Nada é gravado. Se a leitura do marcador falhar, 503 sem detalhe. As leituras, `DELETE /designs/{design_id}` e `GET /quota` não leem o marcador.
 - `DELETE /me`: 204 sem corpo; 401 sem `sub` ou `username` válido; 503 `Account deletion incomplete, retry` com `Retry-After: 5`. Detalhes em "Exclusão de conta".
 - As rotas de designs ainda não estão no API Gateway (`infra/envs/*/main.tf`): é outra Issue.
 
-Ordem das respostas: 401 (sem `sub`) → 413 (corpo cru acima de 1 MiB, ou `doc` acima de 100.000 bytes) → 400 (JSON que o parser recusa, como inteiro com mais de 4.300 dígitos ou aninhamento extremo) / 422 (validação) → 403 (conta excluída, só nas quatro rotas de escrita) → handler (resposta da rota). Corpo recusado não custa a leitura do marcador. A `ProtectedRoute` garante que o 401 saia sem olhar o corpo e que o 413 do corpo cru saia antes de o JSON ser decodificado. O limite de 350.000 bytes do `doc` é medido depois do parse completo do documento (sem as chaves desconhecidas) e tem precedência sobre o 422: se algum erro de validação for `doc_too_large`, a resposta é 413 mesmo que haja outros campos inválidos.
+Ordem das respostas: 401 (sem `sub`) → 413 (corpo cru acima de 1 MiB, ou `doc` acima de 100.000 bytes) → 400 (JSON que o parser recusa, como inteiro com mais de 4.300 dígitos ou aninhamento extremo) / 422 (validação) → handler (resposta da rota). A `ProtectedRoute` garante que o 401 saia sem olhar o corpo e que o 413 do corpo cru saia antes de o JSON ser decodificado. O limite de 350.000 bytes do `doc` é medido depois do parse completo do documento (sem as chaves desconhecidas) e tem precedência sobre o 422: se algum erro de validação for `doc_too_large`, a resposta é 413 mesmo que haja outros campos inválidos.
 
 ## Designs no DynamoDB
 
@@ -244,32 +239,20 @@ A identidade vem só do claim `sub` do JWT, já validado pelo authorizer do API 
 
 Ordem (ADR-0001):
 
-1. **Marcador.** `PutItem` de `PK = USER#<sub>`, `SK = ACCOUNT#DELETED`, com `ttl` (epoch) de agora mais 25 h (`MARKER_TTL_SECONDS`, acima da validade máxima de 1 dia que o Cognito permite ao access token; hoje são 15 min). Repetir a chamada regrava o marcador e renova o `ttl`. Se a gravação falhar, 503 com `stage: marker` e nada é apagado.
-2. **Dados.** `Query` paginada com leitura consistente (só `SK`) e `BatchWriteItem` em lotes de 25. `UnprocessedItems` é reenviado até 3 envios por lote, com espera exponencial (0,1 s e 0,2 s). Até 3 voltas de consulta + exclusão e uma conferência final; se sobrar item, 503 e o Cognito **não** é chamado. O marcador não é apagado nem contado em `deleted_items`.
-3. **Cognito.** `AdminDeleteUser`; `UserNotFoundException` conta como sucesso.
+1. **Dados.** `Query` paginada com leitura consistente (só `SK`) e `BatchWriteItem` em lotes de 25. `UnprocessedItems` é reenviado até 3 envios por lote, com espera exponencial (0,1 s e 0,2 s). Até 3 voltas de consulta + exclusão e uma conferência final; se sobrar item, 503 e o Cognito **não** é chamado.
+2. **Cognito.** `AdminDeleteUser`; `UserNotFoundException` conta como sucesso.
 
-Repetir a chamada após qualquer falha termina o trabalho (idempotente). IAM da função `api`: só `dynamodb:PutItem` (o marcador), `dynamodb:Query`, `dynamodb:BatchWriteItem` (com `LeadingKeys` `USER#*`) e `cognito-idp:AdminDeleteUser`; nunca `Scan`. Sem `USER_POOL_ID`, falha antes de apagar qualquer dado.
+Repetir a chamada após qualquer falha termina o trabalho (idempotente). IAM da função `api`: só `dynamodb:Query`, `dynamodb:BatchWriteItem` (com `LeadingKeys` `USER#*`) e `cognito-idp:AdminDeleteUser`; nunca `Scan`. Sem `USER_POOL_ID`, falha antes de apagar qualquer dado.
 
-**Apaga:** todos os itens de `USER#<sub>`, menos o marcador (metadados `DESIGN#<ulid>` e documentos `DOC#<ulid>` dos designs, inclusive `DOC#` que tenha ficado sem metadados, e contadores `QUOTA#<aaaa-mm-dd>`) e o usuário no Cognito (com ele, o e-mail e os refresh tokens).
+**Apaga:** todos os itens de `USER#<sub>` (metadados `DESIGN#<ulid>` e documentos `DOC#<ulid>` dos designs, inclusive `DOC#` que tenha ficado sem metadados, e contadores `QUOTA#<aaaa-mm-dd>`) e o usuário no Cognito (com ele, o e-mail e os refresh tokens).
 
-**Não apaga:** o marcador `ACCOUNT#DELETED`, com o `sub` na chave, por 25 h mais o tempo que o DynamoDB leva para remover itens com `ttl` vencido; a quota global (`PK = GLOBAL`, que não é do usuário e o papel da `api` não alcança); backups de recuperação pontual (PITR, só em produção; 35 dias, o padrão do DynamoDB, já que `infra/modules/database` não define outro período; o dado apagado continua recuperável nessa janela e some sozinho ao fim dela); logs do CloudWatch até a retenção de 7 dias (o log da aplicação não tem e-mail; o evento de exclusão não leva `sub`, mas os eventos de quota e de estimativa do `llm-proxy` levam o `sub`, pseudônimo; o log de acesso do API Gateway registra o `sub`, pseudônimo, em toda requisição, inclusive nesta); o que já foi enviado à Anthropic nas estimativas.
+**Não apaga:** a quota global (`PK = GLOBAL`, que não é do usuário e o papel da `api` não alcança); backups de recuperação pontual (PITR, só em produção; 35 dias, o padrão do DynamoDB, já que `infra/modules/database` não define outro período; o dado apagado continua recuperável nessa janela e some sozinho ao fim dela); logs do CloudWatch até a retenção de 7 dias (o log da aplicação não tem e-mail; o evento de exclusão não leva `sub`, mas os eventos de quota e de estimativa do `llm-proxy` levam o `sub`, pseudônimo; o log de acesso do API Gateway registra o `sub`, pseudônimo, em toda requisição, inclusive nesta); o que já foi enviado à Anthropic nas estimativas.
 
 **Tempo no pior caso:** 10 designs de até 100 KB (cerca de 1 MB, 1 ou 2 páginas de `Query`) em 20 itens (metadados e documento, desde a #411) mais até 35 contadores: cerca de 55 itens em 3 lotes, bem abaixo de 1 a 2 s (com os limites anteriores, de 50 designs de 350 KB, eram cerca de 85 itens, 4 lotes e 22 chamadas por volta). As esperas de reenvio somam menos de 2 s. Se a Lambda estourar os 10 s, o cliente repete.
 
-**Token ainda válido (#412, opção b da #284).** O access token vale até 15 min após a exclusão: o authorizer valida só assinatura e expiração (os refresh tokens morrem com o usuário). As rotas de escrita chamam `ensure_active(sub)` na primeira linha do handler: um `GetItem` consistente do marcador, projetando só `SK`. Marcador presente, mesmo com `ttl` vencido e ainda não removido: 403 `Account deleted`, sem gravar, sem consumir quota e sem chamar a LLM. Por isso a exclusão não reinicia a quota do dia (#369): o contador é apagado, mas o token que sobra não consome. Depois que o marcador some, o `sub` não volta a ter token (o usuário não existe mais no Cognito). Leituras voltam vazias e não leem o marcador. O cliente continua encerrando a sessão e descartando os tokens logo após o 204 (#58).
+**Token ainda válido (risco residual, decisão pendente do autor).** O access token vale até 15 min após a exclusão: o authorizer valida só assinatura e expiração (os refresh tokens morrem com o usuário). Nesse intervalo, leituras voltam vazias, mas uma escrita (criar design, ou estimativa que incrementa a quota) recria itens em `USER#<sub>` de um usuário que não existe mais. Contadores somem pelo `ttl` de 35 dias; designs órfãos não têm `ttl`. Não há revogação de token (exigiria custo ou infra nova). Mitigação: o cliente encerra a sessão e descarta os tokens logo após o 204 (#58).
 
-```http
-HTTP/1.1 403 Forbidden
-Content-Type: application/problem+json
-
-{"type": "about:blank", "title": "Forbidden", "status": 403, "detail": "Account deleted", "requestId": "<id da requisição>"}
-```
-
-- **Custo.** Um `GetItem` consistente (1 unidade de leitura, item menor que 4 KB) por requisição de escrita com corpo válido. On-demand, sem custo fixo.
-- **IAM.** Sem mudança: a função `api` já tem `GetItem` em `USER#*`; o `llm-proxy` (estimativa) lê pela política `Quota`, que só deixa passar `PK`, `SK`, `count` e `ttl` (`infra/tools/tests/test_quota_policy.py` confere que a leitura do marcador projeta só essas colunas).
-- **Resíduo.** Uma escrita que passou pela checagem antes de o marcador ser gravado pode terminar depois dele (janela de milissegundos). As voltas de `delete_all` apagam o que aparecer durante a exclusão; só uma escrita que termine depois da conferência final fica na partição.
-
-**Log.** Sucesso: logger `app.account`, mensagem `account deleted`, com `request_id` e `deleted_items`. Falha: `account deletion incomplete` com `stage` (`config`, `marker`, `data` ou `identity`) e `error_type` (código do erro da AWS ou nome da classe, nunca a mensagem). Sem `sub`, `username`, e-mail nem hash derivado: a correlação é só pelo `request_id`, que também vai no `requestId` do 503. Rotas de escrita: `write refused for deleted account` (WARNING) quando o marcador recusa a escrita e `deleted account check failed` (ERROR, com `error_type`) quando a leitura falha, ambos no logger `app.account`, sem `sub`. Runbook: `docs/runbooks/exclusao-de-conta.md`.
+**Log.** Sucesso: logger `app.account`, mensagem `account deleted`, com `request_id` e `deleted_items`. Falha: `account deletion incomplete` com `stage` (`config`, `data` ou `identity`) e `error_type` (código do erro da AWS ou nome da classe, nunca a mensagem). Sem `sub`, `username`, e-mail nem hash derivado: a correlação é só pelo `request_id`, que também vai no `requestId` do 503. Runbook: `docs/runbooks/exclusao-de-conta.md`.
 
 ## Quotas
 

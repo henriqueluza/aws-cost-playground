@@ -58,8 +58,7 @@ def test_listar_e_contar_nao_leem_o_item_do_doc(
 def test_criar_grava_o_doc_antes_dos_metadados(app: FastAPI, table: Any) -> None:
     used = operations(table)
     design = create(app)
-    # marcador de conta excluída (#412), conta, doc, metadados, reconta
-    assert used == ["GetItem", "Query", "UpdateItem", "PutItem", "Query"]
+    assert used == ["Query", "UpdateItem", "PutItem", "Query"]  # conta, doc, metadados, reconta
     assert json.loads(doc_item(table, design["id"])["doc"]) == ADR  # type: ignore[index]
 
 
@@ -78,8 +77,7 @@ def test_renomear_nao_regrava_o_doc(app: FastAPI, table: Any) -> None:
         app, "PATCH", f"/designs/{design['id']}", {"expectedVersion": 1, "name": "n"}
     )
     assert (status, renamed["version"], renamed["doc"]) == (200, 2, ADR)
-    # marcador (#412), escrita condicional, leitura do doc
-    assert used == ["GetItem", "UpdateItem", "GetItem"]
+    assert used == ["UpdateItem", "GetItem"]
     assert doc_item(table, design["id"]) == before
 
 

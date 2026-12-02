@@ -108,17 +108,8 @@ def test_atualizar_e_uma_escrita_condicional_sem_ler_antes(app: FastAPI, table: 
     assert call(app, "PATCH", path, {"expectedVersion": 1, "doc": edited_doc()})[0] == 200
     assert call(app, "PATCH", path, {"expectedVersion": 1, "name": "x"})[0] == 409
     assert call(app, "PATCH", f"/designs/{MISSING}", {"expectedVersion": 1, "name": "x"})[0] == 404
-    # `GetItem` é o do marcador de conta excluída (#412), nunca o do design. Com `doc`:
-    # metadados (a trava) e depois o item `DOC#`; as recusas param na primeira.
-    assert used == [
-        "GetItem",
-        "UpdateItem",
-        "UpdateItem",
-        "GetItem",
-        "UpdateItem",
-        "GetItem",
-        "UpdateItem",
-    ]
+    # Com `doc`: metadados (a trava) e depois o item `DOC#`; as recusas param na primeira.
+    assert used == ["UpdateItem", "UpdateItem", "UpdateItem", "UpdateItem"]
 
 
 def test_atualizar_doc_no_teto_grava_e_acima_e_413(app: FastAPI, table: Any) -> None:
@@ -280,4 +271,4 @@ def test_expected_version_no_teto_passa_na_validacao_e_e_409(app: FastAPI, table
     used = operations(table)
     body = {"expectedVersion": MAX_VERSION, "name": "no teto"}
     assert call(app, "PATCH", f"/designs/{design['id']}", body) == (409, CONFLICT)
-    assert used == ["GetItem", "UpdateItem"]  # marcador de conta excluída (#412) e a escrita
+    assert used == ["UpdateItem"]
