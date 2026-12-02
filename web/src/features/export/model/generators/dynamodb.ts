@@ -9,7 +9,7 @@ const keyAttribute = (name: string): HclNode =>
   );
 
 /**
- * Tabela com criptografia em repouso, recuperação pontual e proteção contra exclusão. O modo de
+ * Tabela (criptografada em repouso pela chave própria da AWS, sem bloco de criptografia), recuperação pontual e proteção contra exclusão. O modo de
  * cobrança vem do atributo; no provisionado, as capacidades vêm do uso (a AWS exige ao menos 1).
  */
 export const dynamodb: BlockGenerator = ({ block }) => {
@@ -37,7 +37,9 @@ export const dynamodb: BlockGenerator = ({ block }) => {
           hcl.attr('deletion_protection_enabled', hcl.bool(true)),
           keyAttribute('pk'),
           keyAttribute('sk'),
-          hcl.block('server_side_encryption', [], [hcl.attr('enabled', hcl.bool(true))]),
+          hcl.comment(
+            'Criptografada em repouso pela chave própria da AWS (padrão do serviço, sem custo de KMS).',
+          ),
           hcl.block('point_in_time_recovery', [], [hcl.attr('enabled', hcl.bool(true))]),
         ],
       ),

@@ -98,9 +98,18 @@ def all_runs(job_text: str) -> list[str]:
     return [r for _, s in steps(job_text) if (r := run_block(s))]
 
 
+def expand(run: str) -> str:
+    """O `run` mais o texto dos scripts versionados que ele chama (`scripts/<nome>.sh`, #321)."""
+    parts = [run]
+    for name in re.findall(r"scripts/([\w-]+\.sh)", run):
+        script = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+        parts.append("\n".join(ln for ln in script.splitlines() if not ln.lstrip().startswith("#")))
+    return "\n".join(parts)
+
+
 def joined(run: str) -> str:
     """Junta continuações de linha com barra invertida."""
-    return re.sub(r"\\\n\s*", " ", run)
+    return re.sub(r" *\\\n\s*", " ", run)
 
 
 def deploy_step_texts() -> dict[str, str]:
@@ -207,7 +216,7 @@ class ArtifactTest(unittest.TestCase):
         self.assertRegex(runs, r"\bnpm run build\b")
 
     def test_deploy_never_rebuilds(self) -> None:
-        runs = "\n".join(all_runs(job("deploy")))
+        runs = "\n".join(expand(r) for r in all_runs(job("deploy")))
         self.assertNotRegex(runs, r"\b(npm|npx|uv)\b")
         self.assertNotIn("build-functions.sh", runs)
 
@@ -236,13 +245,13 @@ class DeployStepsTest(unittest.TestCase):
         self.assertIn("role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}", chunk)
 
     def test_package_is_write_once_under_the_sha_key(self) -> None:
-        run = run_block(step(job("deploy"), "package"))
+        run = expand(run_block(step(job("deploy"), "package")))
         self.assertIn("functions/$GITHUB_SHA.zip", run)
         self.assertIn("--if-none-match", run)
 
     def test_terraform_applies_the_saved_plan_after_the_guard(self) -> None:
         chunk = step(job("deploy"), "terraform")
-        run = joined(run_block(chunk))
+        run = joined(expand(run_block(chunk)))
         self.assertIn("plan_guard.py", run)
         for token in ("infra:destroy-approved", "APPROVED"):
             self.assertNotIn(token, chunk)
@@ -250,19 +259,19 @@ class DeployStepsTest(unittest.TestCase):
         self.assertIn("TF_VAR_package_key: ${{ steps.package.outputs.package_key }}", chunk)
 
     def test_package_fails_closed_on_a_different_stored_object(self) -> None:
-        run = run_block(step(job("deploy"), "package"))
+        run = expand(run_block(step(job("deploy"), "package")))
         self.assertIn("ConditionalRequestConflict", run)
         self.assertNotIn("vale o objeto guardado", run)
         self.assertNotIn('b64="$stored"', run)
 
     def test_functions_wait_and_compare_the_hash_without_redeploying_code(self) -> None:
-        chunk = step(job("deploy"), "functions")
+        chunk = expand(step(job("deploy"), "functions"))
         self.assertIn("function-updated-v2", chunk)
         self.assertIn("CodeSha256", chunk)
         self.assertNotIn("update-function-code", chunk)
 
     def test_site_uploads_assets_first_and_never_deletes(self) -> None:
-        run = joined(run_block(step(job("deploy"), "site")))
+        run = joined(expand(run_block(step(job("deploy"), "site"))))
         self.assertNotIn("--delete", run)
         syncs = [ln for ln in run.splitlines() if re.search(r"s3 (sync|cp)\b", ln)]
         self.assertGreaterEqual(len(syncs), 2, "esperado um envio de assets e um do resto (s3 sync ou s3 cp)")
@@ -274,7 +283,7 @@ class DeployStepsTest(unittest.TestCase):
         self.assertEqual(assets, 0, "assets deve subir antes do resto")
 
     def test_invalidation_is_a_single_wildcard_path(self) -> None:
-        run = joined(run_block(step(job("deploy"), "invalidate")))
+        run = joined(expand(run_block(step(job("deploy"), "invalidate"))))
         self.assertEqual(run.count("--paths"), 1)
         self.assertRegex(run, r"--paths '/\*'(?:\s*$|\s+--)")
 
@@ -291,11 +300,11 @@ class DeployStepsTest(unittest.TestCase):
         self.assertRegex(run, r"difere do publicado\"?\n\s+exit 1")
 
     def test_config_is_validated_then_published_from_the_generated_file(self) -> None:
-        run = run_block(step(job("deploy"), "config"))
+        run = expand(run_block(step(job("deploy"), "config")))
         for key in ("apiBaseUrl", "cognitoAuthority", "cognitoClientId"):
             self.assertIn(key, run.split("jq -c", 1)[0])
         self.assertIn("jq -e", run)
-        self.assertRegex(run, r's3 cp "\$RUNNER_TEMP/config\.json" [^\n]*--content-type application/json')
+        self.assertRegex(run, r's3 cp "\$(?:RUNNER_TEMP/config\.json|config)" [^\n]*--content-type application/json')
         self.assertNotIn("release/site/config.json", run)
 
     def test_docs_list_the_deploy_ids_in_order(self) -> None:

@@ -30,12 +30,30 @@ run "trust_do_papel_prices" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = {
-          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:henriqueluza@60079862/aws-cost-playground@1463554125:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub"              = "repo:henriqueluza@60079862/aws-cost-playground@1463554125:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:job_workflow_ref" = "henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/main"
         }
       }
     }]
-    error_message = "O trust do papel prices aceita só a branch main deste repositório, por igualdade exata: nada de pull_request, outro branch ou outro repositório."
+    error_message = "O trust do papel prices aceita só o prices.yml na branch main deste repositório, por igualdade exata: nada de pull_request, outro branch, outro workflow ou outro repositório."
+  }
+}
+
+# Casos negativos (#327): `job_workflow_ref` que outro job de `main` traria. Nenhum pode ser o valor do trust.
+run "prices_recusa_outros_workflows" {
+  command = apply
+
+  assert {
+    condition = !contains([
+      "henriqueluza/aws-cost-playground/.github/workflows/terraform.yml@refs/heads/main",                  # outro workflow em main
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-staging.yml@refs/heads/main",             # workflow com environment
+      "henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/outra",                    # outro branch
+      "henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/pull/1/merge",                   # pull_request
+      "henriqueluza/outro-repo/.github/workflows/prices.yml@refs/heads/main",                              # outro repositório
+      "henriqueluza@60079862/aws-cost-playground@1463554125/.github/workflows/prices.yml@refs/heads/main", # formato do sub, que o claim não usa
+    ], jsondecode(aws_iam_role.prices.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"])
+    error_message = "O papel prices só aceita o arquivo prices.yml na branch main deste repositório."
   }
 }
 

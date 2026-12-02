@@ -23,13 +23,16 @@ describe('gerador do DynamoDB', () => {
   const nodes = generate([table]);
   const main = body(nodes, 'resource', 'aws_dynamodb_table', 'resultados');
 
-  it('tabela on-demand com criptografia, recuperação pontual e proteção contra exclusão', () => {
+  it('tabela on-demand sem bloco de criptografia (chave própria da AWS), recuperação pontual e proteção contra exclusão', () => {
     expect(resourceTypes(nodes)).toEqual(['aws_dynamodb_table']);
     expect(plain(value(main, 'billing_mode'))).toBe('PAY_PER_REQUEST');
     expect(value(main, 'read_capacity')).toBeUndefined();
     expect(value(main, 'write_capacity')).toBeUndefined();
     expect(plain(value(main, 'deletion_protection_enabled'))).toBe(true);
-    expect(plain(value(body(main, 'server_side_encryption'), 'enabled'))).toBe(true);
+    expect(bodies(main, 'server_side_encryption')).toHaveLength(0);
+    const text = mainTf(design([table]));
+    expect(text).toContain('chave própria da AWS');
+    expect(text).not.toContain('server_side_encryption');
     expect(plain(value(body(main, 'point_in_time_recovery'), 'enabled'))).toBe(true);
   });
 

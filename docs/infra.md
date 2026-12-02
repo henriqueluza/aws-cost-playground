@@ -31,8 +31,10 @@ Workflow `deploy-staging.yml`, disparado por `push` em `main`.
 | `site` | Sobe `assets/` antes, sem apagar o que é antigo e sem o `config.json` do bundle |
 | `config` | Publica `/config.json` a partir da saída `site_config` |
 | `invalidate` | Invalida `/*` no CloudFront |
-| `smoke` | Site responde 200; `/config.json` igual ao publicado; `GET /quota` sem token devolve 401 |
+| `smoke` | `scripts/smoke-test.sh`: site responde; `/config.json` igual ao publicado; `/prices/manifest.json` igual ao do release; `GET /quota` sem token devolve 401 |
 | `summary` | Resumo do deploy |
+
+A partir da #428, os passos de publicação (pacote, Terraform, funções, site, config, CloudFront e smoke) só chamam scripts versionados em `scripts/`, os mesmos de staging e de produção (#321): `publish-package.sh`, `terraform-deploy.sh`, `verify-functions.sh`, `publish-site.sh`, `publish-config.sh`, `invalidate-cloudfront.sh` e `smoke-test.sh`. Os testes estão em `infra/tools/tests/test_deploy_scripts.py`.
 
 ## Rotas do API Gateway
 
@@ -144,7 +146,7 @@ O Environment `production` tem de aceitar só o branch `main` (Settings → Envi
 
 ## Workflow de preços
 
-Workflow `prices.yml` (#222, parte da #29), por `schedule` (segunda-feira, 09:17 UTC) e `workflow_dispatch`. Só roda em `main` e não usa `environment:`, como exige o trust do papel `acp-ci-prices`. O job `generate` assume o papel por OIDC (variável de repositório `AWS_PRICES_ROLE_ARN`) e gera o catálogo; o job `publish`, sem AWS, abre ou atualiza o PR único da branch `prices/catalogo`. Sem a variável, o workflow avisa e termina verde. O PR do `GITHUB_TOKEN` não roda o CI: o autor fecha e reabre antes de juntar. Passo a passo e validação: [`docs/runbooks/setup-aws.md`](runbooks/setup-aws.md), seção 8.
+Workflow `prices.yml` (#222, parte da #29), por `schedule` (segunda-feira, 09:17 UTC) e `workflow_dispatch`. Só roda em `main` e não usa `environment:`, como exige o trust do papel `acp-ci-prices`, que também fixa o arquivo `prices.yml` em `main` pelo `job_workflow_ref` (#327): renomear ou mover o workflow tranca o papel (`infra/bootstrap/README.md`, "Papel `prices`"). O job `generate` assume o papel por OIDC (variável de repositório `AWS_PRICES_ROLE_ARN`) e gera o catálogo; o job `publish`, sem AWS, abre ou atualiza o PR único da branch `prices/catalogo`. Sem a variável, o workflow avisa e termina verde. O PR do `GITHUB_TOKEN` não roda o CI: o autor fecha e reabre antes de juntar. Passo a passo e validação: [`docs/runbooks/setup-aws.md`](runbooks/setup-aws.md), seção 8.
 
 ## Workflow export-validate
 

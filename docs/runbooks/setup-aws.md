@@ -465,7 +465,7 @@ Não é só trocar a variável. Antes, precisam estar em `main` a opção a da #
 
 ## 8. Catálogo de preços (#77)
 
-O catálogo versionado em `web/public/prices/` é a semente. O gerador (`pricing/`) consulta a Price List API e regrava os arquivos; o PR com o catálogo real é revisado e mergeado por um humano. O workflow `.github/workflows/prices.yml` (#222) faz isso toda segunda-feira, 09:17 UTC, e também por disparo manual. Ele só roda em `main`.
+O catálogo versionado em `web/public/prices/` é a semente. O gerador (`pricing/`) consulta a Price List API e regrava os arquivos; o PR com o catálogo real é revisado e mergeado por um humano. O workflow `.github/workflows/prices.yml` (#222) faz isso toda segunda-feira, 09:17 UTC, e também por disparo manual. Ele só roda em `main`. O trust do papel `prices` exige esse arquivo (`job_workflow_ref`, #327): renomear ou mover o `prices.yml` dá `AccessDenied` no passo de credenciais até o bootstrap ser reaplicado com o caminho novo (`infra/bootstrap/README.md`, "Papel `prices`").
 
 ### Primeira execução do workflow
 
