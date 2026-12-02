@@ -24,6 +24,7 @@ from tests.test_designs import (
     USER_B,
     call,
     create,
+    designs,
     seed,
     stored,
 )
@@ -107,7 +108,8 @@ def test_atualizar_e_uma_escrita_condicional_sem_ler_antes(app: FastAPI, table: 
     assert call(app, "PATCH", path, {"expectedVersion": 1, "doc": edited_doc()})[0] == 200
     assert call(app, "PATCH", path, {"expectedVersion": 1, "name": "x"})[0] == 409
     assert call(app, "PATCH", f"/designs/{MISSING}", {"expectedVersion": 1, "name": "x"})[0] == 404
-    assert used == ["UpdateItem", "UpdateItem", "UpdateItem"]
+    # Com `doc`: metadados (a trava) e depois o item `DOC#`; as recusas param na primeira.
+    assert used == ["UpdateItem", "UpdateItem", "UpdateItem", "UpdateItem"]
 
 
 def test_atualizar_doc_no_teto_grava_e_acima_e_413(app: FastAPI, table: Any) -> None:
@@ -161,7 +163,7 @@ def test_duplicar_design_de_outro_usuario_e_404_sem_criar(app: FastAPI, table: A
     path = f"/designs/{of_a['id']}/duplicate"
     assert call(app, "POST", path, {"name": "roubado"}, sub=USER_B) == (404, NOT_FOUND)
     assert call(app, "POST", f"/designs/{MISSING}/duplicate", {"name": "x"}) == (404, NOT_FOUND)
-    assert len(stored(table)) == 1
+    assert len(designs(table)) == 1
     assert call(app, "GET", "/designs", sub=USER_B) == (200, [])
 
 
@@ -170,7 +172,7 @@ def test_duplicar_respeita_o_limite_de_designs(app: FastAPI, table: Any) -> None
     (source, *_) = seed(MAX_DESIGNS)
     status, problem = call(app, "POST", f"/designs/{source}/duplicate", {"name": "11"})
     assert (status, problem["detail"]) == (409, "Design limit reached")
-    assert len(stored(table)) == MAX_DESIGNS
+    assert len(designs(table)) == MAX_DESIGNS
     # Como no fake: design que não existe é 404 mesmo no limite.
     assert call(app, "POST", f"/designs/{MISSING}/duplicate", {"name": "x"}) == (404, NOT_FOUND)
 
@@ -179,7 +181,7 @@ def test_duplicar_abaixo_do_limite_chega_ao_limite_e_para(app: FastAPI, table: A
     (source, *_) = seed(MAX_DESIGNS - 1)
     assert call(app, "POST", f"/designs/{source}/duplicate", {"name": "10"})[0] == 201
     assert call(app, "POST", f"/designs/{source}/duplicate", {"name": "11"})[0] == 409
-    assert len(stored(table)) == MAX_DESIGNS
+    assert len(designs(table)) == MAX_DESIGNS
 
 
 def test_duplicar_design_gravado_acima_do_teto_atual_e_413_sem_criar(
@@ -190,7 +192,7 @@ def test_duplicar_design_gravado_acima_do_teto_atual_e_413_sem_criar(
     assert call(app, "GET", f"/designs/{source}")[0] == 200
     status, problem = call(app, "POST", f"/designs/{source}/duplicate", {"name": "cópia"})
     assert (status, problem["detail"]) == (413, "Design document too large")
-    assert len(stored(table)) == 1
+    assert len(designs(table)) == 1
 
 
 def test_limite_de_um_usuario_nao_conta_designs_de_outro(app: FastAPI) -> None:
@@ -213,7 +215,7 @@ def test_apagar_design_de_outro_usuario_nao_o_remove(app: FastAPI, table: Any) -
     of_a = create(app, "de A")
     assert call(app, "DELETE", f"/designs/{of_a['id']}", sub=USER_B) == (204, None)
     assert call(app, "GET", f"/designs/{of_a['id']}") == (200, of_a)
-    assert len(stored(table)) == 1
+    assert len(designs(table)) == 1
 
 
 def test_rotas_novas_usam_so_a_particao_do_sub(app: FastAPI, table: Any) -> None:
