@@ -194,18 +194,20 @@ Ordem das respostas: 401 (sem `sub`) → 413 (corpo cru acima de 1 MiB, ou `doc`
 
 ## Designs no DynamoDB
 
-Item na tabela única (`app/designs/repository.py`):
+Dois itens por design na tabela única (`app/designs/repository.py`; desde a #411, ADR-0001, "Documento em item próprio"):
 
-- `PK = USER#<sub>`, `SK = DESIGN#<ulid>`. O `id` do design vem da `SK`: não há atributo `id`. Não há `ttl`.
-- Atributos: `name`, `region`, `schemaVersion`, `blockCount`, `sizeBytes`, `createdAt`, `updatedAt`, `version` e `doc` (JSON compacto, em string).
+- Metadados: `PK = USER#<sub>`, `SK = DESIGN#<ulid>`, com `name`, `region`, `schemaVersion`, `blockCount`, `sizeBytes`, `createdAt`, `updatedAt`, `version` (a trava otimista) e `docVersion` (a `version` em que o `doc` foi gravado pela última vez).
+- Documento: `PK = USER#<sub>`, `SK = DOC#<ulid>`, com `doc` (JSON compacto, em string) e `version` (a do design quando o `doc` foi gravado). Os dois itens concordam quando `DOC#.version = docVersion`.
+- O `id` do design vem da `SK`: não há atributo `id`. Não há `ttl`.
+- Itens anteriores à #411 têm o `doc` nos metadados e não têm `docVersion`. A API ainda os lê assim; o primeiro `PATCH` com `doc` grava o `DOC#` e remove o `doc` dos metadados.
 - O id é um ULID gerado no servidor: 48 bits de tempo e 80 bits de `secrets`. Datas em UTC, com milissegundos e `Z`.
-- Leituras usam `ConsistentRead`. A listagem é uma `Query` com `begins_with(SK, "DESIGN#")` e projeção sem `doc`, que percorre todas as páginas e ordena por `updatedAt` decrescente e depois `id` decrescente, com no máximo 10 resumos (`MAX_DESIGNS`).
+- Leituras usam `ConsistentRead`. A listagem é uma `Query` com `begins_with(SK, "DESIGN#")` e projeção dos metadados, que percorre todas as páginas e ordena por `updatedAt` decrescente e depois `id` decrescente, com no máximo 10 resumos (`MAX_DESIGNS`). O item `DOC#` não entra na listagem nem na contagem. Ler um design (`GET /designs/{id}`) faz dois `GetItem`: metadados e documento.
 - Só `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem` e `Query`, as ações da política do papel da função (`UpdateItem` entrou com a #54). Nunca `Scan`.
 - Design de outro usuário responde 404, igual a inexistente: a chave sempre leva o `sub` do JWT.
 
-**Limite de 10 designs por usuário (`MAX_DESIGNS`; eram 50 até a #386).** Sem transação, `POST /designs` (e o duplicate, pelo mesmo caminho) conta (`Query` com `Select=COUNT`), grava com `attribute_not_exists(PK)`, conta de novo e, se passou de 10, apaga o que gravou e responde 409. Se a recontagem falhar, também apaga e devolve o erro (o cliente não recebeu o id). Duas criações simultâneas no limite podem ser ambas recusadas, nunca ambas aceitas. Resíduo: se a função morrer entre a gravação e a remoção, ou se a remoção falhar, pode sobrar 1 item acima do limite; a listagem continua devolvendo no máximo 50.
+**Limite de 10 designs por usuário (`MAX_DESIGNS`; eram 50 até a #386).** Sem transação, `POST /designs` (e o duplicate, pelo mesmo caminho) conta (`Query` com `Select=COUNT`), grava o `DOC#` (condicional a não existir), grava os metadados com `attribute_not_exists(PK)`, conta de novo e, se passou de 10, apaga o que gravou (metadados e documento) e responde 409. O `doc` vai primeiro para que um design listado nunca aponte para um documento que não existe; se a limpeza falhar, sobra um `DOC#` sem metadados, que não é listado, não conta no limite e sai com a exclusão da conta. Se a recontagem falhar, também apaga e devolve o erro (o cliente não recebeu o id). Duas criações simultâneas no limite podem ser ambas recusadas, nunca ambas aceitas. Resíduo: se a função morrer entre a gravação e a remoção, ou se a remoção falhar, pode sobrar 1 design acima do limite; a listagem continua devolvendo no máximo 10.
 
-**Trava otimista.** O `PATCH` é um único `UpdateItem` com `ConditionExpression` `attribute_exists(PK) AND version = :esperada`, sem leitura antes (ADR-0001). Na recusa, o item antigo devolvido pela condição (`ReturnValuesOnConditionCheckFailure`) só decide entre 409 (existe, versão outra) e 404 (não existe); `attribute_exists(PK)` impede que o `UpdateItem` crie item. Os nomes de atributo vêm do serviço, nunca do corpo, e `PK`, `SK` e `version` não podem ser alterados por ele.
+**Trava otimista.** A trava fica nos metadados: o `PATCH` começa por um `UpdateItem` em `DESIGN#` com `ConditionExpression` `attribute_exists(PK) AND version = :esperada`, sem leitura antes (ADR-0001). Na recusa, o item antigo devolvido pela condição (`ReturnValuesOnConditionCheckFailure`) só decide entre 409 (existe, versão outra) e 404 (não existe); `attribute_exists(PK)` impede que o `UpdateItem` crie item. Os nomes de atributo vêm do serviço, nunca do corpo, e `PK`, `SK` e `version` não podem ser alterados por ele. Com `doc`, o mesmo `UpdateItem` grava `docVersion = version + 1` e, só depois de vencer a trava, um segundo `UpdateItem` grava o `DOC#` com a condição `attribute_not_exists(PK) OR version < :nova` (uma atualização atrasada não desfaz o `doc` de uma mais nova). Renomear não escreve no `DOC#`: só o lê para a resposta. Apagar remove os metadados e depois o documento.
 
 ```http
 PATCH /designs/01JD0000000000000000000000
@@ -223,9 +225,9 @@ Content-Type: application/problem+json
 {"type": "about:blank", "title": "Conflict", "status": 409, "detail": "Version conflict", "requestId": "<id da requisição>"}
 ```
 
-**Custo de leitura.** `Select=COUNT` e a projeção não reduzem a leitura cobrada: o DynamoDB cobra os itens inteiros, com o `doc`. Uma partição cheia (10 designs de 100.000 bytes, 1 MB) custa cerca de 250 unidades de leitura por listagem ou contagem; com os limites anteriores (50 designs de 350 KB) eram cerca de 4.400. A decisão da #277 está no ADR-0001, "Custo da listagem de designs": limites menores (#386) e limite de taxa por rota (manual do autor) agora; separar o `doc` dos metadados depois do prazo, obrigatório antes de reabrir o cadastro.
+**Custo de leitura.** `Select=COUNT` e a projeção não reduzem a leitura cobrada: o DynamoDB cobra os itens inteiros que a `Query` percorre. Desde a #411 ela percorre só os metadados (algumas centenas de bytes por design), então uma partição cheia (10 designs de 100.000 bytes) custa 1 a 2 unidades de leitura por listagem ou contagem; com o `doc` no mesmo item eram cerca de 250 (e cerca de 4.400 com os limites anteriores, de 50 designs de 350 KB). Ler, salvar com `doc` e apagar continuam cobrando o `doc` inteiro. Conta completa e decisão da #277 no ADR-0001, "Custo da listagem de designs" e "Documento em item próprio".
 
-**Falhas.** Item gravado que não passa no schema de saída responde 500 sem detalhe e registra `error_type: CorruptedItem`. Falha do DynamoDB responde 503 (throttling, indisponibilidade, rede) ou 500 (o resto), nunca com texto da AWS, e grava uma linha de log `app.designs` só com o código do erro em `error_type`.
+**Falhas.** Item gravado que não passa no schema de saída responde 500 sem detalhe e registra `error_type: CorruptedItem`; o mesmo vale para metadados com `docVersion` sem o `DOC#` correspondente. Se o `PATCH` com `doc` gravou os metadados e falhou antes do `DOC#`, a leitura do design responde 503 por 60 s (`PENDING_DOC_SECONDS`), porque a escrita ainda pode chegar; passado o prazo, devolve o `doc` anterior com a versão nova e os metadados derivados dele e registra `error_type: StaleDoc`. O próximo salvamento com `doc` volta a alinhar os dois. Falha do DynamoDB responde 503 (throttling, indisponibilidade, rede) ou 500 (o resto), nunca com texto da AWS, e grava uma linha de log `app.designs` só com o código do erro em `error_type`.
 
 ## Identidade
 
@@ -242,11 +244,11 @@ Ordem (ADR-0001):
 
 Repetir a chamada após qualquer falha termina o trabalho (idempotente). IAM da função `api`: só `dynamodb:Query`, `dynamodb:BatchWriteItem` (com `LeadingKeys` `USER#*`) e `cognito-idp:AdminDeleteUser`; nunca `Scan`. Sem `USER_POOL_ID`, falha antes de apagar qualquer dado.
 
-**Apaga:** todos os itens de `USER#<sub>` (designs `DESIGN#<ulid>` e contadores `QUOTA#<aaaa-mm-dd>`) e o usuário no Cognito (com ele, o e-mail e os refresh tokens).
+**Apaga:** todos os itens de `USER#<sub>` (metadados `DESIGN#<ulid>` e documentos `DOC#<ulid>` dos designs, inclusive `DOC#` que tenha ficado sem metadados, e contadores `QUOTA#<aaaa-mm-dd>`) e o usuário no Cognito (com ele, o e-mail e os refresh tokens).
 
 **Não apaga:** a quota global (`PK = GLOBAL`, que não é do usuário e o papel da `api` não alcança); backups de recuperação pontual (PITR, só em produção; 35 dias, o padrão do DynamoDB, já que `infra/modules/database` não define outro período; o dado apagado continua recuperável nessa janela e some sozinho ao fim dela); logs do CloudWatch até a retenção de 7 dias (o log da aplicação não tem e-mail; o evento de exclusão não leva `sub`, mas os eventos de quota e de estimativa do `llm-proxy` levam o `sub`, pseudônimo; o log de acesso do API Gateway registra o `sub`, pseudônimo, em toda requisição, inclusive nesta); o que já foi enviado à Anthropic nas estimativas.
 
-**Tempo no pior caso:** 10 designs de até 100 KB (cerca de 1 MB, 1 ou 2 páginas de `Query`) mais até 35 contadores: cerca de 45 itens em 2 lotes, bem abaixo de 1 a 2 s (com os limites anteriores, de 50 designs de 350 KB, eram cerca de 85 itens, 4 lotes e 22 chamadas por volta). As esperas de reenvio somam menos de 2 s. Se a Lambda estourar os 10 s, o cliente repete.
+**Tempo no pior caso:** 10 designs de até 100 KB (cerca de 1 MB, 1 ou 2 páginas de `Query`) em 20 itens (metadados e documento, desde a #411) mais até 35 contadores: cerca de 55 itens em 3 lotes, bem abaixo de 1 a 2 s (com os limites anteriores, de 50 designs de 350 KB, eram cerca de 85 itens, 4 lotes e 22 chamadas por volta). As esperas de reenvio somam menos de 2 s. Se a Lambda estourar os 10 s, o cliente repete.
 
 **Token ainda válido (risco residual, decisão pendente do autor).** O access token vale até 15 min após a exclusão: o authorizer valida só assinatura e expiração (os refresh tokens morrem com o usuário). Nesse intervalo, leituras voltam vazias, mas uma escrita (criar design, ou estimativa que incrementa a quota) recria itens em `USER#<sub>` de um usuário que não existe mais. Contadores somem pelo `ttl` de 35 dias; designs órfãos não têm `ttl`. Não há revogação de token (exigiria custo ou infra nova). Mitigação: o cliente encerra a sessão e descarta os tokens logo após o 204 (#58).
 
