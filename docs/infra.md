@@ -31,8 +31,10 @@ Workflow `deploy-staging.yml`, disparado por `push` em `main`.
 | `site` | Sobe `assets/` antes, sem apagar o que é antigo e sem o `config.json` do bundle |
 | `config` | Publica `/config.json` a partir da saída `site_config` |
 | `invalidate` | Invalida `/*` no CloudFront |
-| `smoke` | Site responde 200; `/config.json` igual ao publicado; `GET /quota` sem token devolve 401 |
+| `smoke` | `scripts/smoke-test.sh`: site responde; `/config.json` igual ao publicado; `/prices/manifest.json` igual ao do release; `GET /quota` sem token devolve 401 |
 | `summary` | Resumo do deploy |
+
+Os passos `package`, `terraform`, `functions`, `site`, `config`, `invalidate` e `smoke` só chamam scripts versionados em `scripts/`, os mesmos de staging e de produção (#321): `publish-package.sh`, `terraform-deploy.sh`, `verify-functions.sh`, `publish-site.sh`, `publish-config.sh`, `invalidate-cloudfront.sh` e `smoke-test.sh`. Os testes estão em `infra/tools/tests/test_deploy_scripts.py`.
 
 ## Rotas do API Gateway
 
