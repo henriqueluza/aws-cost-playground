@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../shared/lib/api/ApiProvider';
 import { createInMemoryApi } from '../shared/lib/api/inMemoryApi';
 import type { DesignDocument } from '../shared/lib/design';
@@ -191,5 +191,29 @@ describe('"Novo design" e "Abrir arquivo" desfazem o vínculo com o design salvo
     await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled());
     expect(screen.queryByText('Original')).not.toBeInTheDocument();
     expect(pill()).toContain('Não salvo');
+  });
+});
+
+describe('baixar o JSON não é salvar no servidor', () => {
+  it('com design vinculado e alterações, trocar de design continua pedindo confirmação', async () => {
+    const api = newApi();
+    await api.designs.create({ name: 'Original', doc });
+    const { user, router } = mount(api, '/designs');
+    await user.click(await screen.findByRole('button', { name: 'Abrir Original' }));
+    await waitFor(() => expect(pill()).toContain('Salvo'));
+    act(() => void designStore.getState().setRegion('sa-east-1'));
+    await waitFor(() => expect(pill()).toContain('Alterações não salvas'));
+
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:t', revokeObjectURL: () => {} }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    expect(pill()).toContain('Alterações não salvas');
+
+    await user.click(screen.getByRole('link', { name: 'Meus designs' }));
+    expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    vi.unstubAllGlobals();
   });
 });

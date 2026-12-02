@@ -32,7 +32,7 @@ let blobs: Blob[];
 let revoked: string[];
 let clicked: { download: string; href: string }[];
 /** Store vazia e limpa: o `baseline` acompanha o documento, como depois de um design aberto. */
-const CLEAN_EMPTY = { ...EMPTY_STATE, baseline: EMPTY_STATE.document };
+const CLEAN_EMPTY = { ...EMPTY_STATE, baseline: EMPTY_STATE.document, serverLinked: false };
 beforeEach(() => {
   designStore.setState(CLEAN_EMPTY);
   blobs = [];
@@ -179,12 +179,20 @@ describe('Baixar JSON', () => {
     expect(document.querySelector('a[download]')).toBeNull();
   });
 
-  it('baixar zera o aviso de alteração não salva', async () => {
+  it('sem vínculo com o servidor (anônimo), baixar zera o aviso de alteração não salva', async () => {
     designStore.setState({ ...CLEAN_EMPTY, document: adr });
     renderBar();
     await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
     const { document: doc, baseline } = designStore.getState();
     expect(hasUnsavedChanges(doc, baseline)).toBe(false);
+  });
+
+  it('com design vinculado ao servidor, baixar mantém o aviso de alteração não salva', async () => {
+    designStore.setState({ ...CLEAN_EMPTY, document: adr, serverLinked: true });
+    renderBar();
+    await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    const { document: doc, baseline } = designStore.getState();
+    expect(hasUnsavedChanges(doc, baseline)).toBe(true);
   });
 
   it('ida e volta: o que foi baixado abre como o mesmo design', async () => {
