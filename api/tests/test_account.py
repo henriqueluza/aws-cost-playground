@@ -17,18 +17,24 @@ from moto import mock_aws
 from pydantic import ValidationError
 
 from app.account import repository
+from app.account.marker import MARKER_SK, MARKER_TTL_SECONDS
 from app.account.repository import AccountRepository
 from app.account.service import AccountService, get_account_service, get_identity_client
 from app.config import get_settings
 from app.dynamo import get_table
+from app.estimates.claude_client import get_claude_client
 from app.logs import configure_logging
+from app.quotas.service import TTL_SECONDS
 from tests.conftest import invoke, make_event
+from tests.test_claude_client import Fakes as ClaudeFakes
+from tests.test_estimate_revalidation import BODY
 
 SUB_A = "11111111-1111-4111-8111-111111111111"
 SUB_B = "22222222-2222-4222-8222-222222222222"
 EMAIL_B = "bia@example.com"
 POOL = "us-east-1_TestPool1"
 TABLE = "acp-test"
+NOW = 1_796_000_000.5
 AWS_MESSAGE = "User: arn:aws:sts::123456789012:assumed-role/acp-stg-api is not authorized"
 INCOMPLETE = {
     "type": "about:blank",
@@ -54,7 +60,10 @@ def item_keys(count: int) -> list[str]:
 
 
 class FakeTable:
-    """Tabela em memória: só `query` paginada e `batch_write_item`. `Scan` não existe aqui."""
+    """Tabela em memória: `put_item`, `query` paginada e `batch_write_item`. Sem `Scan`.
+
+    `ops` guarda a ordem das operações; o marcador fica em `items`, como na tabela real.
+    """
 
     name = TABLE
     page_size = 10
@@ -65,15 +74,31 @@ class FakeTable:
         self.fail_batch_calls: set[int] = set()
         self.keep_unprocessed: Callable[[int], int] = lambda call: 0
         self.query_error: Exception | None = None
+        self.put_error: Exception | None = None
+        self.ops: list[str] = []
+        self.ttls: dict[str, int] = {}
         self.meta = SimpleNamespace(client=SimpleNamespace(batch_write_item=self._batch_write))
 
     def seed(self, sub: str, count: int) -> None:
         self.items |= {(f"USER#{sub}", sk) for sk in item_keys(count)}
 
     def partition(self, sub: str) -> list[str]:
-        return sorted(sk for pk, sk in self.items if pk == f"USER#{sub}")
+        """Itens de dados da partição: o marcador fica de fora (ver `marked`)."""
+        return sorted(sk for pk, sk in self.items if pk == f"USER#{sub}" and sk != MARKER_SK)
+
+    def marked(self, sub: str) -> bool:
+        return (f"USER#{sub}", MARKER_SK) in self.items
+
+    def put_item(self, Item: dict[str, Any]) -> None:
+        self.ops.append("put")
+        if self.put_error:
+            raise self.put_error
+        assert set(Item) == {"PK", "SK", "ttl"} and Item["SK"] == MARKER_SK
+        self.items.add((Item["PK"], Item["SK"]))
+        self.ttls[Item["PK"]] = Item["ttl"]
 
     def query(self, **kwargs: Any) -> dict[str, Any]:
+        self.ops.append("query")
         if self.query_error:
             raise self.query_error
         assert kwargs["ConsistentRead"] is True
@@ -89,6 +114,7 @@ class FakeTable:
     def _batch_write(self, RequestItems: dict[str, list[Any]]) -> dict[str, Any]:
         assert list(RequestItems) == [TABLE]
         requests = RequestItems[TABLE]
+        self.ops.append("batch")
         assert 1 <= len(requests) <= 25
         self.batches.append([r["DeleteRequest"]["Key"] for r in requests])
         call = len(self.batches)
@@ -102,21 +128,24 @@ class FakeTable:
 
 
 class FakeIdentity:
-    def __init__(self) -> None:
+    def __init__(self, ops: list[str] | None = None) -> None:
         self.calls: list[dict[str, str]] = []
         self.errors: list[Exception] = []
+        self.ops = [] if ops is None else ops
 
     def admin_delete_user(self, **kwargs: str) -> None:
         self.calls.append(kwargs)
+        self.ops.append("cognito")
         if self.errors:
             raise self.errors.pop(0)
 
 
 class Fakes:
     def __init__(self, app: FastAPI, user_pool_id: str | None = POOL) -> None:
-        self.table, self.identity, self.sleeps = FakeTable(), FakeIdentity(), list[float]()
+        self.table, self.sleeps = FakeTable(), list[float]()
+        self.identity = FakeIdentity(self.table.ops)
         repo = AccountRepository(self.table, sleep=self.sleeps.append)
-        service = AccountService(repo, self.identity, user_pool_id)
+        service = AccountService(repo, self.identity, user_pool_id, clock=lambda: NOW)
         app.dependency_overrides[get_account_service] = lambda: service
 
 
@@ -177,7 +206,7 @@ def test_apaga_a_particao_inteira_e_o_usuario_e_so_os_de_quem_chama(
 
     assert (status, body) == (204, None)
     aws.assert_no_pending_responses()
-    assert stored(SUB_A) == []
+    assert stored(SUB_A) == [MARKER_SK]  # só o marcador fica, e não conta em `deleted_items`
     assert stored(SUB_B) == sorted(item_keys(3))
     assert table.get_item(Key={"PK": "GLOBAL", "SK": "QUOTA#2026-11-26"})["Item"]["count"] == 7
     out = capsys.readouterr().out
@@ -188,6 +217,7 @@ def test_apaga_a_particao_inteira_e_o_usuario_e_so_os_de_quem_chama(
     # Repetir depois do sucesso: partição vazia e usuário inexistente contam como feitos.
     aws.add_client_error("admin_delete_user", "UserNotFoundException", expected_params=expected)
     assert delete_me(app)[0] == 204
+    assert stored(SUB_A) == [MARKER_SK]
     assert stored(SUB_B) == sorted(item_keys(3))
 
 
@@ -426,5 +456,85 @@ def test_modulo_da_conta_nao_usa_scan_nem_print() -> None:
         for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
     }
-    assert {"query", "batch_write_item", "admin_delete_user"} <= calls
-    assert not calls & {"scan", "print", "delete_item", "put_item"}
+    assert {"query", "batch_write_item", "admin_delete_user", "put_item", "get_item"} <= calls
+    assert not calls & {"scan", "print", "delete_item"}
+
+
+# --- marcador de conta excluída (#412) --------------------------------------------------------
+
+
+def test_marcador_e_gravado_antes_de_apagar_e_sobrevive_a_exclusao(
+    app: FastAPI, fakes: Fakes
+) -> None:
+    fakes.table.seed(SUB_A, 30)
+    assert delete_me(app)[0] == 204
+    assert fakes.table.ops[0] == "put"
+    assert fakes.table.ops[-1] == "cognito"
+    assert fakes.table.marked(SUB_A) and not fakes.table.marked(SUB_B)
+    assert fakes.table.partition(SUB_A) == []
+    deleted = [key["SK"] for batch in fakes.table.batches for key in batch]
+    assert MARKER_SK not in deleted and len(deleted) == 30
+    # Repetir regrava o marcador e não o apaga.
+    assert delete_me(app)[0] == 204
+    assert fakes.table.marked(SUB_A)
+    assert MARKER_SK not in [key["SK"] for batch in fakes.table.batches for key in batch]
+
+
+def test_ttl_do_marcador_passa_da_validade_maxima_do_access_token(
+    app: FastAPI, fakes: Fakes
+) -> None:
+    assert delete_me(app)[0] == 204
+    assert fakes.table.ttls[f"USER#{SUB_A}"] == int(NOW) + MARKER_TTL_SECONDS
+    # 15 min hoje (`infra/modules/auth`); o Cognito aceita até 1 dia. Curto perto das quotas.
+    assert 24 * 60 * 60 < MARKER_TTL_SECONDS < TTL_SECONDS
+
+
+def test_falha_ao_gravar_o_marcador_responde_503_sem_apagar(
+    app: FastAPI, fakes: Fakes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    configure_logging("INFO")
+    fakes.table.seed(SUB_A, 3)
+    fakes.table.put_error = aws_error("ProvisionedThroughputExceededException")
+    status, headers, body = delete_me(app)
+    assert (status, headers["retry-after"], body) == (503, "5", INCOMPLETE)
+    assert fakes.table.ops == ["put"]  # nem consulta, nem lote, nem Cognito
+    assert len(fakes.table.partition(SUB_A)) == 3
+    assert fakes.identity.calls == []
+    out = capsys.readouterr().out
+    assert '"stage": "marker"' in out
+    assert not any(leak in out for leak in (SUB_A, TABLE, "arn:aws"))
+    fakes.table.put_error = None
+    assert delete_me(app)[0] == 204
+    assert fakes.table.partition(SUB_A) == [] and fakes.table.marked(SUB_A)
+
+
+def test_depois_da_exclusao_o_mesmo_sub_nao_volta_a_ter_quota_no_dia(
+    aws: Stubber, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Critério da #369: a exclusão apaga o contador do dia, mas o token que sobra não o usa."""
+    from app.main import create_app
+    from app.quotas import service as quotas
+
+    monkeypatch.setenv("LLM_ENABLED", "true")
+    get_settings.cache_clear()
+    app = create_app()
+    claude = ClaudeFakes()
+    app.dependency_overrides[get_claude_client] = lambda: claude.client()
+    limit = get_settings().quota_user_daily_limit
+    for _ in range(limit):
+        quotas.consume(SUB_A)
+    assert quotas.read(SUB_A).remaining == 0
+    aws.add_response("admin_delete_user", {}, {"UserPoolId": POOL, "Username": SUB_A})
+
+    assert delete_me(app)[0] == 204
+
+    headers = {"content-type": "application/json"}
+    event = make_event(
+        "/estimates", method="POST", claims={"sub": SUB_A}, headers=headers, body=json.dumps(BODY)
+    )
+    for _ in range(limit + 1):
+        assert invoke(app, event)[0] == 403
+    assert claude.calls == []
+    assert stored(SUB_A) == [MARKER_SK]  # o contador do dia não foi recriado
+    total = get_table().scan()["Items"]
+    assert [int(i["count"]) for i in total if i["PK"] == "GLOBAL"] == [limit]

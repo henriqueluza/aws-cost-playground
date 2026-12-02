@@ -28,6 +28,11 @@ def repository_source() -> str:
     return (ROOT / "api/app/quotas/repository.py").read_text(encoding="utf-8")
 
 
+def marker_source() -> str:
+    """Marcador de conta excluída (#412): o `llm-proxy` o lê antes de cada estimativa."""
+    return (ROOT / "api/app/account/marker.py").read_text(encoding="utf-8")
+
+
 def repository_attributes(source: str) -> set[str]:
     """Nomes reais por trás dos apelidos `#x` e chaves dos itens, lidos da árvore do módulo."""
     names: set[str] = set()
@@ -120,6 +125,21 @@ class QuotaPolicyTest(unittest.TestCase):
     def test_extrator_ve_coluna_nova_no_repositorio(self) -> None:
         source = repository_source().replace('"#ttl": "ttl"', '"#ttl": "ttl", "#doc": "doc"')
         self.assertIn("doc", repository_attributes(source))
+
+
+class DeletedAccountMarkerTest(unittest.TestCase):
+    """A leitura do marcador passa pela mesma política `Quota` do papel do `llm-proxy`."""
+
+    def test_leitura_do_marcador_so_projeta_colunas_da_politica(self) -> None:
+        source = marker_source()
+        self.assertEqual(source.count("get_item("), 1)
+        projections = re.findall(r'ProjectionExpression="([^"]+)"', source)
+        self.assertEqual(len(projections), 1)
+        columns = {column.strip() for column in projections[0].split(",")}
+        self.assertLessEqual(columns, policy_attributes())
+        self.assertNotIn("ReturnValues", source)
+        for call in ("put_item", "delete_item", "update_item(", ".query(", ".scan(", "batch_", "transact_"):
+            self.assertNotIn(call, source)
 
 
 if __name__ == "__main__":

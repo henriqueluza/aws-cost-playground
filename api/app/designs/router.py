@@ -1,10 +1,15 @@
-"""Rotas de designs: criar, ler e listar (Issue #53); atualizar, duplicar e apagar (Issue #54)."""
+"""Rotas de designs: criar, ler e listar (Issue #53); atualizar, duplicar e apagar (Issue #54).
+
+Criar, atualizar e duplicar recusam conta excluída (`ensure_active`, #412). Apagar não: não recria
+nada na partição.
+"""
 
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Path, Request, Response
 
+from app.account.marker import ensure_active
 from app.auth import CurrentUserId
 from app.designs import service
 from app.designs.errors import DesignError
@@ -47,6 +52,7 @@ def list_designs(user_id: CurrentUserId) -> list[DesignSummaryOut]:
 @router.post("", status_code=201, response_model=DesignOut, response_model_exclude_none=True)
 def create_design(user_id: CurrentUserId, body: DesignCreate) -> DesignOut:
     """Cria um design na partição do usuário; 409 no limite de designs."""
+    ensure_active(user_id)
     return service.create_design(user_id, body)
 
 
@@ -59,6 +65,7 @@ def get_design(user_id: CurrentUserId, design_id: DesignIdPath) -> DesignOut:
 @router.patch("/{design_id}", response_model=DesignOut, response_model_exclude_none=True)
 def update_design(user_id: CurrentUserId, design_id: DesignIdPath, body: DesignUpdate) -> DesignOut:
     """Atualiza nome e/ou documento (renomear é só o nome); 409 se a versão não é a atual."""
+    ensure_active(user_id)
     return service.update_design(user_id, design_id, body)
 
 
@@ -78,4 +85,5 @@ def duplicate_design(
     user_id: CurrentUserId, design_id: DesignIdPath, body: DesignDuplicate
 ) -> DesignOut:
     """Duplica um design do usuário com outro nome; 404 se não existe, 409 no limite."""
+    ensure_active(user_id)
     return service.duplicate_design(user_id, design_id, body)
