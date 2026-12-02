@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { ESLint } from 'eslint';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const eslint = new ESLint({ cwd: fileURLToPath(new URL('..', import.meta.url)) });
 
@@ -18,6 +18,11 @@ const moneyLib = './shared/lib/money.ts';
 const apiLib = './shared/lib/api/x.ts';
 
 describe('arquitetura do web (ADR-0001)', { timeout: 30_000 }, () => {
+  // A partida a frio do ESLint (carregar config e plugins) não entra no tempo dos casos.
+  beforeAll(async () => {
+    await errorRules('export const warmup = 1;\n', './features/pricing/model/x.ts');
+  }, 120_000);
+
   it('proíbe react em model/', async () => {
     const rules = await errorRules(reactImport, './features/pricing/model/x.ts');
     expect(rules).toContain('no-restricted-imports');
