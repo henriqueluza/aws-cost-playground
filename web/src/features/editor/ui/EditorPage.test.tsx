@@ -18,7 +18,7 @@ const READY_NOTICE =
   'Estimativa on-demand, não é cotação oficial · preços de 2026-11-23 · valores de exemplo';
 
 const WIDE_QUERY = '(min-width: 1024px)';
-const ROOMY_QUERY = '(min-width: 1200px)';
+const ROOMY_QUERY = '(min-width: 1500px)';
 
 type Listener = () => void;
 
@@ -203,7 +203,7 @@ describe('EditorPage estreito', () => {
 });
 
 describe('EditorPage e a largura em runtime', () => {
-  it('consulta exatamente (min-width: 1024px) e (min-width: 1200px)', () => {
+  it('consulta exatamente (min-width: 1024px) e (min-width: 1500px)', () => {
     const { media } = renderPage(true);
     expect(media.queries.length).toBeGreaterThan(0);
     expect(new Set(media.queries)).toEqual(new Set([WIDE_QUERY, ROOMY_QUERY]));
@@ -225,10 +225,10 @@ describe('EditorPage e a largura em runtime', () => {
   });
 });
 
-describe('Paleta recolhível (de 1024 a 1199 px)', () => {
+describe('Paleta recolhível (de 1024 a 1499 px)', () => {
   const trilho = () => screen.getByRole('complementary', { name: 'Paleta' });
 
-  it('abre recolhida abaixo de 1200 px, só com o botão que a mostra', () => {
+  it('abre recolhida abaixo de 1500 px, só com o botão que a mostra', () => {
     renderPage(true, undefined, false);
     expect(within(trilho()).queryByRole('heading', { name: 'Paleta' })).toBeNull();
     expect(within(trilho()).queryByRole('textbox')).toBeNull();
@@ -236,7 +236,7 @@ describe('Paleta recolhível (de 1024 a 1199 px)', () => {
     expect(mostrar).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('abre expandida a partir de 1200 px, com o botão de recolher', () => {
+  it('abre expandida a partir de 1500 px, com o botão de recolher', () => {
     renderPage(true, undefined, true);
     expect(within(trilho()).getByRole('heading', { name: 'Paleta' })).toBeVisible();
     expect(within(trilho()).getByRole('button', { name: 'Recolher a paleta' })).toHaveAttribute(

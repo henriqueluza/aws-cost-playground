@@ -240,3 +240,51 @@ describe('InspectorPanel', () => {
     await expectNoAxeViolations(container);
   });
 });
+
+describe('InspectorPanel: ECS sem NAT Gateway', () => {
+  const ecsDoc = (withNat: boolean) => {
+    const usage = doc.blocks[0]!.usage;
+    const mk = (id: string, type: string) => ({
+      id,
+      type,
+      label: id,
+      attributes: {},
+      usage,
+      overrides: {},
+    });
+    return {
+      ...doc,
+      blocks: [
+        mk('blk_ecs', 'aws.ecs'),
+        mk('blk_ec2', 'aws.ec2'),
+        ...(withNat ? [mk('blk_nat', 'aws.nat-gateway')] : []),
+      ],
+      edges: [
+        {
+          id: 'edg_1',
+          source: 'blk_ecs',
+          target: 'blk_ec2',
+          kind: 'runs-on',
+          usage,
+          overrides: {},
+        },
+      ],
+    } as unknown as typeof doc;
+  };
+
+  it('o aviso não tem violação de acessibilidade', async () => {
+    designStore.setState({ document: ecsDoc(false), selection: { kind: 'block', id: 'blk_ecs' } });
+    const { container } = render(<InspectorPanel />);
+    await expectNoAxeViolations(container);
+  });
+
+  it('mostra o aviso em texto e some quando entra um NAT Gateway', () => {
+    designStore.setState({ document: ecsDoc(false), selection: { kind: 'block', id: 'blk_ecs' } });
+    render(<InspectorPanel />);
+    expect(screen.getByRole('status')).toHaveTextContent(/Sem NAT Gateway/);
+    cleanup();
+    designStore.setState({ document: ecsDoc(true) });
+    render(<InspectorPanel />);
+    expect(screen.queryByText(/Sem NAT Gateway/)).toBeNull();
+  });
+});

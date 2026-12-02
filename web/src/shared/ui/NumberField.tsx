@@ -11,11 +11,14 @@ export type NumberFieldProps = Omit<NativeInputProps, 'inputMode'> &
     inputMode?: 'decimal' | 'numeric';
   };
 
-// Fitts: a caixa inteira é o alvo; clicar na unidade ou na margem foca o input.
+// Fitts: a caixa inteira é o alvo; clicar na unidade ou na margem foca o input, cursor no fim.
 function focusInput(e: MouseEvent<HTMLDivElement>) {
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.button !== 0 || e.target instanceof HTMLInputElement) return;
   e.preventDefault();
-  e.currentTarget.querySelector('input')?.focus();
+  const input = e.currentTarget.querySelector('input');
+  if (!input || input === document.activeElement) return;
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
 }
 
 /** Campo numérico: texto com `inputMode`, algarismos tabulares e a unidade dentro da caixa. */

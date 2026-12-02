@@ -14,11 +14,21 @@ const doc = adrExampleDesign as unknown as DesignDocument;
 const load = (d: DesignDocument) => act(() => void designStore.getState().loadDesign(d));
 
 afterEach(() => {
-  designStore.setState({ ...EMPTY_STATE, baseline: EMPTY_STATE.document });
+  designStore.setState({ ...EMPTY_STATE, baseline: EMPTY_STATE.document, serverLinked: false });
   savedDesignStore.setState({ saved: null, saving: false, error: null, unlinkedName: null });
 });
 
 describe('SaveControls', () => {
+  it('informa à store do editor se há design vinculado ao servidor', () => {
+    const { unmount } = renderWithApp(newApi(), <SaveControls />);
+    expect(designStore.getState().serverLinked).toBe(false);
+    act(() => savedDesignStore.getState().setSaved({ id: 'd1', name: 'A', version: 1, doc }));
+    expect(designStore.getState().serverLinked).toBe(true);
+    act(() => savedDesignStore.getState().unlink());
+    expect(designStore.getState().serverLinked).toBe(false);
+    unmount();
+  });
+
   it('cria no primeiro salvamento, pede o nome e passa por salvando até salvo', async () => {
     const api = newApi();
     load(doc);

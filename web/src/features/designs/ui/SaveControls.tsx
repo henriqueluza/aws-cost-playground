@@ -121,6 +121,7 @@ export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}
   const unsaved = useDesignStore((s) => hasUnsavedChanges(s.document, s.baseline));
   useUnlinkOnReplace();
   const saved = useSavedDesign((s) => s.saved);
+  useEffect(() => designStore.getState().setServerLinked(saved !== null), [saved]);
   const saving = useSavedDesign((s) => s.saving);
   const error = useSavedDesign((s) => s.error);
   const unlinkedName = useSavedDesign((s) => s.unlinkedName);

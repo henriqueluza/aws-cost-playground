@@ -28,7 +28,9 @@ function useDownload() {
     const text = serializeDesign(document);
     if (text === null) return setError('too-large');
     saveTextFile(text, DESIGN_FILE_NAME, DESIGN_FILE_MIME);
-    designStore.getState().markSaved();
+    // Com design vinculado ao servidor, o arquivo não é o salvamento: o aviso de alteração fica.
+    const state = designStore.getState();
+    if (!state.serverLinked) state.markSaved();
   };
   return { download, error, clear: () => setError(null) };
 }
