@@ -1,23 +1,30 @@
 """Testes da #408: texto do plan-guard cita importação e `paths` do terraform.yml.
 
-Leem `.github/workflows-pending/<nome>.yml` enquanto o autor não faz o `git mv`
-(README em `.github/workflows-pending/`); depois, `.github/workflows/<nome>.yml`.
+Enquanto o autor não aplica `.github/workflows-pending/408.patch` (README-408.md), os testes
+conferem o workflow vivo com o patch aplicado em memória; depois, o workflow vivo puro.
 """
 
 from __future__ import annotations
 
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+PATCH = ROOT / ".github" / "workflows-pending" / "408.patch"
 
 
 def workflow(name: str) -> str:
-    for base in ("workflows-pending", "workflows"):
-        path = ROOT / ".github" / base / name
-        if path.exists():
-            return path.read_text(encoding="utf-8")
-    raise FileNotFoundError(name)
+    live = ROOT / ".github" / "workflows" / name
+    if not PATCH.exists():
+        return live.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / ".github" / "workflows" / name
+        target.parent.mkdir(parents=True)
+        target.write_text(live.read_text(encoding="utf-8"), encoding="utf-8")
+        subprocess.run(["git", "apply", f"--include=.github/workflows/{name}", str(PATCH)], cwd=tmp, check=True)
+        return target.read_text(encoding="utf-8")
 
 
 class PlanGuardTextTest(unittest.TestCase):
