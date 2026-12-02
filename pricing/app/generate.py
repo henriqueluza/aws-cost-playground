@@ -31,8 +31,26 @@ class Result:
 def _read(prices_dir: Path, key: str) -> bytes | None:
     try:
         return (prices_dir / key).read_bytes()
-    except OSError:
+    except FileNotFoundError:
         return None
+    except OSError:
+        raise PricingError(f"{key}: falha ao ler o arquivo existente") from None
+
+
+def _unregistered(specs: Sequence[ServiceSpec], prices_dir: Path) -> list[str]:
+    """Relatório dos `.json` em prices/<region>/ que não são de serviço registrado."""
+    registered = {spec.slug for spec in specs}
+    lines: list[str] = []
+    for region in sorted(REGIONS):
+        directory = prices_dir / region
+        if not directory.is_dir():
+            continue
+        lines.extend(
+            f"{region}/{path.name}: arquivo fora dos serviços registrados"
+            for path in sorted(directory.glob("*.json"))
+            if path.stem not in registered
+        )
+    return lines
 
 
 def _file_errors(content: bytes, region: str, slug: str) -> list[str]:
@@ -121,7 +139,8 @@ def seed(specs: Sequence[ServiceSpec], prices_dir: Path) -> Result:
             hashes[key] = sha256_hex(content)
     _fail(errors)
     manifest = _manifest(hashes, SEED_GENERATED_AT, seed=True)
-    return Result({MANIFEST: manifest}, (f"manifest seed com {len(hashes)} arquivos",))
+    report = (f"manifest seed com {len(hashes)} arquivos", *_unregistered(specs, prices_dir))
+    return Result({MANIFEST: manifest}, report)
 
 
 def write(prices_dir: Path, files: Mapping[str, bytes]) -> None:
@@ -133,16 +152,18 @@ def write(prices_dir: Path, files: Mapping[str, bytes]) -> None:
     """
     staged: list[tuple[str, Path]] = []
     base = prices_dir.resolve()
+    current = ""
     try:
         for key in files:
             region, _, name = key.partition("/")
             if key != MANIFEST and file_key(region, name.removesuffix(".json")) != key:
                 raise ValueError("chave fora do formato")
         for key in sorted(files, key=lambda k: (k == MANIFEST, k)):
+            current = key
             target = prices_dir / key
-            target.parent.mkdir(parents=True, exist_ok=True)
             if not target.parent.resolve().is_relative_to(base):
                 raise ValueError("diretório de saída aponta para fora")
+            target.parent.mkdir(parents=True, exist_ok=True)
             handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=".tmp-", suffix=".json")
             staged.append((temporary, target))
             with os.fdopen(handle, "wb") as stream:
@@ -151,9 +172,11 @@ def write(prices_dir: Path, files: Mapping[str, bytes]) -> None:
                 os.fsync(stream.fileno())
             os.chmod(temporary, 0o644)
         for temporary, target in staged:
+            current = target.relative_to(prices_dir).as_posix()
             os.replace(temporary, target)
     except OSError, ValueError:
-        raise PricingError("falha ao gravar o catálogo") from None
+        detail = f": {current}" if current else ""
+        raise PricingError(f"falha ao gravar o catálogo{detail}") from None
     finally:
         for temporary, _ in staged:
             with contextlib.suppress(OSError):
