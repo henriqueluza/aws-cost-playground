@@ -17,6 +17,9 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_workflows_all import runs_tests_for, workflows  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "export-validate.yml"
 SCRIPT = ROOT / "infra" / "tools" / "export_validate_report.py"
@@ -88,9 +91,8 @@ class TriggerAndPermissionsTest(unittest.TestCase):
         self.assertRegex(jobs, r"(?m)^    timeout-minutes: \d+$")
 
     def test_a_change_to_the_workflow_runs_these_tests_in_ci(self) -> None:
-        terraform = (WORKFLOW.parent / "terraform.yml").read_text(encoding="utf-8")
-        paths = terraform.split("    paths:\n", 1)[1].split("\n\n", 1)[0]
-        self.assertIn('- ".github/workflows/export-validate.yml"', paths)
+        terraform = workflows()["terraform.yml"]
+        self.assertTrue(runs_tests_for(".github/workflows/export-validate.yml"))
         self.assertIn("python3 -m unittest discover -s infra/tools/tests", terraform)
 
 
@@ -119,7 +121,7 @@ class HardeningTest(unittest.TestCase):
         self.assertNotRegex(code(), r"export\s+AWS_|AWS_\w+=")
 
     def test_terraform_version_matches_infra_and_never_plans(self) -> None:
-        terraform = (WORKFLOW.parent / "terraform.yml").read_text(encoding="utf-8")
+        terraform = workflows()["terraform.yml"]
         version = re.search(r'(?m)^  TF_VERSION: "([\d.]+)"', text())
         self.assertIsNotNone(version)
         self.assertIn(f'TF_VERSION: "{version.group(1)}"', terraform)  # type: ignore[union-attr]

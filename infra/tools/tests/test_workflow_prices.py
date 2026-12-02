@@ -12,8 +12,12 @@ import re
 import subprocess
 import tempfile
 import textwrap
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_workflows_all import runs_tests_for, workflows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "prices.yml"
@@ -142,9 +146,8 @@ class TriggerAndPermissionsTest(unittest.TestCase):
         )
 
     def test_a_change_to_the_workflow_runs_these_tests_in_ci(self) -> None:
-        terraform = (WORKFLOW.parent / "terraform.yml").read_text(encoding="utf-8")
-        paths = terraform.split("    paths:\n", 1)[1].split("\n\n", 1)[0]
-        self.assertIn('- ".github/workflows/prices.yml"', paths)
+        terraform = workflows()["terraform.yml"]
+        self.assertTrue(runs_tests_for(".github/workflows/prices.yml"))
         self.assertIn("python3 -m unittest discover -s infra/tools/tests", terraform)
 
 

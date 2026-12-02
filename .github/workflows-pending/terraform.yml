@@ -1,0 +1,208 @@
+name: Terraform
+
+# Só leitura: este workflow nunca aplica nem altera estado. O gatilho é `pull_request`
+# (nunca `pull_request_target`); `labeled`/`unlabeled` reavaliam o plan-guard quando o
+# autor põe ou tira a label `infra:destroy-approved`.
+#
+# Desenho do plano (#365): o job `plan` tem a credencial de leitura da AWS e nenhuma escrita
+# no GitHub; o plan-guard dele vem da branch base, não do checkout do PR. O job `guard` só
+# recebe o relatório do plan-guard (nunca o plano, que traz o e-mail do alarme), não tem OIDC
+# nem checkout, e é o único que comenta e aplica label.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "infra/**"
+      # Todo workflow: infra/tools/tests varre a pasta inteira (test_workflows_all.py) e os
+      # testes de cada workflow ficam lá. A pasta pending guarda o que espera o `git mv` do autor.
+      - ".github/workflows/**"
+      - ".github/workflows-pending/**"
+      - "scripts/build-functions.sh" # test_workflow_deploy_staging.py
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_VERSION: "1.16.0"
+
+jobs:
+  static:
+    name: fmt, validate, tflint, trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+      - name: Testes do plan-guard
+        run: python3 -m unittest discover -s infra/tools/tests
+      # Ambientes, bootstrap e cada módulo de infra/modules/*: init sem backend, validate e
+      # terraform test (só mock_provider). Sem credenciais da AWS. O cache de plugins faz o
+      # provider ser baixado uma vez para todos os diretórios.
+      - name: terraform validate e test (sem backend, sem credenciais)
+        env:
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/tf-plugin-cache"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          infra/tools/tf_checks.sh
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # só evita o limite de taxa ao baixar o plugin
+        run: |
+          tflint --init --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
+          tflint --chdir=infra --recursive --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
+      - name: trivy config
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: infra
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+  plan:
+    name: plan + plan-guard (${{ matrix.env }})
+    # Sem a variável do papel de leitura (bootstrap ainda não aplicado) ou em PR de fork
+    # (sem OIDC), o job é pulado e o PR fica verde.
+    if: vars.AWS_PLAN_ROLE_ARN != '' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC para assumir o papel `plan` (somente leitura)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: staging
+            bucket_var: TF_STATE_BUCKET_STAGING
+          - env: production
+            bucket_var: TF_STATE_BUCKET_PRODUCTION
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # O verificador vem da base: um PR não troca a régua que julga o próprio plano.
+      - name: plan-guard da branch base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+          sparse-checkout: infra/tools
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: terraform plan
+        working-directory: infra/envs/${{ matrix.env }}
+        # Variáveis sem default das raízes (infra/README.md, "Variáveis do job plan"). O job
+        # não usa `environment:` (o trust do papel `plan` é preso ao evento `pull_request`),
+        # então os valores vêm do repositório. Zona e e-mail são os reais: o plano lê a zona
+        # no Route 53 e um e-mail diferente do aplicado viraria `replace` da assinatura do SNS.
+        # O pacote é fictício e fixo: o plano não lê o S3. O e-mail é o único secret e só
+        # entra neste passo; o GitHub o mascara e o Terraform o trata como `sensitive`.
+        env:
+          TF_STATE_BUCKET: ${{ vars[matrix.bucket_var] }}
+          TF_VAR_zone_name: ${{ vars.TF_VAR_ZONE_NAME }}
+          TF_VAR_alarm_email: ${{ secrets.TF_VAR_ALARM_EMAIL }}
+          TF_VAR_package_bucket: acp-plan-placeholder
+          TF_VAR_package_key: plan/placeholder.zip
+        run: |
+          # Falha fechada e sem imprimir valor: a mensagem só cita o nome do que falta.
+          : "${TF_VAR_zone_name:?cadastre a variável de repositório TF_VAR_ZONE_NAME}"
+          : "${TF_VAR_alarm_email:?cadastre o secret de repositório TF_VAR_ALARM_EMAIL}"
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET"
+          terraform plan -input=false -lock=false -out="$RUNNER_TEMP/tfplan"
+          terraform show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
+      # Só o relatório (endereço e ações) segue para o job `guard`; o plano fica neste job.
+      - name: plan-guard
+        env:
+          TF_ENV: ${{ matrix.env }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/guard"
+          code=0
+          python3 "$GITHUB_WORKSPACE/base/infra/tools/plan_guard.py" "$RUNNER_TEMP/plan.json" > "$RUNNER_TEMP/guard/report.txt" || code=$?
+          cat "$RUNNER_TEMP/guard/report.txt"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "::error::plan-guard não conseguiu ler o plano de $TF_ENV (falha fechada)"
+            exit 1
+          fi
+          printf '%s\n' "$code" > "$RUNNER_TEMP/guard/code"
+      - name: Relatório do plan-guard para o job guard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-guard-${{ matrix.env }}
+          path: ${{ runner.temp }}/guard/
+          if-no-files-found: error
+          retention-days: 1
+
+  guard:
+    name: plan-guard (comentário e label)
+    # Pulado junto com o `plan` (sem papel ou PR de fork). Sem OIDC, sem checkout e sem
+    # executar código do PR: só lê os dois relatórios, comenta, rotula e reprova.
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # comentar e aplicar `needs-human`
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: plan-guard-*
+          path: plan-guard
+      - name: Comentar, rotular e reprovar plano destrutivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'infra:destroy-approved') }}
+        run: |
+          blocked=0
+          for TF_ENV in staging production; do
+            dir="plan-guard/plan-guard-$TF_ENV"
+            code=$(cat "$dir/code" 2>/dev/null) || code=ausente
+            case "$code" in
+              0) continue ;;
+              1) ;;
+              *)
+                echo "::error::relatório do plan-guard de $TF_ENV ausente ou inválido (falha fechada)"
+                exit 1
+                ;;
+            esac
+            report=$(cat "$dir/report.txt")
+            marker="<!-- plan-guard:$TF_ENV:$HEAD_SHA -->"
+            body=$(printf '%s\n' "$marker" \
+              "### plan-guard: o plano de \`$TF_ENV\` apaga, substitui ou esquece recursos" "" \
+              '```' "$report" '```' "" \
+              "O PR fica reprovado até receber a label \`infra:destroy-approved\`." \
+              "**Essa label é exclusiva do autor do projeto (@henriqueluza):** agentes e revisores automáticos nunca a aplicam.")
+            gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=needs-human" --silent
+            if ! gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[].body' | grep -qF -- "$marker"; then
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$body" --silent
+            fi
+            if [ "$APPROVED" = "true" ]; then
+              echo "::warning::plano destrutivo de $TF_ENV liberado pela label infra:destroy-approved"
+              continue
+            fi
+            echo "::error::plano de $TF_ENV com delete/replace/forget; só o autor libera com infra:destroy-approved"
+            blocked=1
+          done
+          exit "$blocked"

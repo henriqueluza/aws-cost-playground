@@ -8,12 +8,16 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_workflows_all import workflows  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "infra" / "tools" / "tf_checks.sh"
-WORKFLOW = (ROOT / ".github" / "workflows" / "terraform.yml").read_text(encoding="utf-8")
+WORKFLOW = workflows()["terraform.yml"]
 
 MAIN = 'variable "name" {\n  type = string\n}\n\nresource "terraform_data" "this" {\n  input = var.name\n}\n'
 TEST = (

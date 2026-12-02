@@ -7,11 +7,15 @@ quatro variáveis sem default das raízes, só o e-mail vem de secret e nenhum v
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_workflows_all import workflows  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
-WORKFLOW = (ROOT / ".github" / "workflows" / "terraform.yml").read_text(encoding="utf-8")
+WORKFLOW = workflows()["terraform.yml"]
 AUTHOR_VARS = ["zone_name", "alarm_email", "package_bucket", "package_key"]
 
 

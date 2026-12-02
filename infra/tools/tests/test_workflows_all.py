@@ -10,6 +10,7 @@ também, até sair da lista. Os workflows são lidos como texto, sem PyYAML. Um 
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import io
 import re
@@ -54,6 +55,12 @@ def workflows() -> dict[str, str]:
     paths = {path.name: path for path in sorted(WORKFLOWS.glob("*.y*ml"))}
     paths |= {path.name: path for path in sorted(PENDING.glob("*.y*ml"))}
     return {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+
+
+def runs_tests_for(path: str) -> bool:
+    """Se um PR que toca `path` dispara o terraform.yml, que roda infra/tools/tests."""
+    paths = workflows()["terraform.yml"].split("    paths:\n", 1)[1].split("\n\n", 1)[0]
+    return any(fnmatch.fnmatchcase(path, pattern) for pattern in re.findall(r'(?m)^      - "([^"]+)"', paths))
 
 
 def steps(raw: str) -> list[str]:
@@ -254,6 +261,91 @@ class GitleaksChecksum(unittest.TestCase):
         self.assertFalse(ran)
 
 
+class PlanGuardFromBase(unittest.TestCase):
+    """#365 (CI-3): o plan-guard vem da base e quem comenta e rotula não tem OIDC nem código do PR."""
+
+    def setUp(self) -> None:
+        raw = workflows()["terraform.yml"]
+        jobs = raw.split("\njobs:\n", 1)[1]
+        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):$", jobs), ["static", "plan", "guard"])
+        self.plan = jobs.split("\n  plan:\n", 1)[1].split("\n  guard:\n", 1)[0]
+        self.guard = jobs.split("\n  guard:\n", 1)[1]
+        blocks = run_blocks(self.guard)
+        self.assertEqual(len(blocks), 1)
+        self.block = blocks[0]
+
+    def test_qualquer_workflow_dispara_os_testes(self) -> None:
+        for path in (".github/workflows/review-pr.yml", ".github/workflows/novo.yml", ".github/workflows-pending/x.yml", "infra/tools/plan_guard.py"):
+            with self.subTest(path=path):
+                self.assertTrue(runs_tests_for(path))
+        self.assertFalse(runs_tests_for("web/src/main.tsx"))
+
+    def test_plan_guard_roda_da_base_no_job_sem_escrita(self) -> None:
+        base = next(step for step in steps(self.plan) if "path: base" in step)
+        self.assertIn("ref: ${{ github.base_ref }}", base)
+        self.assertIn("sparse-checkout: infra/tools", base)
+        runs = "\n".join(run_blocks(self.plan))
+        self.assertEqual(re.findall(r"\S*plan_guard\.py", runs), ['"$GITHUB_WORKSPACE/base/infra/tools/plan_guard.py'])
+        self.assertNotRegex(self.plan, r"(?m)^\s+pull-requests:")
+        self.assertNotIn("gh api", self.plan)
+        self.assertNotIn("github.token", self.plan)
+
+    def test_so_o_relatorio_sai_do_job_de_plano(self) -> None:
+        upload = next(step for step in steps(self.plan) if "upload-artifact@" in step)
+        self.assertIn("path: ${{ runner.temp }}/guard/", upload)
+        self.assertNotIn("plan.json", upload)
+        self.assertNotIn("tfplan", upload)
+
+    def test_guard_sem_oidc_sem_checkout_e_so_escreve_no_pr(self) -> None:
+        self.assertIn("    needs: plan\n", self.guard)
+        self.assertNotIn("id-token", self.guard)
+        self.assertNotIn("actions/checkout@", self.guard)
+        self.assertNotIn("secrets.", self.guard)
+        permissions = self.guard.split("    permissions:\n", 1)[1].split("    steps:\n", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+):", permissions), ["pull-requests"])
+
+    def run_guard(self, codes: dict[str, str], approved: bool = False) -> tuple[int, str]:
+        """Executa o passo do guard com um `gh` falso; devolve (saída, chamadas ao gh)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            work, fake_bin, log = Path(tmp) / "work", Path(tmp) / "bin", Path(tmp) / "gh.log"
+            fake_bin.mkdir()
+            for env, code in codes.items():
+                folder = work / "plan-guard" / f"plan-guard-{env}"
+                folder.mkdir(parents=True)
+                (folder / "code").write_text(code + "\n")
+                (folder / "report.txt").write_text("delete\taws_s3_bucket.site\tdelete\n")
+            work.mkdir(exist_ok=True)
+            gh = fake_bin / "gh"
+            gh.write_text(f'#!/bin/bash\necho "$*" >> "{log}"\n')
+            gh.chmod(0o755)
+            env_vars = {
+                "PATH": f"{fake_bin}:/usr/bin:/bin", "GH_TOKEN": "x", "REPO": "o/r", "PR": "7",
+                "HEAD_SHA": "abc", "APPROVED": "true" if approved else "false",
+            }  # fmt: skip
+            result = subprocess.run(["bash", "-e", "-c", self.block], cwd=work, env=env_vars, capture_output=True, timeout=30)
+            return result.returncode, log.read_text() if log.exists() else ""
+
+    def test_planos_sem_destruicao_passam_sem_tocar_no_pr(self) -> None:
+        self.assertEqual(self.run_guard({"staging": "0", "production": "0"}), (0, ""))
+
+    def test_plano_destrutivo_comenta_rotula_e_reprova(self) -> None:
+        code, calls = self.run_guard({"staging": "0", "production": "1"})
+        self.assertEqual(code, 1)
+        self.assertIn("repos/o/r/issues/7/labels -f labels[]=needs-human", calls)
+        self.assertIn("plan-guard:production:abc", calls)
+        self.assertNotIn("plan-guard:staging", calls)
+
+    def test_label_do_autor_libera_mas_ainda_comenta(self) -> None:
+        code, calls = self.run_guard({"staging": "1", "production": "1"}, approved=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls.count("labels[]=needs-human"), 2)
+
+    def test_relatorio_ausente_ou_invalido_falha_fechado(self) -> None:
+        for codes in ({"staging": "0"}, {"staging": "0", "production": "2"}, {"staging": "", "production": "0"}):
+            with self.subTest(codes=codes):
+                self.assertEqual(self.run_guard(codes)[0], 1)
+
+
 class FunctionsPackageInPullRequests(unittest.TestCase):
     """#211: o zip das funções é montado em todo PR e os testes do deploy rodam quando ele muda."""
 
@@ -282,9 +374,8 @@ class FunctionsPackageInPullRequests(unittest.TestCase):
 
     def test_mudanca_no_deploy_de_staging_ou_no_script_roda_os_testes_dele(self) -> None:
         terraform = self.files["terraform.yml"]
-        paths = terraform.split("    paths:\n", 1)[1].split("\n\n", 1)[0]
-        self.assertIn('- ".github/workflows/deploy-staging.yml"', paths)
-        self.assertIn('- "scripts/build-functions.sh"', paths)
+        self.assertTrue(runs_tests_for(".github/workflows/deploy-staging.yml"))
+        self.assertTrue(runs_tests_for("scripts/build-functions.sh"))
         static = terraform.split("\n  static:\n", 1)[1].split("\n  plan:\n", 1)[0]
         self.assertIn("python3 -m unittest discover -s infra/tools/tests", static)
 
