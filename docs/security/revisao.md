@@ -86,7 +86,7 @@ Nenhum uso de id de usuário vindo de corpo, query, caminho ou cabeçalho em `ap
 
 ### T4. XSS por design importado ou rótulo
 
-**Veredito: mitigada, com uma lacuna de prova (INF-1): nenhum teste roda o app sob a CSP real (#374).**
+**Veredito: mitigada, com uma lacuna de prova (INF-1): o app sob a CSP real é coberto por `web/e2e/csp.e2e.ts` (#374).**
 
 | Mitigação | Onde | Teste |
 |---|---|---|
@@ -193,7 +193,7 @@ Cada um passou por `fp-check`. Severidade é a final, depois da verificação.
 | CI-4 | Baixa | O catálogo de preços está nos caminhos da revisão seletiva e os testes de hoje conferem schema e hash, não valores | `CLAUDE.md:52`, `review-pr.yml:31`, `.github/pr-size-ignore:37` | Verdadeiro, rebaixado: exige escrita no repositório | #368 (`needs-human`) |
 | CI-5 | Baixa | O environment `production` não tem revisor obrigatório e o trust dos papéis `apply` não fixa o arquivo do workflow: a regra "produção só por humano" depende só do conteúdo dos workflows | `infra/bootstrap/apply.tf:37-43` | Verdadeiro, rebaixado: exige merge em `main` | #367 (`needs-human`); teste novo barra `environment: production` em outro workflow |
 | CI-6 | Baixa | Os checks obrigatórios vêm de arquivos que o próprio PR altera, e o ruleset não exige code owner; `.claude/**` não conta no tamanho | `validate.yml:3-5`, `scripts/pr-size.py:23-26`, `.github/pr-size-ignore:27-28` | Verdadeiro | #367 |
-| INF-1 | Baixa | O teste da CSP só conferia trechos e nenhum teste roda o app sob a CSP real | `infra/modules/site/tests/site.tftest.hcl:63-68` | Verdadeiro, rebaixado: a CSP está correta, faltava a trava | Trava neste PR; app sob a CSP: #374 |
+| INF-1 | Baixa | O teste da CSP só conferia trechos e nenhum teste roda o app sob a CSP real | `infra/modules/site/tests/site.tftest.hcl:63-68` | Verdadeiro, rebaixado: a CSP está correta, faltava a trava | Trava neste PR; app sob a CSP: `web/e2e/csp.e2e.ts` (#374) |
 | INF-2 | Baixa | O papel do `llm-proxy` lê e atualiza qualquer item da tabela, embora só use os contadores | `infra/modules/functions/iam.tf:73` | Verdadeiro; só explorável com falha no código do proxy | Corrigido na #372: partições e colunas dos contadores. Resíduo em `infra/modules/functions/README.md` |
 | INF-3 | Baixa | O plan-guard não barra bloco de importação nem plano marcado com erro | `infra/tools/plan_guard.py:64-79` | Verdadeiro (baixa na importação, informativo no erro) | #373 |
 | INF-4 | Baixa | Papel `plan`: a leitura alcança o histórico do CloudTrail, não negado nem documentado; o papel não tem `prevent_destroy` | `infra/bootstrap/plan.tf:4-31,41-78` | Parcial: o e-mail de alarme, que constava do candidato, já está no próprio job | #367 |
