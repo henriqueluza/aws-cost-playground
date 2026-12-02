@@ -41,15 +41,8 @@ terraform fmt -check -recursive infra && tflint --recursive && trivy config infr
 - **Motor de preço é TypeScript puro.** `web/src/features/pricing/{application,model}` não importa React, React Flow nem `fetch`.
 - **Custo.** O teto de hospedagem é US$ 20/mês e não há custo fixo além da zona do Route 53. Qualquer decisão que envolva valores (serviço pago novo, troca de modelo ou de quota da LLM, custo fixo) ou algo não previsto no ADR vai para a seção "Decisões tomadas sem humano" do PR; se criar custo, aplique `needs-human` e não siga.
 - **Infra.** Agentes nunca aplicam nem destroem infra, não importam recursos, não mexem no estado do Terraform e não tocam em `infra/bootstrap/`. Recurso com dado ou identidade leva `prevent_destroy`. Plano com `delete` ou `replace` é `needs-human`. A configuração de custo na AWS (Budgets, limites, concorrência) é feita à mão pelo autor: não a automatize.
+- **Revisão.** Toda mudança passa pela revisão automática; não existe caminho sem revisão. `web/public/prices/**` sempre é revisado (decisão do autor de 26/11/2026). PR dentro do orçamento da label `size:*` (xs ≤50, s ≤150, m ≤400 linhas); acima disso, fatie.
 - **Prazo.** O produto completo é apresentado em 08/12/2026.
 
-### Regras temporárias de sprint (valem até 28/11/2026)
-
-Decididas pelo autor em 25/11/2026 para terminar o código até 28/11. Depois dessa data voltam a valer as regras da casa.
-
-- **Tamanho.** Um PR pode ter até 800 linhas (código + testes, por `scripts/pr-size.py`), qualquer que seja a label `size:*` da Issue. Não fatie abaixo disso; acima, fatie. Reetiquete o PR e a Issue para a faixa medida.
-- **Workflows.** Agentes podem editar `.github/workflows` quando a Issue pedir, sem `needs-human`. Continuam obrigatórios: actions fixadas por SHA, `permissions` mínimas, gatilho `pull_request` (nunca `pull_request_target`) e nada de `${{ }}` dentro de `run:`. Produção segue só por disparo manual do autor.
-- **Revisão seletiva.** O autor do PR aplica a label `skip-review` já no `gh pr create` quando as duas condições valem: a Issue não é `security:sensitive`, e todo arquivo do diff está em `web/src/`, `web/e2e/`, `web/public/` exceto `web/public/prices/`, `web/README.md`, `contracts/`, `docs/` ou `scenarios/`. Com essa label a revisão automática não roda e o auto-merge entra com o CI verde; ele confere as duas condições de novo e recusa o que estiver fora. Qualquer outro caminho (`api/`, `pricing/`, `infra/`, `.github/`, `web/public/prices/`, `package.json`, lockfiles, configuração) passa pela revisão normal. A revisão interna antes do PR (qa-tester e, se tocar UI, ui-reviewer) continua obrigatória. `review:approved` segue exclusiva da revisão automática.
-
 ## Proibido
-- Merge em main, deploy, `git push --force`, remover/pular testes para o CI passar, editar `.github/workflows` sem autorização explícita (ver a regra de sprint acima), ler `.env`/segredos.
+- Merge em main, deploy, `git push --force`, remover/pular testes para o CI passar, editar `.github/workflows` sem autorização explícita, ler `.env`/segredos.

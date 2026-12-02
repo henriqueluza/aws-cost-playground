@@ -10,7 +10,7 @@ description: Use quando for preciso revisar um Pull Request aberto. Orquestra os
    **Tamanho e propósito (antes de gastar revisão):** rode `gh pr checkout <numero> && python3 scripts/pr-size.py` (ou veja o check `pr-size`).
    - Acima de 800 linhas sem `size:exception`, ou mistura de tipos (ex.: feature + refactor + bump de dependência): **não revise o conteúdo**. Comente um plano de divisão concreto (quais PRs, em que ordem, com base em `engineering-standards` → small-prs.md) como bloqueante B1, dê o veredito **mudanças solicitadas** (o autor divide) e encerre.
    - Entre 400 e 800 linhas: revise, mas inclua um achado "sugestão" com a divisão que teria deixado o PR menor. Não é bloqueante.
-   - Se o `AGENTS.md` do projeto definir outro orçamento de tamanho (ex.: regra temporária de sprint), ele vale no lugar destes números.
+   - Se o `AGENTS.md` do projeto definir outro orçamento de tamanho, ele vale no lugar destes números.
 3. **Dispare em paralelo** (na mesma mensagem, uma chamada de subagente para cada), passando PR e Issue:
    - `code-reviewer` — design, Clean Architecture, SOLID, patterns, testes
    - `security-reviewer` — segurança (inclui supply chain se manifesto/lockfile mudou)
