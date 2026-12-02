@@ -24,7 +24,7 @@ from app.model import (
     Tier,
     region_filter,
 )
-from app.products import tiers
+from app.products import build_price, check_units, single_product
 
 _CODE = "AmazonDynamoDB"
 
@@ -115,20 +115,14 @@ def _embedded(sku: str, dimensions: Sequence[Dimension]) -> tuple[FreeTier, tupl
 def _price(products: Sequence[Product], region: str, sku: str) -> Price | None:
     spec = _SKUS[sku]
     found = _select(products, region, **spec.attributes)
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit != spec.aws_unit for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
     if spec.embedded_free:
-        free, price_tiers = _embedded(sku, found[0].dimensions)
+        check_units(product, sku, spec.aws_unit)
+        free, price_tiers = _embedded(sku, product.dimensions)
         return Price(sku, spec.description, spec.unit, price_tiers, free)
-    price_tiers = tiers(found[0].dimensions)
-    # Zero sai sempre "0" (`decimal_text`); faixa grátis aqui seria franquia não declarada.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {sku}")
-    return Price(sku, spec.description, spec.unit, price_tiers)
+    return build_price(product, sku, spec.description, spec.unit, spec.aws_unit)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:
