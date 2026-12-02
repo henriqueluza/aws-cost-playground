@@ -13,7 +13,7 @@ O que precisa existir antes de qualquer ambiente: os buckets de estado, o proved
 | Bucket de artefatos de staging | `acp-artifacts-stg-<id da conta>` | Zip das Lambdas em `functions/<sha>.zip`. Versionamento, SSE-S3, bloqueio de acesso público, TLS obrigatório, `prevent_destroy`. Sem regra de lifecycle (manual, abaixo) |
 | Bucket de artefatos de produção | `acp-artifacts-prod-<id da conta>` | Idem |
 | Provedor OIDC | `token.actions.githubusercontent.com` | Audiência `sts.amazonaws.com`; `prevent_destroy` |
-| Papel `plan` | `acp-ci-plan` | Somente leitura; usado pelo job `plan` do `terraform.yml` |
+| Papel `plan` | `acp-ci-plan` | Somente leitura, sem dado nem eventos do CloudTrail; `prevent_destroy`. Usado pelo job `plan` do `terraform.yml` |
 | Papéis `apply` | `acp-ci-apply-staging` e `acp-ci-apply-production` | Um por ambiente, sessão de 1 hora, `prevent_destroy`. Gravam o próprio estado, escrevem nos recursos do ambiente (duas políticas gerenciadas, abaixo) e carregam as negações |
 | Papel `prices` | `acp-ci-prices` | Só `pricing:GetProducts`, sessão de 1 hora, `prevent_destroy`. Usado pelo workflow semanal de preços (#222) |
 | Limite de permissões | `acp-ci-boundary-staging` e `acp-ci-boundary-production` | Política gerenciada pelo cliente (sem custo), uma por ambiente, `prevent_destroy`. Teto dos papéis que o apply cria |
@@ -38,8 +38,8 @@ Os trusts comparam o claim `sub` do token OIDC por igualdade exata. Este reposit
 | Papel | Gatilho real | `sub` esperado | Confirmado com token real |
 |---|---|---|---|
 | `acp-ci-plan` | `terraform.yml`, job `plan`, em `pull_request`, sem `environment:` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:pull_request` | Sim |
-| `acp-ci-apply-staging` | `deploy-staging.yml`, `environment: staging`, em `main` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:staging` (e `ref` = `refs/heads/main`) | Prefixo sim; o sufixo vem da documentação |
-| `acp-ci-apply-production` | `deploy-production.yml`, `environment: production`, em `main` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:production` (e `ref` = `refs/heads/main`) | Prefixo sim; o sufixo vem da documentação |
+| `acp-ci-apply-staging` | `deploy-staging.yml`, `environment: staging`, em `main` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:staging` (e `ref` = `refs/heads/main`, `job_workflow_ref` = `henriqueluza/aws-cost-playground/.github/workflows/deploy-staging.yml@refs/heads/main`) | Prefixo sim; o sufixo vem da documentação. O formato do `job_workflow_ref` foi visto no token real do PR #388 |
+| `acp-ci-apply-production` | `deploy-production.yml`, `environment: production`, em `main` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:production` (e `ref` = `refs/heads/main`, `job_workflow_ref` = `henriqueluza/aws-cost-playground/.github/workflows/deploy-production.yml@refs/heads/main`) | Prefixo sim; o sufixo vem da documentação. O formato do `job_workflow_ref` foi visto no token real do PR #388 |
 | `acp-ci-prices` | `prices.yml`, `schedule` e `workflow_dispatch` em `main`, sem `environment:` | `repo:henriqueluza@60079862/aws-cost-playground@1463554125:ref:refs/heads/main` (e `job_workflow_ref` = `henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/main`) | Prefixo sim; o sufixo vem da documentação. O formato do `job_workflow_ref` (sem IDs) foi visto no token real do PR #388 (#366) |
 
 O prefixo fica em `local.github_sub_prefix` (`oidc.tf`), montado de quatro literais; `tests/oidc_sub.tftest.hcl` trava o valor e os `sub` que não podem casar (formato antigo, outro dono com o mesmo nome, outro repositório, outro branch, `pull_request` fora do papel `plan`).
@@ -58,24 +58,26 @@ A resposta precisa ter `use_default: true` (sem modelo próprio de claims), `use
 |---|---|
 | Quem assume | Só um job do GitHub Actions deste repositório no evento `pull_request`: `sub` igual a `repo:henriqueluza@60079862/aws-cost-playground@1463554125:pull_request` (formato imutável, ver "Formato do `sub`") e `aud` igual a `sts.amazonaws.com`, por igualdade exata. PR de fork não recebe token OIDC |
 | O que pode | `ReadOnlyAccess` (política gerenciada da AWS), o que o `terraform plan` precisa para ler a configuração dos recursos e o estado |
-| O que não pode | Escrever qualquer coisa. Ler dado: itens do DynamoDB, usuários do Cognito, eventos de log, segredos (Secrets Manager e parâmetros do SSM) e objetos do S3 fora dos buckets de estado |
+| O que não pode | Escrever qualquer coisa. Ler dado: itens do DynamoDB, usuários do Cognito, eventos de log, segredos (Secrets Manager e parâmetros do SSM), objetos do S3 fora dos buckets de estado e eventos do CloudTrail (histórico, CloudTrail Lake e Insights) |
 
 O job `plan` roda código do próprio PR, então o papel parte do princípio de que esse código é hostil. Limites conhecidos:
 
 - A negação cobre os serviços que o projeto usa (lista exata em `plan.tf`, travada por teste). `ReadOnlyAccess` vale para a conta inteira: se a conta ganhar outro serviço com dado (fila, stream), acrescente a negação aqui.
 - O papel lê os dois estados. Tudo que o Terraform gravar no estado fica visível para qualquer PR de branch deste repositório: **não ponha segredo no estado**.
 - `ReadOnlyAccess` deixa ler a configuração dos recursos, inclusive as variáveis de ambiente das funções Lambda. A regra do projeto já proíbe segredo em variável de ambiente; aqui ela é o que protege o segredo.
+- **Histórico do CloudTrail (#418).** A `ReadOnlyAccess` dá `cloudtrail:Get*`, `cloudtrail:List*` e `cloudtrail:LookupEvents`, e o histórico de eventos mostra o que cada identidade fez na conta (quem, quando, de onde, com que parâmetros). A instrução `DenyCloudTrailEvents` nega as quatro ações que a [Service Authorization Reference](https://docs.aws.amazon.com/service-authorization/latest/reference/list_awscloudtrail.html) descreve como leitura de conteúdo de evento: `LookupEvents` (histórico de 90 dias), `GetQueryResults` e `GetEventDataStoreData` (CloudTrail Lake) e `ListInsightsData` (Insights). `StartQuery` é de nível escrita e já fica fora da `ReadOnlyAccess`. A configuração das trilhas (`DescribeTrails`, `GetTrailStatus`, `GetEventSelectors`) continua legível: não é evento e o `plan` pode precisar dela. Se a AWS criar outra ação que devolva evento, acrescente-a aqui. Os arquivos de uma trilha no S3 já caem em `DenyObjectReadOutsideState`, e os enviados ao CloudWatch Logs, na negação de leitura de eventos de log (`logs:GetLogEvents`, `logs:FilterLogEvents`, `logs:StartQuery` e as demais de `DenyDataRead`).
+- O papel tem `prevent_destroy` (#418): é a identidade do job `plan`, e recriá-lo mudaria o ID interno do papel.
 - A negação de `ssm:GetParameter*` impede o `plan` de ler qualquer parâmetro. Por isso o parâmetro da chave da Claude API (`/acp/<env>/anthropic-api-key`) fica fora do Terraform e é criado à mão pelo autor (decisão da #126; ver `docs/runbooks/rotacao-de-segredos.md`). Não declare `aws_ssm_parameter` em nenhum módulo: o job `plan` falharia no refresh.
 
 ## Papéis `apply`
 
 | Pergunta | Resposta |
 |---|---|
-| Quem assume | Só um job do GitHub Actions deste repositório que declare o GitHub Environment do papel e rode em `main`: `aud` igual a `sts.amazonaws.com`, `sub` igual a `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:<env>` e `ref` igual a `refs/heads/main`, tudo por `StringEquals` |
+| Quem assume | Só um job do GitHub Actions deste repositório que declare o GitHub Environment do papel e rode em `main`: `aud` igual a `sts.amazonaws.com`, `sub` igual a `repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:<env>`, `ref` igual a `refs/heads/main` e `job_workflow_ref` igual a `henriqueluza/aws-cost-playground/.github/workflows/deploy-<env>.yml@refs/heads/main` (o arquivo de deploy do próprio ambiente, #418), tudo por `StringEquals` |
 | O que pode | O estado do próprio ambiente (política inline `state`): `s3:ListBucket` no bucket, `GetObject` e `PutObject` em `acp-<stg\|prod>/terraform.tfstate`, e `GetObject`, `PutObject` e `DeleteObject` no `.tflock`. O pacote das funções (política inline `artifacts`): `s3:GetObject` e `s3:PutObject` em `functions/*` do bucket de artefatos do próprio ambiente. E, pela política gerenciada `acp-ci-apply-named-<env>`, criar, ler, atualizar e etiquetar os recursos com nome do ambiente (tabela abaixo). E, pela `acp-ci-apply-id-<env>`, os recursos com ARN por ID que levam a tag do ambiente e os registros DNS do ambiente (seção "Recursos com ARN por ID") |
 | O que não pode | O que as políticas inline `deny-guardrails` e `deny-data` negam, nas tabelas abaixo. Negação explícita vence qualquer `Allow` futuro |
 
-O `sub` de environment não carrega o branch, então o `ref` é fixado no IAM. Um job de `pull_request` não passa, porque o `ref` dele não é `refs/heads/main`.
+O `sub` de environment não carrega o branch, então o `ref` é fixado no IAM. Um job de `pull_request` não passa, porque o `ref` dele não é `refs/heads/main`. O `job_workflow_ref` fixa o arquivo: outro workflow em `main` que declare o Environment, o mesmo arquivo em outro branch e o workflow de deploy do outro ambiente não assumem o papel (`tests/apply.tftest.hcl`, `apply_recusa_outros_workflows`). Os caminhos ficam no local `apply_workflow` de `apply.tf`, e `infra/tools/tests/test_bootstrap_apply_roles.py` reprova o CI se algum deles não existir no repositório.
 
 A política gerenciada `acp-ci-apply-named-<env>` só tem `Allow`, com ações enumeradas (4,1 mil dos 6.144 caracteres permitidos). Cada ambiente recebe a sua, com o prefixo `<prefixo>` igual a `stg` ou `prod`. O papel não a altera: o nome casa com `policy/acp-ci-*` (`DenyCiIdentity`) e anexar ou desanexar é negado (`DenyRoleBypass`), por isso o anexo é do bootstrap.
 
@@ -96,6 +98,26 @@ A política gerenciada `acp-ci-apply-named-<env>` só tem `Allow`, com ações e
 | `SiteObjects` | `s3:PutObject` | Objetos do mesmo bucket | Nenhuma |
 
 Por que o `SiteBucket` tem tantos `Get*`: a leitura do `aws_s3_bucket` consulta toda a configuração do bucket e não tolera `AccessDenied`, mesmo para o que o módulo `site` nem declara. As tags têm duas APIs (`TagResource` e `*BucketTagging`); o provider tenta a nova e cai para a antiga. `lambda:ListTags` está na lista porque, sem ela, o `GetFunction` não devolve as tags e o Terraform veria diferença a cada plano. `GetFunctionConfiguration` também serve ao deploy, que espera a função atualizar. `SiteObjects` deixa só publicar: sem `GetObject`, `DeleteObject` nem invalidação do CloudFront (#169).
+
+### Conferir o `job_workflow_ref` antes de reaplicar
+
+O trust compara o claim por igualdade, então um caractere errado tranca o deploy daquele ambiente até a próxima reaplicação (falha fechada: ninguém ganha acesso). Antes de aplicar a mudança da #418, confira o valor que cada workflow de deploy recebe:
+
+```bash
+for wf in deploy-staging.yml deploy-production.yml; do
+  gh api "repos/henriqueluza/aws-cost-playground/actions/workflows/$wf/runs?branch=main&per_page=1" \
+    --jq '.workflow_runs[] | {path, head_branch, event, referenced_workflows}'
+done
+```
+
+Para cada workflow que já rodou, o esperado é `path` igual a `.github/workflows/deploy-<env>.yml`, `head_branch` igual a `main` e `referenced_workflows` vazio (`[]`). Sem workflow reutilizável, o `job_workflow_ref` do job é o próprio arquivo, no formato `<dono>/<repo>/<path>@refs/heads/<head_branch>`, que deve ser igual ao de `apply.tf`. Se `referenced_workflows` não vier vazio, o job que assume o papel pode estar num workflow reutilizável, cujo caminho é o que vai no claim: não aplique e abra uma Issue `area:infra-bootstrap`. O `deploy-production.yml` só roda por disparo manual; se ainda não tiver execução, o valor vem da mesma regra (o arquivo existe e o disparo é feito em `main`).
+
+**Se o papel não for assumido depois da reaplicação** (`Not authorized to perform sts:AssumeRoleWithWebIdentity` no passo `configure-aws-credentials`):
+
+1. Confira que o run é do workflow certo, em `main` (`gh run view <id> --json workflowName,headBranch,event`), e que a variável `AWS_APPLY_ROLE_ARN` do Environment aponta para `acp-ci-apply-<env>`.
+2. Confira o trust aplicado: `aws iam get-role --role-name acp-ci-apply-<env> --query 'Role.AssumeRolePolicyDocument.Statement[0].Condition.StringEquals'` deve trazer as quatro chaves da tabela "Formato do `sub`".
+3. Leia o claim real: o evento `AssumeRoleWithWebIdentity` negado no CloudTrail, se aparecer; senão, um passo temporário que imprima só o claim `job_workflow_ref` do token, como o do PR #388 (nunca o token inteiro), num PR revisado.
+4. Se o claim real for outro, o ajuste é em `apply.tf` e nos testes, por Issue `area:infra-bootstrap`, e o bootstrap é reaplicado à mão. Não afrouxe o trust no console (nem troque `StringEquals` por `StringLike`): o deploy fica parado até a correção, que é o comportamento esperado da falha fechada.
 
 ### O que fica de fora de propósito
 
@@ -207,7 +229,7 @@ Limites conhecidos:
 - A negação de dado cobre os serviços que o projeto usa. Serviço novo com dado (fila, stream, bucket com dado de usuário) pede negação nova aqui.
 - Ela não fecha o caminho pela configuração: quem aplica pode trocar o código de uma função, um gatilho do user pool ou o destino de um alarme. A revisão do PR e o `plan-guard` são as outras camadas.
 - O branch é garantido no IAM pelo `ref`. Restringir os GitHub Environments `staging` e `production` ao branch `main` é a segunda camada e é feita pelo autor (#77).
-- Não existe chave de condição para o evento, e o trust dos papéis `apply` não fixa o arquivo de workflow (o do papel `prices` fixa, #327). Qualquer job de um workflow que esteja em `main`, declare o Environment e rode com `ref` igual a `refs/heads/main` assume o papel: push, `workflow_dispatch`, `schedule` e também `pull_request_target` e `workflow_run`. Por isso nenhum job com `environment:` pode rodar em `pull_request_target` ou `workflow_run` executando código do PR (regra para a #22 e a #23). A AWS aceita a chave `job_workflow_ref` para o provedor do GitHub, mas o trust **não** a fixa (decisão da #169): o valor da claim em cada workflow de deploy (`deploy-staging.yml` e `deploy-production.yml`) não pôde ser conferido contra a AWS; um valor errado tranca o deploy e só se corrige reaplicando o bootstrap à mão; e o ganho é pequeno contra o adversário deste papel, porque um PR malicioso mergeado pode editar o próprio arquivo fixado. Vale rever depois do primeiro deploy, com o valor real da claim lido de um job.
+- Não existe chave de condição para o evento. **Decisão do autor (26/11/2026, #367, feita na #418): o trust fixa `job_workflow_ref`**, o que fecha o uso do papel por outro arquivo de workflow em `main` (antes, qualquer job que declarasse o Environment e rodasse com `ref` igual a `refs/heads/main` passava, inclusive `pull_request_target` e `workflow_run`). O que continua aberto: um gatilho `pull_request_target` ou `workflow_run` acrescentado ao **próprio** `deploy-<env>.yml` casaria com o trust, e um PR malicioso mergeado pode editar o arquivo fixado. Por isso nenhum job com `environment:` pode rodar em `pull_request_target` ou `workflow_run` executando código do PR (regra para a #22 e a #23), e a revisão de PR que toque `.github/workflows/` é a outra camada. Valor errado do claim tranca o deploy até reaplicar o bootstrap: veja "Conferir o `job_workflow_ref` antes de reaplicar", abaixo.
 - O papel grava o próprio estado, então consegue sobrescrevê-lo. O que ele não consegue é excluir versões nem desligar o versionamento: o autor recupera a versão anterior. A negação `DenyStateBucketConfig` não escolhe quais objetos do bucket são lidos ou gravados; isso é do `Allow`, que só cita o estado e o `.tflock`. O bucket de estado casa com `acp-<prefixo>-*`: nenhum `Allow` de S3 das continuações pode usar esse prefixo.
 - O trust só é provado no primeiro deploy depois da #77: os testes usam provider simulado.
 - `iam:CreateRole` aceita qualquer trust, e não existe chave de condição que o restrinja. O apply pode criar um dos dois papéis de nome fixo (`acp-<prefixo>-api` e `acp-<prefixo>-llm-proxy`) com trust para outra conta, sempre dentro do limite; veja "Limite de permissões" abaixo para o que esse papel alcança. Sem `DeleteRole`, o apply não recria um papel que já existe.
@@ -299,7 +321,7 @@ Limites conhecidos:
 - **Decisão do autor (26/11/2026, #327): fixar `job_workflow_ref`.** Antes, qualquer job sem `environment:` de qualquer workflow rodando com `ref` igual a `refs/heads/main` assumia o papel (inclusive `pull_request_target` e `workflow_run`, cujo `ref` é o branch base); o alcance era só ler preço público e isso estava como risco aceito (#125). Agora o trust exige também `job_workflow_ref` igual a `henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/main`, por `StringEquals`: outro arquivo de workflow em `main` não assume o papel. A AWS valida esse claim do GitHub no `AssumeRoleWithWebIdentity` desde janeiro de 2026 ([anúncio](https://aws.amazon.com/about-aws/whats-new/2026/01/aws-sts-supports-validation-identity-provider-claims/)). O claim não usa o formato imutável do `sub`: é `<dono>/<repo>/<caminho do workflow>@<ref>`, como no token real do PR #388 (#366) (`henriqueluza/aws-cost-playground/.github/workflows/oidc-sub-debug.yml@refs/pull/388/merge`).
 - O evento continua sem trava própria: um `pull_request_target` ou `workflow_run` acrescentado ao próprio `prices.yml` casaria com o trust. A defesa aí é a revisão de qualquer PR que toque `.github/workflows/`; o mesmo vale para um PR mergeado que edite o `prices.yml`.
 - **Renomear ou mover o `prices.yml` tranca o papel** (falha fechada, `AccessDenied` no passo de credenciais): o caminho novo só vale depois de mudar `prices.tf` e `tests/prices.tftest.hcl` por Issue que autorize o bootstrap, e de o autor reaplicar o bootstrap à mão. Se o primeiro run depois da reaplicação falhar no `AssumeRoleWithWebIdentity`, confira o `job_workflow_ref` real do job antes de mexer no `sub`.
-- Os papéis apply continuam sem `job_workflow_ref` (#169, fora do escopo da #327).
+- Os papéis apply também fixam `job_workflow_ref` desde a #418 (seção "Papéis `apply`").
 - Se o gerador passar a chamar outra ação da Price List (`DescribeServices`, `GetAttributeValues`, `ListPriceLists`, `GetPriceListFileUrl`), a política muda aqui, por Issue que autorize o bootstrap. Hoje o workflow falharia com `AccessDenied` (falha fechada).
 - O trust só é provado na primeira execução do workflow depois da #77: os testes usam provider simulado.
 
@@ -320,6 +342,8 @@ Reaplicar depois de uma mudança neste diretório é o mesmo roteiro. Na reaplic
 Na reaplicação que traz o bucket de artefatos (#209), o `plan` deve mostrar 12 criações (por ambiente: o bucket, os quatro recursos de configuração dele e a política inline `artifacts`), nenhuma atualização, nenhum `delete` nem `replace`. Depois dela, cadastre de novo as variáveis dos Environments (abaixo), que passam a trazer `TF_VAR_PACKAGE_BUCKET`, e aplique o lifecycle manual nos dois buckets (guardrail 7).
 
 Na reaplicação que traz o `job_workflow_ref` do papel `prices` (#327), o `plan` deve mostrar 1 atualização no lugar (o `assume_role_policy` de `aws_iam_role.prices`), nenhuma criação, nenhum `delete` nem `replace`. O autor decidiu fazê-la depois do primeiro deploy funcionar, na mesma reaplicação do ponto equivalente da #367. Depois dela, dispare o `prices.yml` à mão (`workflow_dispatch` em `main`) e confira que o passo de credenciais assume o papel.
+
+Na reaplicação que traz a #418, o `plan` deve mostrar 3 atualizações no lugar: o `assume_role_policy` de `aws_iam_role.apply["staging"]` e de `aws_iam_role.apply["production"]` (o `job_workflow_ref` a mais) e a política inline `deny-data-read` do papel `plan` (`aws_iam_role_policy.plan_deny_data`, a instrução `DenyCloudTrailEvents`). Nenhuma criação, nenhum `delete` nem `replace`; o `prevent_destroy` do papel `plan` não aparece no plano. Se for a mesma reaplicação da #327, soma-se o `assume_role_policy` de `aws_iam_role.prices`: 4 atualizações. Antes de aplicar, siga "Conferir o `job_workflow_ref` antes de reaplicar" (seção "Papéis `apply`"). Depois, o próximo push em `main` deve passar pelo passo de credenciais do `deploy-staging.yml`; produção se confirma no próximo disparo manual do `deploy-production.yml`.
 
 Se a conta já tiver um provedor OIDC do GitHub (só pode haver um por conta), importe-o antes do `apply`:
 

@@ -15,6 +15,13 @@ locals {
   # Limite de permissões dos papéis que o apply cria: `aws_iam_policy.apply_boundary`, em
   # `boundary.tf`. O teste compara este ARN com o nome da política.
   apply_boundary_arn = { for env in keys(local.environments) : env => "${local.iam_arn}:policy/acp-ci-boundary-${env}" }
+
+  # Único arquivo de workflow que assume o papel de cada ambiente (#418). Caminho literal: o
+  # teste em `infra/tools/tests` confere que ele existe no repositório.
+  apply_workflow = {
+    staging    = ".github/workflows/deploy-staging.yml"
+    production = ".github/workflows/deploy-production.yml"
+  }
 }
 
 resource "aws_iam_role" "apply" {
@@ -27,6 +34,9 @@ resource "aws_iam_role" "apply" {
   # O `sub` de environment não carrega o branch: qualquer job que declare o environment o
   # recebe. Por isso o `ref` também é fixado, e `StringEquals` não aceita curinga. A AWS
   # documenta `ref` como chave do provedor do GitHub, válida só na política de confiança.
+  # O `job_workflow_ref` fixa o arquivo do workflow em `main` (#418): outro workflow que
+  # declare o environment não assume o papel. Formato `<dono>/<repo>/<caminho>@<ref>`, sem
+  # os IDs do `sub`, como no token real do PR #388 (o mesmo do papel `prices`, #327).
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -36,9 +46,10 @@ resource "aws_iam_role" "apply" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = {
-          "${local.oidc_host}:aud" = "sts.amazonaws.com"
-          "${local.oidc_host}:ref" = "refs/heads/main"
-          "${local.oidc_host}:sub" = "${local.github_sub_prefix}:environment:${each.key}"
+          "${local.oidc_host}:aud"              = "sts.amazonaws.com"
+          "${local.oidc_host}:ref"              = "refs/heads/main"
+          "${local.oidc_host}:sub"              = "${local.github_sub_prefix}:environment:${each.key}"
+          "${local.oidc_host}:job_workflow_ref" = "${local.github_owner}/${local.github_repo}/${local.apply_workflow[each.key]}@refs/heads/main"
         }
       }
     }]
