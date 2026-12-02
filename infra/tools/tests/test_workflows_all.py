@@ -9,7 +9,12 @@ também, até sair da lista. Os workflows são lidos como texto, sem PyYAML.
 
 from __future__ import annotations
 
+import hashlib
+import io
 import re
+import subprocess
+import tarfile
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,13 +39,10 @@ WRITE_SCOPES = {
     "review-pr.yml": ["pull-requests"],  # só o job publish, que não tem agente (#364)
     "terraform.yml": ["pull-requests"],
 }
-# Pendências conhecidas (docs/security/revisao.md, achados CI-2 e CI-3). Só diminui: o
-# review-pr.yml saiu com a #364 (CI-1), que reescreveu os três passos dele.
-UNPINNED = {
-    ("pr-size.yml", "actions/checkout@v4"): 1,
-    ("security.yml", "actions/checkout@v4"): 2,
-}
-UNPINNED_CONTAINERS = {("security.yml", "semgrep/semgrep")}
+# Pendências conhecidas (docs/security/revisao.md, achado CI-2): zeradas pela #365. Ficam
+# vazias; pendência nova reprova.
+UNPINNED: dict[tuple[str, str], int] = {}
+UNPINNED_CONTAINERS: set[tuple[str, str]] = set()
 NO_TOP_PERMISSIONS: set[str] = set()
 SHA = re.compile(r"@[0-9a-f]{40}$")
 RUN = re.compile(r"^(\s*)(?:- )?run:\s*(.*)$")
@@ -48,6 +50,11 @@ RUN = re.compile(r"^(\s*)(?:- )?run:\s*(.*)$")
 
 def workflows() -> dict[str, str]:
     return {path.name: path.read_text(encoding="utf-8") for path in sorted(WORKFLOWS.glob("*.y*ml"))}
+
+
+def steps(raw: str) -> list[str]:
+    """O texto de cada passo (`      - `) de todos os jobs."""
+    return re.split(r"(?m)^      - |^  [\w-]+:\s*$", raw)[1:]
 
 
 def code(raw: str) -> list[str]:
@@ -156,9 +163,92 @@ class EveryWorkflow(unittest.TestCase):
         self.assertNotIn("continue-on-error", raw)
         self.assertNotIn("|| true", raw)
 
+    def test_toda_action_por_sha_traz_a_versao_no_comentario(self) -> None:
+        for name, raw in self.files.items():
+            for line in re.findall(r"(?m)^\s*(?:- )?uses:.*$", raw):
+                with self.subTest(workflow=name, uses=line.strip()):
+                    self.assertRegex(line, r"uses: \S+@[0-9a-f]{40} # v\d\S*$")
+
+    def test_todo_checkout_sem_credencial_persistida(self) -> None:
+        checkouts = 0
+        for name, raw in self.files.items():
+            for step in steps(raw):
+                if "actions/checkout@" not in step:
+                    continue
+                checkouts += 1
+                with self.subTest(workflow=name, step=step.strip()[:60]):
+                    self.assertRegex(step, r"(?m)^\s+persist-credentials: false$")
+        self.assertEqual(checkouts, sum(raw.count("actions/checkout@") for raw in self.files.values()))
+        self.assertGreater(checkouts, 0)
+
+    def test_o_extrator_de_passos_para_no_fim_do_job(self) -> None:
+        sample = "jobs:\n  a:\n    steps:\n      - uses: x\n  b:\n    steps:\n      - uses: y\n        with:\n          z: 1\n"
+        self.assertEqual([step.split()[1] for step in steps(sample) if step.startswith("uses")], ["x", "y"])
+        self.assertNotIn("z: 1", steps(sample)[0])
+
+    def test_semgrep_por_versao_e_digest(self) -> None:
+        images = values(code(self.files["security.yml"]), "container")
+        self.assertEqual(len(images), 1)
+        self.assertRegex(images[0], r"^semgrep/semgrep:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$")
+
     def test_o_plano_em_pr_nao_roda_em_fork(self) -> None:
         plan = "\n".join(code(self.files["terraform.yml"]))
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", plan)
+
+
+class GitleaksChecksum(unittest.TestCase):
+    """#365: o binário do gitleaks só executa depois de `sha256sum -c`; o passo roda de verdade."""
+
+    def setUp(self) -> None:
+        raw = workflows()["security.yml"]
+        self.job = raw.split("\n  gitleaks:\n", 1)[1]
+        blocks = [block for block in run_blocks(self.job) if "gitleaks" in block]
+        self.assertEqual(len(blocks), 1)
+        self.block = blocks[0]
+        found = re.search(r"(?m)^      GITLEAKS_SHA256: ([0-9a-f]{64})$", self.job)
+        version = re.search(r'(?m)^      GITLEAKS_VERSION: "(\d+\.\d+\.\d+)"$', self.job)
+        self.assertIsNotNone(found, "checksum de 64 hex no env do job")
+        self.assertIsNotNone(version, "versão fixa no env do job")
+
+    def test_ordem_baixa_confere_extrai_executa_sem_pipe(self) -> None:
+        lines = [ln.strip() for ln in self.block.splitlines() if ln.strip()]
+        order = [next(i for i, ln in enumerate(lines) if ln.startswith(cmd)) for cmd in ("curl ", "sha256sum -c", "tar ", "./gitleaks detect")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("|", self.block, "pipe esconde a falha do primeiro comando")
+        self.assertIn("${GITLEAKS_SHA256}", self.block)
+
+    def run_step(self, payload: bytes, expected_sha: str | None = None) -> tuple[int, bool]:
+        """Executa o passo com um `curl` falso que entrega `payload`; devolve (saída, executou?)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            work, fake_bin = Path(tmp) / "work", Path(tmp) / "bin"
+            work.mkdir()
+            fake_bin.mkdir()
+            (Path(tmp) / "payload.tgz").write_bytes(payload)
+            curl = fake_bin / "curl"
+            curl.write_text(f'#!/bin/bash\nwhile [ "$1" != "-o" ]; do shift; done\ncp "{tmp}/payload.tgz" "$2"\n')
+            curl.chmod(0o755)
+            sha = expected_sha or hashlib.sha256(payload).hexdigest()
+            env = {"PATH": f"{fake_bin}:/usr/bin:/bin:/sbin", "GITLEAKS_VERSION": "0.0.0", "GITLEAKS_SHA256": sha}
+            result = subprocess.run(["bash", "-e", "-c", self.block], cwd=work, env=env, capture_output=True, timeout=30)
+            return result.returncode, (work / "ran").exists()
+
+    @staticmethod
+    def fake_release() -> bytes:
+        script = b"#!/bin/bash\ntouch ran\n"
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            info = tarfile.TarInfo("gitleaks")
+            info.size, info.mode = len(script), 0o755
+            tar.addfile(info, io.BytesIO(script))
+        return buffer.getvalue()
+
+    def test_checksum_certo_executa(self) -> None:
+        self.assertEqual(self.run_step(self.fake_release()), (0, True))
+
+    def test_checksum_errado_nao_extrai_nem_executa(self) -> None:
+        code, ran = self.run_step(self.fake_release(), expected_sha="0" * 64)
+        self.assertNotEqual(code, 0)
+        self.assertFalse(ran)
 
 
 class FunctionsPackageInPullRequests(unittest.TestCase):
