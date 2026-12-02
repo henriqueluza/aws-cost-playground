@@ -287,15 +287,17 @@ class DeployStepsTest(unittest.TestCase):
         self.assertEqual(run.count("--paths"), 1)
         self.assertRegex(run, r"--paths '/\*'(?:\s*$|\s+--)")
 
-    def test_smoke_runs_the_versioned_script_against_the_release_manifest(self) -> None:
-        run = joined(run_block(step(job("deploy"), "smoke")))
-        if "smoke-test.sh" not in run:
-            self.skipTest("smoke de staging ainda inline: workflow de staging ainda não usa scripts/smoke-test.sh (#321)")
-        self.assertEqual(
-            run,
-            'scripts/smoke-test.sh "$SITE_URL" "$API_BASE_URL" "$RUNNER_TEMP/config.json" '
-            '"$RUNNER_TEMP/release/site/prices/manifest.json"',
-        )
+    def test_smoke_expects_401_from_quota(self) -> None:
+        run = run_block(step(job("deploy"), "smoke"))
+        self.assertIn("/quota", run)
+        self.assertIn("401", run)
+        self.assertIn('[ "$code" = "401" ]', run)
+        self.assertRegex(run, r"curl_opts=\([^)]*--fail")
+        for url in ('"$SITE_URL/"', '"$SITE_URL/config.json"'):
+            line = next((ln for ln in run.splitlines() if url in ln), "")
+            self.assertRegex(line, r'curl "\$\{curl_opts\[@\]\}"', f"curl de {url} sem --fail")
+        self.assertRegex(run, r'jq -S \. "\$RUNNER_TEMP/served\.json"\)" != "\$\(jq -S \. "\$RUNNER_TEMP/config\.json"\)"')
+        self.assertRegex(run, r"difere do publicado\"?\n\s+exit 1")
 
     def test_config_is_validated_then_published_from_the_generated_file(self) -> None:
         run = expand(run_block(step(job("deploy"), "config")))
