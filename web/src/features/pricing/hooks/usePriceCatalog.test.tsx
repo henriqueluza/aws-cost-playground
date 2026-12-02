@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { configure, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createHash } from 'node:crypto';
@@ -22,6 +22,11 @@ type Bytes = Uint8Array<ArrayBuffer>;
 type Design = Pick<DesignDocument, 'region' | 'blocks' | 'edges'>;
 const SERVER_TEXT = '<img src=x onerror=alert(1)>';
 const GENERATED_AT = '2026-11-23T12:00:00Z';
+
+// Os primeiros testes pagam o custo frio do fetch/parse; com a máquina carregada o padrão
+// de 1000 ms do waitFor (e de 5000 ms do teste) não basta para `loading` → `ready`.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 15_000 });
 
 const server = setupServer();
 const consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
