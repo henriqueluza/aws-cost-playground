@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoSeriousA11yViolations } from './support/axe';
 import { watchForeignRequests } from './support/network';
+import { openPalette } from './support/palette';
 import { API, useSiteConfig } from './support/siteConfig';
 
 /** Total do template em us-east-1 com o catálogo versionado em `public/prices`. */
@@ -50,9 +51,7 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
   const templateEdges = await edges.count();
 
   await test.step('adicionar um bloco pela paleta, pelo teclado', async () => {
-    const item = page
-      .getByRole('complementary', { name: 'Paleta' })
-      .getByRole('button', { name: 'S3', exact: true });
+    const item = (await openPalette(page)).getByRole('button', { name: 'S3', exact: true });
     await item.focus();
     await page.keyboard.press('Enter');
     await expect(blocks).toHaveCount(templateBlocks + 1);

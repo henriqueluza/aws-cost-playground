@@ -19,8 +19,8 @@ import { LiveAnnouncer } from './LiveAnnouncer';
 import { PalettePanel } from './PalettePanel';
 import { RailTabs } from './RailTabs';
 
-/** Abaixo de 1200 px a paleta abre recolhida: o canvas fica com a largura que o texto dos blocos pede. */
-const ROOMY_QUERY = '(min-width: 1200px)';
+/** Abaixo de 1500 px a paleta abre recolhida: o canvas fica com a largura que o texto dos blocos pede. */
+const ROOMY_QUERY = '(min-width: 1500px)';
 
 /** Atalhos de histórico só existem com o canvas na tela. */
 function HistoryShortcuts(): null {
