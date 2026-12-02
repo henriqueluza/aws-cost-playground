@@ -67,7 +67,7 @@ function useUnlinkOnReplace() {
     return designStore.subscribe(({ replacements }) => {
       if (replacements === last) return;
       last = replacements;
-      savedDesignStore.getState().unlink();
+      savedDesignStore.getState().unlink({ warn: true });
     });
   }, []);
 }
@@ -124,6 +124,7 @@ export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}
   useEffect(() => designStore.getState().setServerLinked(saved !== null), [saved]);
   const saving = useSavedDesign((s) => s.saving);
   const error = useSavedDesign((s) => s.error);
+  const unlinkedName = useSavedDesign((s) => s.unlinkedName);
   const save = useSaveDesign();
   const reload = useOpenDesign();
   const [naming, setNaming] = useState(false);
@@ -147,6 +148,11 @@ export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}
       </Link>
       {saved !== null && <span className={styles.name}>{saved.name}</span>}
       <StatusPill status={status} />
+      {unlinkedName !== null && (
+        <span role="status" className={styles.unlinked}>
+          Este design não está mais ligado a “{unlinkedName}”. Ao salvar, será criado um novo.
+        </span>
+      )}
       <Button
         variant="primary"
         disabled={saving || status === 'saved'}

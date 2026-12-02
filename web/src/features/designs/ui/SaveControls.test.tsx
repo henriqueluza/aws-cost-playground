@@ -15,7 +15,7 @@ const load = (d: DesignDocument) => act(() => void designStore.getState().loadDe
 
 afterEach(() => {
   designStore.setState({ ...EMPTY_STATE, baseline: EMPTY_STATE.document, serverLinked: false });
-  savedDesignStore.setState({ saved: null, saving: false, error: null });
+  savedDesignStore.setState({ saved: null, saving: false, error: null, unlinkedName: null });
 });
 
 describe('SaveControls', () => {
@@ -231,6 +231,63 @@ describe('SaveControls', () => {
       await waitFor(() => expect(savedDesignStore.getState().saved?.version).toBe(2));
       expect(savedDesignStore.getState().saved).toMatchObject({ id, name: 'Outro lugar' });
       expect(designStore.getState().document.region).toBe(doc.region);
+    });
+  });
+
+  describe('aviso de vínculo solto', () => {
+    const linked = async () => {
+      const api = newApi();
+      load(doc);
+      renderWithApp(api, <SaveControls />);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(screen.getByText('Meu design')).toBeInTheDocument());
+      return { user };
+    };
+    const notice = () => screen.queryByText(/não está mais ligado/);
+
+    it('avisa em região anunciada, sem tirar o foco, quando "Novo design" solta o vínculo', async () => {
+      await linked();
+      const designsLink = screen.getByRole('link', { name: 'Meus designs' });
+      designsLink.focus();
+      expect(notice()).toBeNull();
+      act(() => void designStore.getState().newDesign());
+      const aviso = await screen.findByText(/não está mais ligado a “Meu design”/);
+      expect(aviso).toHaveAttribute('role', 'status');
+      expect(document.activeElement).toBe(designsLink);
+    });
+
+    it('não avisa quando não havia design salvo', () => {
+      renderWithApp(newApi(), <SaveControls />);
+      act(() => void designStore.getState().newDesign());
+      expect(notice()).toBeNull();
+    });
+
+    it('some ao salvar', async () => {
+      const { user } = await linked();
+      act(() => void designStore.getState().newDesign());
+      await screen.findByText(/não está mais ligado/);
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
+      await waitFor(() => expect(notice()).toBeNull());
+    });
+
+    it('mantém o aviso numa segunda troca com o vínculo já solto', async () => {
+      await linked();
+      act(() => void designStore.getState().newDesign());
+      await screen.findByText(/não está mais ligado a “Meu design”/);
+      act(() => void designStore.getState().newDesign());
+      act(() => savedDesignStore.getState().unlink({ warn: true }));
+      expect(screen.getByText(/não está mais ligado a “Meu design”/)).toBeInTheDocument();
+    });
+
+    it('some ao abrir um design da lista', async () => {
+      await linked();
+      act(() => void designStore.getState().newDesign());
+      await screen.findByText(/não está mais ligado/);
+      act(() => savedDesignStore.getState().setSaved({ id: 'x', name: 'Outro', version: 1, doc }));
+      expect(notice()).toBeNull();
     });
   });
 });
