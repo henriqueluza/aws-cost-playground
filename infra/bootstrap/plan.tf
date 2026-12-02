@@ -23,6 +23,11 @@ resource "aws_iam_role" "plan" {
       }
     }]
   })
+
+  # Identidade do job `plan`: destruir e recriar mudaria o ID do papel (#418).
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "plan_read_only" {
@@ -75,6 +80,22 @@ resource "aws_iam_role_policy" "plan_deny_data" {
         Effect      = "Deny"
         Action      = ["s3:GetObject", "s3:GetObjectVersion"]
         NotResource = [for bucket in aws_s3_bucket.state : "${bucket.arn}/*"]
+      },
+      {
+        # A `ReadOnlyAccess` dá `cloudtrail:Get*`, `List*` e `LookupEvents`: o histórico de
+        # eventos traz o que cada identidade fez na conta. As quatro ações que devolvem conteúdo
+        # de evento (Service Authorization Reference, "AWS CloudTrail", #418): histórico,
+        # resultado de consulta e dados do CloudTrail Lake e dados do Insights. Iniciar
+        # consulta (`StartQuery`) é escrita e já fica fora da `ReadOnlyAccess`.
+        Sid    = "DenyCloudTrailEvents"
+        Effect = "Deny"
+        Action = [
+          "cloudtrail:GetEventDataStoreData",
+          "cloudtrail:GetQueryResults",
+          "cloudtrail:ListInsightsData",
+          "cloudtrail:LookupEvents",
+        ]
+        Resource = "*"
       },
     ]
   })

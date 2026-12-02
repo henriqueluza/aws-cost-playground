@@ -124,6 +124,21 @@ run "papel_plan_somente_leitura" {
   }
 
   assert {
+    condition = jsondecode(aws_iam_role_policy.plan_deny_data.policy).Statement[2] == {
+      Sid      = "DenyCloudTrailEvents"
+      Effect   = "Deny"
+      Action   = ["cloudtrail:GetEventDataStoreData", "cloudtrail:GetQueryResults", "cloudtrail:ListInsightsData", "cloudtrail:LookupEvents"]
+      Resource = "*"
+    }
+    error_message = "O papel plan não lê o histórico do CloudTrail, o CloudTrail Lake nem o Insights (#418), em nenhum recurso."
+  }
+
+  assert {
+    condition     = length(jsondecode(aws_iam_role_policy.plan_deny_data.policy).Statement) == 3
+    error_message = "A política deny-data-read tem exatamente três negações: dado, objetos fora do estado e eventos do CloudTrail."
+  }
+
+  assert {
     condition = output.github_variables == {
       AWS_PLAN_ROLE_ARN          = aws_iam_role.plan.arn
       AWS_PRICES_ROLE_ARN        = aws_iam_role.prices.arn
