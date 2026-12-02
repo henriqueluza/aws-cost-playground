@@ -7,9 +7,8 @@ import type { DesignDocument } from '../../../shared/lib/design';
  */
 export function ecsWithoutNat(doc: Pick<DesignDocument, 'blocks' | 'edges'>): readonly string[] {
   if (doc.blocks.some((b) => b.type === 'aws.nat-gateway')) return [];
-  const ecsIds = new Set(doc.blocks.filter((b) => b.type === 'aws.ecs').map((b) => b.id));
   const withHosts = new Set(doc.edges.filter((e) => e.kind === 'runs-on').map((e) => e.source));
-  return doc.blocks.filter((b) => ecsIds.has(b.id) && withHosts.has(b.id)).map((b) => b.id);
+  return doc.blocks.filter((b) => b.type === 'aws.ecs' && withHosts.has(b.id)).map((b) => b.id);
 }
 
 export const ECS_WITHOUT_NAT_MESSAGE =
