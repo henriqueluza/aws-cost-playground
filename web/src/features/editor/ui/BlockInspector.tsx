@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { SelectField, TextField } from '../../../shared/ui';
+import { Notice, SelectField, TextField } from '../../../shared/ui';
 import type { Block } from '../../../shared/lib/design';
 import type { BlockDefinition } from '../../pricing';
 import { useDesignStore } from '../hooks/useDesignStore';
+import { ECS_WITHOUT_NAT_MESSAGE, ecsWithoutNat } from '../model/ecsNatWarning';
 import {
   buildBlockForm,
   validateLabel,
@@ -73,10 +74,12 @@ function AttributeSelect({ block, field }: { block: Block; field: AttributeField
 export function BlockInspector({ block, definition }: Props) {
   const setOverride = useDesignStore((s) => s.setOverride);
   const target = { kind: 'block', id: block.id } as const;
+  const missingNat = useDesignStore((s) => ecsWithoutNat(s.document).includes(block.id));
   const form = buildBlockForm(definition, block);
   return (
     <div className={styles.inspector}>
       <h2 className={styles.title}>{definition.name}</h2>
+      {missingNat ? <Notice tone="warning" message={ECS_WITHOUT_NAT_MESSAGE} /> : null}
       <section className={styles.group} aria-label="Identificação">
         <LabelField block={block} />
       </section>
