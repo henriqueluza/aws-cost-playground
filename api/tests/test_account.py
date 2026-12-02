@@ -22,12 +22,9 @@ from app.account.repository import AccountRepository
 from app.account.service import AccountService, get_account_service, get_identity_client
 from app.config import get_settings
 from app.dynamo import get_table
-from app.estimates.claude_client import get_claude_client
 from app.logs import configure_logging
 from app.quotas.service import TTL_SECONDS
 from tests.conftest import invoke, make_event
-from tests.test_claude_client import Fakes as ClaudeFakes
-from tests.test_estimate_revalidation import BODY
 
 SUB_A = "11111111-1111-4111-8111-111111111111"
 SUB_B = "22222222-2222-4222-8222-222222222222"
