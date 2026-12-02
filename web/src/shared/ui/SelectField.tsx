@@ -1,5 +1,11 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { Field, fieldBoxClass, useFieldControl, type FieldBaseProps } from './Field';
+import {
+  Field,
+  fieldBoxClass,
+  useFieldControl,
+  type FieldBaseProps,
+  type RawHtmlProp,
+} from './Field';
 import styles from './Field.module.css';
 
 type NativeSelectProps = Omit<
@@ -9,7 +15,7 @@ type NativeSelectProps = Omit<
   | 'id'
   | 'size'
   | 'multiple'
-  | 'dangerouslySetInnerHTML'
+  | RawHtmlProp
   | 'aria-label'
   | 'aria-labelledby'
   | 'aria-invalid'

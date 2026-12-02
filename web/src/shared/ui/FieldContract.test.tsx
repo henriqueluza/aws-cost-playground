@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   NumberField,
   SelectField,
@@ -27,11 +27,17 @@ it('os tipos das props rejeitam o que o campo controla', () => {
     // @ts-expect-error o campo controla o estilo
     <NumberField key="n5" label="a" style={{ color: 'red' }} />,
     // @ts-expect-error HTML cru não entra
-    <SelectField key="s3" label="a" dangerouslySetInnerHTML={html} />,
+    <SelectField key="s3" label="a" dangerouslySetInnerHTML={html}>
+      <option>a</option>
+    </SelectField>,
     // @ts-expect-error o campo controla a classe
-    <SelectField key="s4" label="a" className="x" />,
+    <SelectField key="s4" label="a" className="x">
+      <option>a</option>
+    </SelectField>,
     // @ts-expect-error o campo controla o estilo
-    <SelectField key="s5" label="a" style={{ color: 'red' }} />,
+    <SelectField key="s5" label="a" style={{ color: 'red' }}>
+      <option>a</option>
+    </SelectField>,
   ];
   expect(props).toHaveLength(9);
   // Atributos com hífen não passam pela checagem de JSX; objetos literais passam.
@@ -94,11 +100,21 @@ it('NumberField: botão que não é o principal não move o foco', () => {
   expect(input).not.toHaveFocus();
 });
 
-it('NumberField: clicar no próprio input mantém o comportamento nativo', () => {
+it('NumberField: clicar no próprio input mantém o comportamento nativo', async () => {
   render(<NumberField label="Uso" unit="GB/mês" defaultValue="12,5" />);
   const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Uso' });
+  const spy = vi.spyOn(input, 'setSelectionRange');
   expect(fireEvent.mouseDown(input)).toBe(true); // sem preventDefault
-  input.setSelectionRange(1, 1);
+  await userEvent.click(input);
+  expect(spy).not.toHaveBeenCalled(); // o campo não reposiciona o cursor
+});
+
+it('NumberField: campo já focado mantém o cursor ao clicar na unidade', async () => {
+  render(<NumberField label="Uso" unit="GB/mês" defaultValue="12,5" />);
+  const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Uso' });
   input.focus();
-  expect(input.selectionStart).toBe(1); // o cursor não foi para o fim
+  input.setSelectionRange(1, 1);
+  await userEvent.click(screen.getByText('GB/mês'));
+  expect(input).toHaveFocus();
+  expect(input.selectionStart).toBe(1);
 });
