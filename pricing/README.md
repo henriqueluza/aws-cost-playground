@@ -44,7 +44,7 @@ bash scripts/prices-pr.sh body.md
 
 ### O workflow `prices.yml`
 
-- **Gatilhos:** `schedule` (segunda-feira, 09:17 UTC) e `workflow_dispatch`. Só roda em `main` e sem `environment:`, compatível com o trust do papel `acp-ci-prices` (`infra/bootstrap/README.md`, "Papel `prices`").
+- **Gatilhos:** `schedule` (segunda-feira, 09:17 UTC) e `workflow_dispatch`. Só roda em `main` e sem `environment:`, compatível com o trust do papel `acp-ci-prices`, que também exige `job_workflow_ref` igual a `prices.yml@refs/heads/main` (#327); renomear ou mover o arquivo tranca o papel (`infra/bootstrap/README.md`, "Papel `prices`").
 - **Job `generate`** (`contents: read` e `id-token: write`): `uv sync --locked` antes das credenciais; assume o papel por OIDC (`vars.AWS_PRICES_ROLE_ARN`, `us-east-1`, sessão de 900 s); roda `python -m app` e `python -m app.summary`; quando o relatório traz `nenhum serviço com consulta: nada a gravar`, avisa (`::warning::`) e o `publish` não roda (o script veria um catálogo igual ao de `main` e fecharia o PR aberto); sobe o artefato `catalog` (`prices/` e `body.md`, retenção de 1 dia).
 - **Job `publish`** (`contents: write` e `pull-requests: write`, sem AWS): baixa o artefato, recusa artefato sem `body.md` ou `prices/manifest.json`, com link simbólico ou com arquivo em `prices/` que não seja `.json`, substitui `web/public/prices` inteiro e roda `scripts/prices-pr.sh` com o `GITHUB_TOKEN` só nesse passo. Nenhum passo tem credencial AWS e token de escrita ao mesmo tempo.
 - **Sem a variável `AWS_PRICES_ROLE_ARN`:** aviso e run verde; `publish` é pulado. Também é preciso ligar "Allow GitHub Actions to create and approve pull requests" no repositório. Primeira execução: `docs/runbooks/setup-aws.md`, seção 8.
