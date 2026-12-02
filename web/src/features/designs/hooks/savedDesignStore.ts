@@ -47,7 +47,8 @@ export const createSavedDesignStore = () =>
         saved: null,
         epoch: s.epoch + 1,
         error: null,
-        unlinkedName: options?.warn && s.saved !== null ? s.saved.name : null,
+        // Só avisa quando havia vínculo; com o vínculo já solto, mantém o aviso até salvar/abrir.
+        unlinkedName: options?.warn ? (s.saved !== null ? s.saved.name : s.unlinkedName) : null,
       })),
     fail: (error) => set({ saving: false, error }),
     setSaved: (saved) => set((s) => ({ saved, epoch: s.epoch + 1, unlinkedName: null })),

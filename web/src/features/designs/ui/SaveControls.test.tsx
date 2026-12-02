@@ -249,13 +249,13 @@ describe('SaveControls', () => {
 
     it('avisa em região anunciada, sem tirar o foco, quando "Novo design" solta o vínculo', async () => {
       await linked();
-      const save = screen.getByRole('link', { name: 'Meus designs' });
-      save.focus();
+      const designsLink = screen.getByRole('link', { name: 'Meus designs' });
+      designsLink.focus();
       expect(notice()).toBeNull();
       act(() => void designStore.getState().newDesign());
       const aviso = await screen.findByText(/não está mais ligado a “Meu design”/);
       expect(aviso).toHaveAttribute('role', 'status');
-      expect(document.activeElement).toBe(save);
+      expect(document.activeElement).toBe(designsLink);
     });
 
     it('não avisa quando não havia design salvo', () => {
@@ -271,6 +271,15 @@ describe('SaveControls', () => {
       await user.click(screen.getByRole('button', { name: 'Salvar' }));
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
       await waitFor(() => expect(notice()).toBeNull());
+    });
+
+    it('mantém o aviso numa segunda troca com o vínculo já solto', async () => {
+      await linked();
+      act(() => void designStore.getState().newDesign());
+      await screen.findByText(/não está mais ligado a “Meu design”/);
+      act(() => void designStore.getState().newDesign());
+      act(() => savedDesignStore.getState().unlink({ warn: true }));
+      expect(screen.getByText(/não está mais ligado a “Meu design”/)).toBeInTheDocument();
     });
 
     it('some ao abrir um design da lista', async () => {
