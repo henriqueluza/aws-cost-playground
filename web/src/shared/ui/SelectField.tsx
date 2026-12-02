@@ -4,7 +4,16 @@ import styles from './Field.module.css';
 
 type NativeSelectProps = Omit<
   ComponentPropsWithRef<'select'>,
-  'className' | 'style' | 'id' | 'size' | 'multiple' | 'aria-invalid' | 'aria-describedby'
+  | 'className'
+  | 'style'
+  | 'id'
+  | 'size'
+  | 'multiple'
+  | 'dangerouslySetInnerHTML'
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'aria-invalid'
+  | 'aria-describedby'
 >;
 
 /** As opções vêm como filhos `<option>` (e `<optgroup>`). */

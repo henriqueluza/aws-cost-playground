@@ -4,7 +4,17 @@ import { Field, fieldBoxClass, useFieldControl, type FieldBaseProps } from './Fi
 /** Atributos nativos do `<input>` que o chamador pode passar; o resto o campo controla. */
 export type NativeInputProps = Omit<
   ComponentPropsWithRef<'input'>,
-  'className' | 'style' | 'type' | 'id' | 'size' | 'children' | 'aria-invalid' | 'aria-describedby'
+  | 'className'
+  | 'style'
+  | 'type'
+  | 'id'
+  | 'size'
+  | 'children'
+  | 'dangerouslySetInnerHTML'
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'aria-invalid'
+  | 'aria-describedby'
 >;
 
 export type TextFieldProps = NativeInputProps & FieldBaseProps;
