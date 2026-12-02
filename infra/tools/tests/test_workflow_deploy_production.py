@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import release_gate  # noqa: E402
-from test_workflow_deploy_staging import all_runs, run_block, step, steps  # noqa: E402
+from test_workflow_deploy_staging import all_runs, expand, run_block, step, steps  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -156,7 +156,7 @@ class SameArtifactTest(unittest.TestCase):
         self.assertLess(DEPLOY_IDS.index("verify"), DEPLOY_IDS.index("aws"))
 
     def test_deploy_never_rebuilds_and_uploads_no_artifact(self) -> None:
-        runs = "\n".join(all_runs(CHECK) + all_runs(DEPLOY))
+        runs = "\n".join(expand(r) for r in all_runs(CHECK) + all_runs(DEPLOY))
         self.assertNotRegex(runs, r"\b(npm|npx|uv)\b")
         self.assertNotIn("build-functions.sh", runs)
         self.assertNotIn("upload-artifact", CODE)
@@ -188,7 +188,10 @@ class DeployStepsTest(unittest.TestCase):
         chunk = step(DEPLOY, "terraform")
         self.assertRegex(chunk, r"(?m)^\s+working-directory: release-src/infra/envs/production\s*$")
         self.assertIn("TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET_PRODUCTION }}", chunk)
-        self.assertIn('"$GITHUB_WORKSPACE/infra/tools/plan_guard.py"', run_block(chunk))
+        run = run_block(chunk)
+        self.assertIn('"$GITHUB_WORKSPACE/infra/tools/plan_guard.py"', run)
+        self.assertNotIn("release-src/infra/tools/plan_guard.py", expand(run))
+        self.assertNotIn("release-src/scripts/", expand(run))
         self.assertNotIn("TF_STATE_BUCKET_STAGING", CODE)
 
     def test_no_step_is_conditional_or_allowed_to_fail(self) -> None:
