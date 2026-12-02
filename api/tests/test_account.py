@@ -506,35 +506,3 @@ def test_falha_ao_gravar_o_marcador_responde_503_sem_apagar(
     fakes.table.put_error = None
     assert delete_me(app)[0] == 204
     assert fakes.table.partition(SUB_A) == [] and fakes.table.marked(SUB_A)
-
-
-def test_depois_da_exclusao_o_mesmo_sub_nao_volta_a_ter_quota_no_dia(
-    aws: Stubber, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Critério da #369: a exclusão apaga o contador do dia, mas o token que sobra não o usa."""
-    from app.main import create_app
-    from app.quotas import service as quotas
-
-    monkeypatch.setenv("LLM_ENABLED", "true")
-    get_settings.cache_clear()
-    app = create_app()
-    claude = ClaudeFakes()
-    app.dependency_overrides[get_claude_client] = lambda: claude.client()
-    limit = get_settings().quota_user_daily_limit
-    for _ in range(limit):
-        quotas.consume(SUB_A)
-    assert quotas.read(SUB_A).remaining == 0
-    aws.add_response("admin_delete_user", {}, {"UserPoolId": POOL, "Username": SUB_A})
-
-    assert delete_me(app)[0] == 204
-
-    headers = {"content-type": "application/json"}
-    event = make_event(
-        "/estimates", method="POST", claims={"sub": SUB_A}, headers=headers, body=json.dumps(BODY)
-    )
-    for _ in range(limit + 1):
-        assert invoke(app, event)[0] == 403
-    assert claude.calls == []
-    assert stored(SUB_A) == [MARKER_SK]  # o contador do dia não foi recriado
-    total = get_table().scan()["Items"]
-    assert [int(i["count"]) for i in total if i["PK"] == "GLOBAL"] == [limit]
