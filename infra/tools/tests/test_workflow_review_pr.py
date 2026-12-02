@@ -12,12 +12,20 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_workflows_all import workflows  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
-WORKFLOW = ROOT / ".github" / "workflows" / "review-pr.yml"
+# O arquivo pendente (à espera do `git mv` do autor, .github/workflows-pending/) vale no lugar.
+_PENDING = ROOT / ".github" / "workflows-pending" / "review-pr.yml"
+WORKFLOW = _PENDING if _PENDING.exists() else ROOT / ".github" / "workflows" / "review-pr.yml"
+# Versões antigas da action não restauram a configuração do revisor a partir da base (FP-2).
+REVIEWER_MIN_PATCH = 292
 VERDICT = ROOT / "scripts" / "review-verdict.sh"
 CONTEXT = ROOT / "scripts" / "review-context.sh"
 SKILLS = [ROOT / base / "skills" / "review-pr" / "SKILL.md" for base in (".claude", ".agents")]
@@ -127,13 +135,18 @@ class WorkflowShape(unittest.TestCase):
             self.assertNotRegex(line, EXECUTES_CODE, line)
         self.assertNotIn("pr-head", commands[2])
         for name in ["validate.yml", "security.yml", "pr-size.yml"]:  # onde o código do PR roda
-            other = (WORKFLOW.parent / name).read_text(encoding="utf-8")
+            other = workflows()[name]
             self.assertNotRegex(other, r"secrets\.|:\s*write\b", name)
             self.assertIn("\npermissions:\n  contents: read\n", other, name)
         uses = re.findall(r"(?<![a-z])uses: (\S+)", code())
         self.assertEqual(len(uses), 4)
         for ref in uses:
             self.assertRegex(ref, r"^(actions/checkout|anthropics/claude-code-action)@[0-9a-f]{40}$")
+
+    def test_a_action_do_revisor_nao_volta_para_versao_antiga(self) -> None:
+        pins = re.findall(r"uses: anthropics/claude-code-action@[0-9a-f]{40} # v1\.0\.(\d+)$", WORKFLOW.read_text(encoding="utf-8"), re.M)
+        self.assertEqual(len(pins), 1)
+        self.assertGreaterEqual(int(pins[0]), REVIEWER_MIN_PATCH)
 
     def test_a_skill_declara_dado_e_filtra_comentario_por_autor(self) -> None:
         for path in SKILLS:
