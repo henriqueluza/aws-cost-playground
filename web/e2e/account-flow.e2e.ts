@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DAILY_LIMIT, E2E_EMAIL, mockBackend, type MockBackend } from './support/mockBackend';
+import { openPalette } from './support/palette';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -26,9 +27,7 @@ async function countBlocks(page: Page): Promise<number> {
 /** Adiciona um S3 pela paleta (pelo teclado), para o design ter uma alteração reconhecível. */
 async function addS3(page: Page) {
   const before = await countBlocks(page);
-  const item = page
-    .getByRole('complementary', { name: 'Paleta' })
-    .getByRole('button', { name: 'S3', exact: true });
+  const item = (await openPalette(page)).getByRole('button', { name: 'S3', exact: true });
   await item.focus();
   await page.keyboard.press('Enter');
   await expect(blocksOf(page)).toHaveCount(before + 1);
