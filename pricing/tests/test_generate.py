@@ -308,3 +308,82 @@ def test_write_refuses_a_region_directory_linked_outside(tmp_path: Path) -> None
         write(out, {SA: b"a", US: b"b", "manifest.json": b"m"})
     assert tree(outside) == {}
     assert tree(out) == {}
+
+
+def test_unreadable_previous_file_is_an_error_not_a_skip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    put(tmp_path, US, b"x")
+    real = Path.read_bytes
+
+    def read_bytes(self: Path) -> bytes:
+        if self.name == "lambda.json" and self.parent.name == "us-east-1":
+            raise PermissionError(13, "negado", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    with pytest.raises(PricingError) as caught:
+        generate([LAMBDA], fetch_at("0.2"), tmp_path, NOW)
+    assert str(caught.value) == f"{US}: falha ao ler o arquivo existente"
+    assert str(tmp_path) not in str(caught.value)
+
+
+def test_failed_write_names_the_key_without_absolute_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = os.replace
+
+    def replace(source: str, target: Path) -> None:
+        if Path(target).name == "manifest.json":
+            raise OSError("disco cheio")
+        real(source, target)
+
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(PricingError) as caught:
+        write(tmp_path, {US: b"a", "manifest.json": b"m"})
+    assert str(caught.value) == "falha ao gravar o catálogo: manifest.json"
+    assert str(tmp_path) not in str(caught.value)
+
+
+def test_write_names_the_region_file_when_its_temporary_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fsync(descriptor: int) -> None:
+        raise OSError("disco cheio")
+
+    monkeypatch.setattr(os, "fsync", fsync)
+    with pytest.raises(PricingError) as caught:
+        write(tmp_path, {SA: b"a", "manifest.json": b"m"})
+    assert str(caught.value) == f"falha ao gravar o catálogo: {SA}"
+
+
+def test_write_checks_the_link_before_creating_the_region_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out, outside = tmp_path / "prices", tmp_path / "fora"
+    out.mkdir()
+    outside.mkdir()
+    (out / "us-east-1").symlink_to(outside / "novo", target_is_directory=True)
+    made: list[Path] = []
+    real = Path.mkdir
+
+    def mkdir(self: Path, *args: object, **kwargs: object) -> None:
+        made.append(self)
+        real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    with pytest.raises(PricingError, match="falha ao gravar o catálogo"):
+        write(out, {US: b"b", "manifest.json": b"m"})
+    assert made == []
+    assert tree(outside) == {} and not (outside / "novo").exists()
+
+
+def test_seed_reports_json_files_of_unregistered_services(tmp_path: Path) -> None:
+    for key in (US, SA):
+        put(tmp_path, key, render_price_file("lambda", key.split("/")[0], ()))
+    put(tmp_path, "us-east-1/velho.json", b"{}")
+    put(tmp_path, "us-east-1/notas.txt", b"x")
+    result = seed([LAMBDA], tmp_path)
+    assert "us-east-1/velho.json: arquivo fora dos serviços registrados" in result.report
+    assert not any("notas.txt" in line for line in result.report)
+    assert set(result.files) == {"manifest.json"}
