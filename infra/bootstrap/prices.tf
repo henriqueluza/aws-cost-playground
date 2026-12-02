@@ -6,8 +6,10 @@ resource "aws_iam_role" "prices" {
   max_session_duration = 3600
 
   # O workflow roda por agenda e por disparo manual, sem environment: o `sub` é o do branch.
-  # `StringEquals` nas duas condições: sem curinga, nenhum outro repositório, branch,
-  # environment ou `pull_request` casa com o `sub`.
+  # `StringEquals` nas três condições: sem curinga, nenhum outro repositório, branch,
+  # environment ou `pull_request` casa com o `sub`, e só o arquivo `prices.yml` em `main`
+  # casa com o `job_workflow_ref` (#327). Esse claim não leva os IDs numéricos: o formato é
+  # `<dono>/<repo>/<caminho do workflow>@<ref>`, visto num token real no PR #388.
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -17,8 +19,9 @@ resource "aws_iam_role" "prices" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
         StringEquals = {
-          "${local.oidc_host}:aud" = "sts.amazonaws.com"
-          "${local.oidc_host}:sub" = "${local.github_sub_prefix}:ref:refs/heads/main"
+          "${local.oidc_host}:aud"              = "sts.amazonaws.com"
+          "${local.oidc_host}:sub"              = "${local.github_sub_prefix}:ref:refs/heads/main"
+          "${local.oidc_host}:job_workflow_ref" = "${local.github_owner}/${local.github_repo}/.github/workflows/prices.yml@refs/heads/main"
         }
       }
     }]

@@ -38,6 +38,9 @@ PROTECTED = {
     "a política de escrita por ID": ("aws_iam_policy", "apply_id"),
     "o papel vinculado a serviço do API Gateway": ("aws_iam_service_linked_role", "apigateway"),
 }
+# O trust do papel `prices` fixa o arquivo de workflow (#327): o caminho tem de existir no repositório.
+REPO = BOOTSTRAP.parents[1]
+JOB_WORKFLOW_REF = re.compile(r':job_workflow_ref"\s*=\s*"\$\{local\.github_owner\}/\$\{local\.github_repo\}/([^"@]+)@refs/heads/main"')
 # O nome do bucket do site é fixado em `named.tf` e definido de verdade em cada ambiente.
 ENVS = Path(__file__).resolve().parents[2] / "envs"
 BUCKET_ENV = re.compile(r'^\s*bucket_name\s*=\s*"\$\{local\.name_prefix\}-([^"$]+)"', re.M)
@@ -123,6 +126,11 @@ def undocumented_actions(policy_tf: str, readme: str) -> list[str]:
         found += [f"{sid}: {action} fora da tabela do README" for action in actions if action not in named]
         found += [f"{sid}: ação com curinga ({action})" for action in actions if "*" in action]
     return found or ([] if STATEMENT.search(policy_tf) else ["nenhum statement encontrado"])
+
+
+def trusted_workflow_paths(prices_tf: str) -> list[str]:
+    """Caminhos de workflow que o trust do papel `prices` aceita, relativos à raiz do repositório."""
+    return JOB_WORKFLOW_REF.findall(prices_tf)
 
 
 def missing_imports(tf: str, readme: str) -> list[str]:
@@ -213,3 +221,11 @@ class BootstrapApplyRolesTest(unittest.TestCase):
         ]
         self.assertEqual(missing_imports(HOSTILE, row), expected)
         self.assertEqual(missing_imports("", row), ["nenhum recurso"])
+
+    def test_trust_do_papel_prices_aponta_para_o_workflow_que_existe(self) -> None:
+        # Renomear ou mover o workflow sem mudar o trust trancaria o papel: o CI reprova antes.
+        paths = trusted_workflow_paths((BOOTSTRAP / "prices.tf").read_text())
+        self.assertEqual(paths, [".github/workflows/prices.yml"])
+        self.assertTrue((REPO / paths[0]).is_file())
+        hostile = '"${local.oidc_host}:job_workflow_ref" = "${local.github_owner}/${local.github_repo}/x.yml@refs/heads/dev"'
+        self.assertEqual(trusted_workflow_paths(hostile), [])
