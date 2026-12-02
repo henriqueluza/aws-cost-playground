@@ -4,8 +4,7 @@ Os testes que já existiam cobrem os dois deploys, o `prices` e o passo de plano
 pasta inteira: gatilho proibido, expressão dentro de `run:`, OIDC, environment e token de escrita
 só onde já estão, e action fixada por SHA. As violações que a revisão achou ficam numa lista de
 pendências (corrigir workflow não cabe na #73): pendência nova reprova, e pendência corrigida
-também, até sair da lista. Os workflows são lidos como texto, sem PyYAML. Um arquivo em
-`.github/workflows-pending/` (à espera do `git mv` do autor) vale no lugar do de mesmo nome.
+também, até sair da lista. Os workflows são lidos como texto, sem PyYAML.
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
-PENDING = ROOT / ".github" / "workflows-pending"
 EXPECTED = {
     "deploy-production.yml",
     "deploy-staging.yml",
@@ -51,9 +49,7 @@ RUN = re.compile(r"^(\s*)(?:- )?run:\s*(.*)$")
 
 
 def workflows() -> dict[str, str]:
-    paths = {path.name: path for path in sorted(WORKFLOWS.glob("*.y*ml"))}
-    paths |= {path.name: path for path in sorted(PENDING.glob("*.y*ml"))}
-    return {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    return {path.name: path.read_text(encoding="utf-8") for path in sorted(WORKFLOWS.glob("*.y*ml"))}
 
 
 def steps(raw: str) -> list[str]:
@@ -182,7 +178,8 @@ class EveryWorkflow(unittest.TestCase):
                 checkouts += 1
                 with self.subTest(workflow=name, step=step.strip()[:60]):
                     self.assertRegex(step, r"(?m)^\s+persist-credentials: false$")
-        self.assertGreater(checkouts, 15)
+        self.assertEqual(checkouts, sum(raw.count("actions/checkout@") for raw in self.files.values()))
+        self.assertGreater(checkouts, 0)
 
     def test_o_extrator_de_passos_para_no_fim_do_job(self) -> None:
         sample = "jobs:\n  a:\n    steps:\n      - uses: x\n  b:\n    steps:\n      - uses: y\n        with:\n          z: 1\n"
