@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 from app.model import Filter, Price, PricingError, Product, Query, ServiceSpec, region_filter
-from app.products import tiers
+from app.products import build_price, single_product
 
 _CODE = "AmazonElastiCache"
 _AWS_UNIT = "Hrs"
@@ -71,18 +71,12 @@ def _select(products: Sequence[Product], filters: Sequence[Filter]) -> list[Prod
 
 def _price(products: Sequence[Product], region: str, sku: str) -> Price | None:
     found = _select(products, _filters(region, sku))
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {sku}")
-    if not found:
+    product = single_product(found, sku)
+    if product is None:
         return None
-    if any(d.unit != _AWS_UNIT for d in found[0].dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {sku}")
-    price_tiers = tiers(found[0].dimensions)
-    # Zero sai sempre "0" (`decimal_text`); faixa grátis aqui seria franquia não declarada.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {sku}")
     engine, node = _SKUS[sku]
-    return Price(sku, f"Nó {node} ({_ENGINES[engine].label})", "node-hour", price_tiers)
+    description = f"Nó {node} ({_ENGINES[engine].label})"
+    return build_price(product, sku, description, "node-hour", _AWS_UNIT)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:

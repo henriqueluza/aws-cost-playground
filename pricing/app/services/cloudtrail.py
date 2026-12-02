@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.model import Filter, Price, PricingError, Product, Query, ServiceSpec, region_filter
-from app.products import tiers
+from app.products import build_price, single_product
 
 _PREFIX = {"us-east-1": "USE1-", "sa-east-1": "SAE1-"}
 _CODE = "AWSCloudTrail"
@@ -70,20 +70,12 @@ def _pick(item: _Item, region: str, prefix: str, products: Sequence[Product]) ->
         and p.attributes.get("usagetype") == prefix + item.usagetype
         and p.attributes.get("regionCode") == region
     ]
-    if len(found) > 1:
-        raise PricingError(f"mais de um produto da AWS: {item.sku}")
-    return found[0] if found else None
+    return single_product(found, item.sku)
 
 
 def _price(item: _Item, product: Product) -> Price:
     """Preço do item; recusa outra unidade (preço por 1.000 eventos daria custo 1.000x)."""
-    if any(d.unit != _AWS_UNIT for d in product.dimensions):
-        raise PricingError(f"unidade da AWS inesperada: {item.sku}")
-    price_tiers = tiers(product.dimensions)
-    # Zero sai sempre "0" (`decimal_text`); 1ª faixa grátis contaria a cópia grátis duas vezes.
-    if price_tiers[0].unit_price == "0":
-        raise PricingError(f"primeira faixa sem preço: {item.sku}")
-    return Price(item.sku, item.description, _UNIT, price_tiers)
+    return build_price(product, item.sku, item.description, _UNIT, _AWS_UNIT)
 
 
 def build(region: str, products: Sequence[Product]) -> tuple[Price, ...]:
