@@ -87,6 +87,18 @@ def test_zip_has_no_tests_caches_or_env_files(package: Path) -> None:
         assert not parts[-1].startswith(".env"), name
 
 
+def test_zip_does_not_carry_the_local_dev_server(package: Path) -> None:
+    """A identidade fixa de desenvolvimento (`api/dev/`, #462) nunca entra no pacote da Lambda."""
+    wrapper = REPO / "api" / "dev" / "server.py"
+    marker = b'DEV_SUB = "local-dev-user"'
+    assert marker in wrapper.read_bytes()  # controle: o wrapper existe, e fora de `api/app/`
+    with zipfile.ZipFile(package) as archive:
+        for name in archive.namelist():
+            assert "dev" not in name.split("/"), name
+            content = archive.read(name)
+            assert b"local-dev-user" not in content and b"dev.server" not in content, name
+
+
 def test_zip_is_deterministic(package: Path, tmp_path: Path) -> None:
     again, printed = _build(tmp_path, "again.zip")
     assert again.read_bytes() == package.read_bytes()
