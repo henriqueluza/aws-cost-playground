@@ -12,10 +12,22 @@ export const CLIENT_ID = 'e2e-client';
 export const loginOrigin = (siteUrl: string) => `https://auth.${new URL(siteUrl).hostname}`;
 export const authorityOf = (siteUrl: string) => `${loginOrigin(siteUrl)}/pool`;
 
-export async function serveSiteConfig(page: Page, siteUrl: string): Promise<void> {
+/** Chaves opcionais do `/config.json`; ausentes, valem o padrão do site (cadastro fechado). */
+export type SiteConfigOptions = { readonly selfSignupEnabled?: boolean };
+
+export async function serveSiteConfig(
+  page: Page,
+  siteUrl: string,
+  options: SiteConfigOptions = {},
+): Promise<void> {
   await page.route('**/config.json', (route) =>
     route.fulfill({
-      json: { apiBaseUrl: API, cognitoAuthority: authorityOf(siteUrl), cognitoClientId: CLIENT_ID },
+      json: {
+        apiBaseUrl: API,
+        cognitoAuthority: authorityOf(siteUrl),
+        cognitoClientId: CLIENT_ID,
+        ...options,
+      },
     }),
   );
 }

@@ -461,7 +461,9 @@ Vale saber:
 
 ### Reabrir o cadastro
 
-Não é só trocar a variável. Antes, precisam estar em `main` a opção a da #277 (feita na #411) e a opção b da #284 (ADR, "Cadastro fechado"). Depois, por PR com revisão normal: `self_signup_enabled = true` em `infra/envs/production/terraform.tfvars`. O plano mostra uma atualização in-place do pool (`allow_admin_create_user_only: true → false`), sem substituição, e o deploy seguinte publica `"selfSignupEnabled": true` no `/config.json`: o site volta a mostrar "Criar conta" sem novo build.
+Os pré-requisitos do ADR ("Cadastro fechado") já estão em `main`: a opção a da #277 (#411) e a opção b da #284 (#412). O fluxo do site está pronto e testado de ponta a ponta com o cadastro aberto (`web/e2e/sign-up.e2e.ts`, #465).
+
+**Passo único:** um PR, com revisão normal, que troca `self_signup_enabled = false` por `true` em `infra/envs/<ambiente>/terraform.tfvars` (staging primeiro, depois `production`). Nada mais muda: o plano mostra só uma atualização in-place do pool (`allow_admin_create_user_only: true → false`), sem substituição, e o deploy seguinte publica `"selfSignupEnabled": true` no `/config.json`, de modo que o site volta a mostrar "Criar conta" sem novo build. Como conferir: `https://<DOMINIO>/config.json` traz `"selfSignupEnabled": true` e "Criar conta" abre a tela de cadastro do login gerenciado. Ao reabrir, o risco da #139 volta a valer (`infra/modules/auth/README.md`, "Limites conhecidos").
 
 ## 8. Catálogo de preços (#77)
 
