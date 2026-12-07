@@ -12,6 +12,7 @@ import {
 import styles from './EditorPage.module.css';
 import palette from './PalettePanel.module.css';
 import { Icon } from './CategoryIcon';
+import { InfoButton } from './InfoButton';
 import { GripIcon, GroupIcon } from './PaletteIcons';
 
 const GROUPS = buildPalette();
@@ -39,7 +40,8 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
   const visible = groups.flatMap((group) => group.items);
   const tabStop = visible.find((item) => item.type === current)?.type ?? visible[0]?.type;
 
-  const items = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('button') ?? []);
+  const items = () =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>('button[draggable]') ?? []);
 
   const onSearch = (value: string) => {
     setQuery(value);
@@ -141,7 +143,7 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
               </h3>
               <ul className={palette.list} aria-labelledby={`${hintId}-${group.id}`}>
                 {group.items.map((item) => (
-                  <li key={item.type}>
+                  <li key={item.type} className={palette.row}>
                     <button
                       type="button"
                       className={palette.item}
@@ -165,6 +167,12 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
                         <GripIcon />
                       </span>
                     </button>
+                    <InfoButton
+                      type={item.type}
+                      name={item.name}
+                      align="end"
+                      tabIndex={item.type === tabStop ? 0 : -1}
+                    />
                   </li>
                 ))}
               </ul>

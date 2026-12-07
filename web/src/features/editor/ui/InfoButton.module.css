@@ -1,0 +1,65 @@
+/* DESIGN.md, "Botões" e "Estados". Só tokens. O "i" é um alvo próprio de 24 × 32px, sem borda em
+   repouso (vinte deles na paleta); o painel é o `Popover`. */
+.trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(
+    --hit-min
+  ); /* 24px: o nome mais longo (CloudFormation) ainda cabe na coluna da paleta */
+  height: var(--control-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-hover) var(--ease-out),
+    color var(--t-hover) var(--ease-out),
+    transform var(--t-press) var(--ease-out);
+}
+
+.trigger[aria-expanded='true'] {
+  background-color: var(--active);
+  color: var(--text);
+}
+
+.trigger:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    background-color: var(--active);
+    color: var(--text);
+  }
+}
+
+.trigger svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-inline-size: 40ch;
+}
+
+.heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+}
+
+.text {
+  margin: 0;
+  color: var(--text);
+}
