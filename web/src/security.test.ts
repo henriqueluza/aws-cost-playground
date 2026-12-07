@@ -34,7 +34,6 @@ const sinks: Record<string, RegExp> = {
 };
 
 const storage: Record<string, RegExp> = {
-  localStorage: /localStorage/,
   indexedDB: /indexedDB/i,
   cookie: /document\.cookie|cookieStore/,
 };
@@ -44,6 +43,8 @@ const sessionStorageUsers = [
   './features/auth/infrastructure/sessionAttemptStore.ts',
   './features/editor/model/designDraft.ts',
 ];
+
+const localStorageUsers = ['./shared/ui/theme.ts']; // só a preferência de tema
 
 const offenders = (pattern: RegExp) =>
   production.filter(([, code]) => pattern.test(code)).map(([path]) => path);
@@ -64,6 +65,10 @@ describe('invariantes de segurança do código do site', () => {
 
   it.each(Object.entries(storage))('nenhum arquivo usa %s', (_name, pattern) => {
     expect(offenders(pattern)).toEqual([]);
+  });
+
+  it('localStorage só na preferência de tema', () => {
+    expect(offenders(/localStorage/).sort()).toEqual(localStorageUsers);
   });
 
   it('sessionStorage só na tentativa de login e no rascunho do design', () => {
