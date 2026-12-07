@@ -84,6 +84,25 @@ describe('bootstrap: portas da API', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('em desenvolvimento, só VITE_LOCAL_API=true troca o fake pelo cliente HTTP local', async () => {
+    const fetchSpy = spyFetch();
+    for (const value of ['', 'false', '1', 'TRUE']) {
+      vi.stubEnv('VITE_LOCAL_API', value);
+      const fake = await start({ getAccessToken: () => 'tok' });
+      await expect(fake?.designs.list()).resolves.toEqual([]);
+      act(() => root?.unmount());
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    vi.stubEnv('VITE_LOCAL_API', 'true');
+    const local = reply(JSON.stringify({ ...valid, apiBaseUrl: 'http://localhost:8000' }));
+    const api = await start({ getAccessToken: () => 'tok' }, local);
+    await expect(api?.designs.list()).rejects.toSatisfy((e) => isApiError(e, 'unavailable'));
+    const [[url, init]] = fetchSpy.mock.calls as [[string, RequestInit]];
+    expect(String(url)).toBe('http://localhost:8000/designs');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+
   it('em produção entrega o cliente HTTP, que só fala com a origem do /config.json', async () => {
     production();
     const fetchSpy = spyFetch();

@@ -14,6 +14,8 @@ npm ci        # instala conforme o package-lock.json
 npm run dev   # servidor de desenvolvimento do Vite
 ```
 
+Em desenvolvimento o app usa o fake em memória da `Api`. Para falar com a API local (`cd api && uv run python -m dev.server`, em `http://localhost:8000`, o `apiBaseUrl` do `public/config.json`), suba com `VITE_LOCAL_API=true npm run dev`. Só o valor exato `true` vale; em produção a variável não tem efeito (sempre o cliente HTTP). Ressalva: o cliente HTTP só chama a API com sessão; sem ela responde `unauthenticated` sem rede. Enquanto não houver login em desenvolvimento (#461), salvar designs pela interface contra a API local não funciona; o servidor local ignora o token que vier.
+
 ## Qualidade
 
 ```bash
