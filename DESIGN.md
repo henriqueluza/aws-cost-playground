@@ -135,6 +135,8 @@ Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, 
 
 Cada categoria tem duas tintas: `ink` (ícone, texto e borda da categoria) e `tint` (fundo do ladrilho de tipo). O canal principal é o ícone: a categoria nunca é dita só pela cor. O ladrilho sempre leva o ícone da categoria e o bloco leva o nome do serviço (WCAG 1.4.1).
 
+Esta seção descreve o que está implementado hoje. A decisão de 07/12/2026 (#450) muda o ícone do ladrilho para o oficial do serviço; a regra nova e a convivência com as categorias estão em "Ícones oficiais da AWS e aviso de não afiliação", e esta seção é reescrita quando a mudança entrar (#456, #457, #458).
+
 | Categoria | Blocos | Ícone (Lucide) | Tokens |
 |---|---|---|---|
 | Computação | EC2, ECS, Lambda | `cpu` | `--cat-compute-ink` · `--cat-compute-tint` |
@@ -393,6 +395,13 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 - Ícone, logotipo, "smile" ou laranja da AWS na identidade do produto: logo, favicon, imagem Open Graph, cor de acento, botões.
 - Ícone oficial para algo que não seja o serviço correspondente (categoria, decoração, estado).
 - Texto ou composição que sugira que o produto é da AWS, ou patrocinado ou endossado por ela.
+
+**Como convive com as categorias.** Vale a partir das Issues #455 a #458; até lá, "Categorias dos blocos" e a anatomia do bloco descrevem o que está no ar.
+
+- **Ladrilho do bloco e do item da paleta:** leva o ícone oficial do serviço, como arquivo do pacote, nas cores dele. O ícone oficial já é um quadrado colorido; nada é pintado por cima nem por baixo que o altere, e `--cat-*-ink` não se aplica a ele.
+- **Cor da categoria (`--cat-*`):** vai para o bloco em volta do ícone (fundo ou borda), nunca para o SVG. Os valores e as oito categorias são definidos na #456, com a tabela de contraste.
+- **Ícone de categoria:** continua sendo o Lucide da tabela de "Categorias dos blocos", em 16px `--muted`, nos lugares em que a categoria é dita sem o serviço: cabeçalho de grupo da paleta e listas do painel de custo e da comparação. Ícone oficial nunca representa categoria.
+- **Nó `client` (Internet):** não é serviço da AWS; fica com o `globe` e sem cor.
 
 **Aviso de não afiliação.** Texto fixo, em `--muted`, no rodapé da landing e nas páginas de termos e de privacidade:
 
