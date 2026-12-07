@@ -396,7 +396,7 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 
 **Aviso de não afiliação.** Texto fixo, em `--muted`, no rodapé da landing e nas páginas de termos e de privacidade:
 
-> AWS Cost Playground é um projeto independente: não é afiliado, patrocinado nem endossado pela Amazon Web Services. Amazon Web Services, AWS e os nomes e ícones dos serviços são marcas da Amazon.com, Inc. ou de suas afiliadas.
+> Cost Playground for AWS é um projeto independente: não é afiliado, patrocinado nem endossado pela Amazon Web Services. Amazon Web Services, AWS e os nomes e ícones dos serviços são marcas da Amazon.com, Inc. ou de suas afiliadas.
 
 O aviso anda junto com o de estimativa ("o valor é uma estimativa, não uma cotação oficial"), que continua em toda tela com custo e em todo export.
 
