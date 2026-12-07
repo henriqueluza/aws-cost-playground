@@ -50,6 +50,9 @@ const wouldWarnOnUnload = () => {
   return event.defaultPrevented;
 };
 
+/** A rota do editor chega sob demanda: espera a barra dele antes de agir. */
+const editorReady = () => screen.findByRole('button', { name: 'Novo design' });
+
 async function saveAs(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole('button', { name: 'Salvar' }));
   const dialog = screen.getByRole('dialog', { name: 'Salvar design' });
@@ -70,6 +73,7 @@ afterEach(() => {
 describe('depois de salvar, o editor considera o documento salvo', () => {
   it('"Novo design" cria direto e a aba fecha sem aviso', async () => {
     const { user } = mount();
+    await editorReady();
     act(() => void designStore.getState().setRegion('sa-east-1'));
     expect(wouldWarnOnUnload()).toBe(true);
     await saveAs(user, 'Loja');
@@ -88,6 +92,7 @@ describe('depois de salvar, o editor considera o documento salvo', () => {
       return create(input);
     };
     const { user } = mount(api);
+    await editorReady();
     act(() => void designStore.getState().setRegion('sa-east-1'));
     await saveAs(user, 'Loja').catch(() => undefined); // a resposta ainda não chegou
     await waitFor(() => expect(pill()).toContain('Salvando…'));
@@ -103,6 +108,7 @@ describe('depois de salvar, o editor considera o documento salvo', () => {
 describe('o template inicial intocado não é trabalho a perder', () => {
   it('ir a "Meus designs" e recarregar não pedem confirmação', async () => {
     const { user, router } = mount();
+    await editorReady();
     expect(wouldWarnOnUnload()).toBe(false);
     await user.click(screen.getByRole('link', { name: 'Meus designs' }));
     expect(screen.queryByRole('dialog', { name: 'Sair sem salvar?' })).not.toBeInTheDocument();
