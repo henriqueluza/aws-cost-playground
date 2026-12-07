@@ -26,7 +26,7 @@ describe('SEO no build', () => {
     const { names, text } = await emit();
     const html = text('index.html');
     expect(html).toContain('<html lang="pt-BR">');
-    expect(html).toMatch(/<title>AWS Cost Playground[^<]+<\/title>/);
+    expect(html).toMatch(/<title>Cost Playground for AWS[^<]+<\/title>/);
     expect(html).toMatch(/name="description"\s+content="[^"]{50,}"/);
     expect(html).toContain('property="og:title"');
     expect(html).toContain('name="twitter:card"');
