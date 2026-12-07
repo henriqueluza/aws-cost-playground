@@ -40,7 +40,9 @@ O cálculo é determinístico e roda no navegador a partir de um catálogo está
 ## Brand Commitments
 
 - Nome: AWS Cost Playground. Não há logo, marca ou paleta definida antes desta Issue.
-- O produto não é da AWS e não deve parecer oficial da AWS (inferido: não usar o laranja da marca AWS, o "smile" nem os ícones oficiais como identidade).
+- O produto não é da AWS e não deve parecer oficial da AWS: a identidade (logo, favicon, cor de acento) é própria, sem o laranja da marca AWS nem o "smile".
+- Decisão do autor de 07/12/2026 (#450): os ícones oficiais do AWS Architecture Icons representam os serviços nos blocos (paleta, canvas) e na lista de serviços da landing, e só isso. As regras e o aviso de não afiliação estão no `DESIGN.md`, em "Ícones oficiais da AWS e aviso de não afiliação".
+- Em aberto, decisão do autor: o nome contém a marca "AWS", e as diretrizes de marca da AWS (seção 7) dizem "You will not incorporate AWS Marks into the names of your organization, products, or services", sugerindo o formato "[sua marca] for [marca AWS]".
 
 ## Evidence on Hand
 

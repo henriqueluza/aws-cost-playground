@@ -372,7 +372,33 @@ Raio justo, em degraus que diminuem para dentro: folha 16, cartão e bloco 8, co
 
 - **Arestas:** traço de 1,5px em `--edge` com ponta de seta. O tipo se lê pelo traçado, não pela cor: `data` contínua, `runs-on` tracejada (6 4), `logs` pontilhada (1,5 4, ponta redonda). Cantos ortogonais com raio de 6px.
 - **Hachura do variável:** linhas a 45°, 1px de `--text` a cada 4px, com contorno de 1px em `--text`. O fixo é `--text` sólido. A hachura só aparece em barra de `--split-bar` ou mais (carimbo, topo do painel, comparação); as barras finas de 2px mostram só a proporção do total. É desenhada como `<pattern>` num SVG inline do componente, nunca como `url("data:…")` no CSS, para a CSP não precisar de `img-src data:`.
-- **Ícones:** Lucide, como componentes que viram SVG inline (sem CDN, sem URI `data:`), traço de 1,5px, `--icon` na interface e `--icon-inline` em linha de texto, sempre em `--muted` ou na tinta da categoria. Não usamos os ícones oficiais da AWS: o produto não é da AWS e não deve parecer.
+- **Ícones:** Lucide, como componentes que viram SVG inline (sem CDN, sem URI `data:`), traço de 1,5px, `--icon` na interface e `--icon-inline` em linha de texto, sempre em `--muted` ou na tinta da categoria. Isto vale para os ícones de interface; os ícones de serviço seguem a regra abaixo.
+
+### Ícones oficiais da AWS e aviso de não afiliação
+
+Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/4.md` ("sem os ícones oficiais"): cada serviço é representado pelo ícone dele no pacote oficial AWS Architecture Icons.
+
+**O que a AWS diz** (consulta em 07/12/2026):
+
+- [aws.amazon.com/architecture/icons](https://aws.amazon.com/architecture/icons/): "We allow customers and partners to use these toolkits and assets to create architecture diagrams." O pacote (`Icon-package_07312026`) não traz arquivo de licença; o termo é esta frase da página.
+- [aws.amazon.com/trademark-guidelines](https://aws.amazon.com/trademark-guidelines/) (atualizadas em 05/11/2026): "You will not alter the logo images in any manner." (seção 9); "You will not display the AWS Marks in any manner that implies sponsorship or endorsement by AWS." (seção 5); "Fair use does not permit you to state or imply affiliation, sponsorship, or endorsement by AWS." (seção 13).
+
+**Permitido:**
+
+- O ícone oficial de um serviço para representar esse serviço: no item da paleta, no bloco do canvas e na lista de serviços cobertos da landing.
+- O arquivo SVG do pacote como veio: sem redesenhar, recolorir, cortar, girar nem combinar com outro desenho. Só o tamanho muda.
+
+**Não permitido:**
+
+- Ícone, logotipo, "smile" ou laranja da AWS na identidade do produto: logo, favicon, imagem Open Graph, cor de acento, botões.
+- Ícone oficial para algo que não seja o serviço correspondente (categoria, decoração, estado).
+- Texto ou composição que sugira que o produto é da AWS, ou patrocinado ou endossado por ela.
+
+**Aviso de não afiliação.** Texto fixo, em `--muted`, no rodapé da landing e nas páginas de termos e de privacidade:
+
+> AWS Cost Playground é um projeto independente: não é afiliado, patrocinado nem endossado pela Amazon Web Services. Amazon Web Services, AWS e os nomes e ícones dos serviços são marcas da Amazon.com, Inc. ou de suas afiliadas.
+
+O aviso anda junto com o de estimativa ("o valor é uma estimativa, não uma cotação oficial"), que continua em toda tela com custo e em todo export.
 
 ## Components
 
@@ -488,7 +514,7 @@ Transições curtas em CSS, só de cor, opacidade e `transform`. Números nunca 
 - **Don't** deixar link ou botão terciário sem sublinhado permanente; em tinta, o sublinhado é o que diz que o texto clica.
 - **Don't** criar um verde de sucesso; o sucesso se diz em texto.
 - **Don't** usar ladrilho colorido fora do bloco do canvas e da paleta.
-- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade.
+- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade do produto. Os ícones oficiais só representam o serviço correspondente (ver "Ícones oficiais da AWS e aviso de não afiliação").
 - **Don't** usar gradiente, brilho, vidro, desfoque de fundo ou sombra em repouso.
 - **Don't** pôr ícone em quadrado colorido nos KPIs, sparkline em total, zebra em tabela ou cabeçalho em caixa alta.
 - **Don't** usar violeta ou índigo, nem fundo escuro azul-marinho ou ardósia.
