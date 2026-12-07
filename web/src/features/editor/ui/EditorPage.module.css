@@ -127,8 +127,7 @@
   line-height: var(--lh-read);
 }
 
-/* Barra superior (DESIGN.md, "A casca do editor"): marca, grupo do design e ações. Os grupos se
-   separam por espaço, não por régua; só tokens. */
+/* Barra superior (DESIGN.md, "A casca do editor"): grupos separados por espaço, só tokens. */
 .bar {
   display: flex;
   align-items: center;
@@ -142,8 +141,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
-  border-radius: var(--radius-control);
-  color: var(--text);
   text-decoration: none;
 }
 
@@ -167,7 +164,7 @@
   gap: var(--space-3);
 }
 
-/* 1024px a 1279px: os vãos encolhem para a barra caber numa linha. */
+/* 1024px a 1279px: vãos menores e marca sem o "for AWS" (DESIGN.md). */
 @media (max-width: 1279px) {
   .bar {
     gap: var(--space-5);
@@ -178,7 +175,6 @@
     gap: var(--space-2);
   }
 
-  /* A marca perde o "for AWS" (o último span do BrandMark); o nome acessível segue "Cost Playground". */
   .brand span span span {
     display: none;
   }

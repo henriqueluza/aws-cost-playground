@@ -2,7 +2,7 @@
    EditorPage; aqui, a região e o diálogo de "Novo design". Só tokens. */
 /* Na barra de 48px o rótulo da região vai ao lado do controle, não acima (o rótulo segue visível). */
 .region {
-  flex: none; /* o texto da região não encolhe: quem cede é o nome do design */
+  flex: none;
 }
 
 .region > div {
@@ -18,8 +18,7 @@
   white-space: nowrap;
 }
 
-/* 1024px a 1279px: o rótulo "Região" sai da vista (segue como nome acessível do campo) para a
-   barra caber em uma linha; o valor "us-east-1 · N. Virgínia" já diz o que o campo é. */
+/* 1024px a 1279px: o rótulo "Região" fica só como nome acessível (DESIGN.md). */
 @media (max-width: 1279px) {
   .region label {
     position: absolute;

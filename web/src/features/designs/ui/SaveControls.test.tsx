@@ -8,16 +8,16 @@ import { designStore, EMPTY_STATE } from '../../editor';
 import type { DesignDocument } from '../../../shared/lib/design';
 import { ApiError } from '../../../shared/lib/api';
 import { savedDesignStore } from '../hooks/savedDesignStore';
-import { DesignIdentity, SaveControls } from './SaveControls';
+import { DesignIdentity, SaveControls as Controls } from './SaveControls';
+import { failingApi, newApi, renderWithApp } from './testUtils';
 
-/** A barra do editor compõe o grupo do design e os controles de salvar: aqui, juntos. */
-const Bar = (props: ComponentProps<typeof SaveControls>) => (
+/** A barra compõe o grupo do design e os controles de salvar: aqui, juntos. */
+const SaveControls = (props: ComponentProps<typeof Controls>) => (
   <>
     <DesignIdentity />
-    <SaveControls {...props} />
+    <Controls {...props} />
   </>
 );
-import { failingApi, newApi, renderWithApp } from './testUtils';
 
 const doc = adrExampleDesign as unknown as DesignDocument;
 const load = (d: DesignDocument) => act(() => void designStore.getState().loadDesign(d));
@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('SaveControls', () => {
   it('informa à store do editor se há design vinculado ao servidor', () => {
-    const { unmount } = renderWithApp(newApi(), <Bar />);
+    const { unmount } = renderWithApp(newApi(), <SaveControls />);
     expect(designStore.getState().serverLinked).toBe(false);
     act(() => savedDesignStore.getState().setSaved({ id: 'd1', name: 'A', version: 1, doc }));
     expect(designStore.getState().serverLinked).toBe(true);
@@ -42,7 +42,7 @@ describe('SaveControls', () => {
     const api = newApi();
     load(doc);
     const user = userEvent.setup();
-    const { container } = renderWithApp(api, <Bar />);
+    const { container } = renderWithApp(api, <SaveControls />);
     expect(screen.getByRole('status')).toHaveTextContent('Não salvo');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.clear(screen.getByLabelText('Nome do design'));
@@ -59,7 +59,7 @@ describe('SaveControls', () => {
     const api = newApi();
     load(doc);
     const user = userEvent.setup();
-    renderWithApp(api, <Bar />);
+    renderWithApp(api, <SaveControls />);
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Salvo'));
@@ -78,7 +78,7 @@ describe('SaveControls', () => {
     const create = api.designs.create;
     api.designs.create = async (i) => (creates++, create(i));
     load(doc);
-    renderWithApp(api, <Bar />);
+    renderWithApp(api, <SaveControls />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
@@ -97,7 +97,7 @@ describe('SaveControls', () => {
     ['network', /Sem conexão/],
   ] as const)('erro %s vira texto próprio', async (kind, text) => {
     load(doc);
-    renderWithApp(failingApi(kind), <Bar />);
+    renderWithApp(failingApi(kind), <SaveControls />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
@@ -118,7 +118,7 @@ describe('SaveControls', () => {
     };
     load(doc);
     const user = userEvent.setup();
-    renderWithApp(api, <Bar />);
+    renderWithApp(api, <SaveControls />);
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('button', { name: 'Salvando…' })).toBeDisabled();
@@ -148,7 +148,7 @@ describe('SaveControls', () => {
     };
     load(doc);
     const user = userEvent.setup();
-    renderWithApp(api, <Bar />);
+    renderWithApp(api, <SaveControls />);
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.clear(screen.getByLabelText('Nome do design'));
     await user.type(screen.getByLabelText('Nome do design'), 'Loja v2');
@@ -161,7 +161,10 @@ describe('SaveControls', () => {
   it('sem sessão, o aviso oferece o ponto de encaixe do Entrar', async () => {
     load(doc);
     const user = userEvent.setup();
-    renderWithApp(failingApi('unauthenticated'), <Bar signInAction={<button>Entrar</button>} />);
+    renderWithApp(
+      failingApi('unauthenticated'),
+      <SaveControls signInAction={<button>Entrar</button>} />,
+    );
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument();
@@ -171,7 +174,7 @@ describe('SaveControls', () => {
     load(doc);
     act(() => void designStore.getState().setRegion('sa-east-1')); // alteração além do carregado
     const user = userEvent.setup();
-    const { router } = renderWithApp(newApi(), <Bar />);
+    const { router } = renderWithApp(newApi(), <SaveControls />);
     await user.click(screen.getByRole('link', { name: 'Meus designs' }));
     expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continuar editando' }));
@@ -183,7 +186,7 @@ describe('SaveControls', () => {
 
   it('vai para a comparação (só leitura) sem perguntar, mesmo com alterações', async () => {
     load(doc);
-    const { router } = renderWithApp(newApi(), <Bar />);
+    const { router } = renderWithApp(newApi(), <SaveControls />);
     await act(() => router.navigate('/comparar'));
     expect(router.state.location.pathname).toBe('/comparar');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -192,7 +195,7 @@ describe('SaveControls', () => {
 
   it('sai sem perguntar quando não há nada a perder', async () => {
     const user = userEvent.setup();
-    const { router } = renderWithApp(newApi(), <Bar />);
+    const { router } = renderWithApp(newApi(), <SaveControls />);
     await user.click(screen.getByRole('link', { name: 'Meus designs' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/designs'));
   });
@@ -202,7 +205,7 @@ describe('SaveControls', () => {
       const api = newApi();
       load(doc);
       const user = userEvent.setup();
-      renderWithApp(api, <Bar />);
+      renderWithApp(api, <SaveControls />);
       await user.click(screen.getByRole('button', { name: 'Salvar' }));
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Salvo'));
@@ -244,7 +247,7 @@ describe('SaveControls', () => {
     const linked = async () => {
       const api = newApi();
       load(doc);
-      renderWithApp(api, <Bar />);
+      renderWithApp(api, <SaveControls />);
       const user = userEvent.setup();
       await user.click(screen.getByRole('button', { name: 'Salvar' }));
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }));
@@ -265,7 +268,7 @@ describe('SaveControls', () => {
     });
 
     it('não avisa quando não havia design salvo', () => {
-      renderWithApp(newApi(), <Bar />);
+      renderWithApp(newApi(), <SaveControls />);
       act(() => void designStore.getState().newDesign());
       expect(notice()).toBeNull();
     });

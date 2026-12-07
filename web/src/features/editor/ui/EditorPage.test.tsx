@@ -294,91 +294,61 @@ describe.each([
 describe('barra superior do editor (#453)', () => {
   function renderBarPage() {
     stubWidth(true);
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const router = createMemoryRouter(
-      [
-        {
-          path: '/',
-          element: (
-            <EditorPage
-              identity={<span>Design de teste</span>}
-              actions={
-                <>
-                  <a href="/comparar">Comparar</a>
-                  <button type="button">Salvar</button>
-                </>
-              }
-            />
-          ),
-        },
-      ],
-      { initialEntries: ['/'] },
+    const page = (
+      <EditorPage
+        identity={<span>Design de teste</span>}
+        actions={<button type="button">Salvar</button>}
+      />
     );
-    return render(
-      <QueryClientProvider client={queryClient}>
+    const router = createMemoryRouter([{ path: '/', element: page }]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
+    return screen.getByRole('banner');
   }
-  const before = (a: HTMLElement, b: HTMLElement) =>
-    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const arquivo = () => screen.getByRole('button', { name: 'Arquivo' });
 
-  it('à esquerda, a marca com o nome é um link para a raiz', () => {
-    renderBarPage();
-    const brand = within(screen.getByRole('banner')).getByRole('link', {
-      name: 'Cost Playground for AWS',
-    });
+  it('marca (link para /), grupo do design, Arquivo e ações do app, nessa ordem', () => {
+    const bar = renderBarPage();
+    const group = within(bar).getByRole('group', { name: 'Design' });
+    const brand = within(bar).getByRole('link', { name: 'Cost Playground for AWS' });
     expect(brand).toHaveAttribute('href', '/');
-  });
-
-  it('o grupo do design traz o que o app injeta, a região e o histórico, nessa ordem', () => {
-    renderBarPage();
-    const group = screen.getByRole('group', { name: 'Design' });
-    const identity = within(group).getByText('Design de teste');
-    const region = within(group).getByRole('combobox', { name: 'Região' });
-    const history = within(group).getByRole('group', { name: 'Histórico' });
-    expect(before(identity, region)).toBe(true);
-    expect(before(region, history)).toBe(true);
-  });
-
-  it('a ordem do DOM (e do foco) é marca, grupo do design, Arquivo e ações do app', () => {
-    renderBarPage();
-    const banner = screen.getByRole('banner');
-    const order = [
-      within(banner).getByRole('link', { name: 'Cost Playground for AWS' }),
-      within(banner).getByRole('group', { name: 'Design' }),
-      within(banner).getByRole('button', { name: 'Arquivo' }),
-      within(banner).getByRole('link', { name: 'Comparar' }),
-      within(banner).getByRole('button', { name: 'Salvar' }),
+    const inner = [
+      within(group).getByText('Design de teste'),
+      within(group).getByRole('combobox', { name: 'Região' }),
+      within(group).getByRole('group', { name: 'Histórico' }),
     ];
-    order.slice(1).forEach((el, i) => expect(before(order[i]!, el)).toBe(true));
+    const order = [brand, ...inner, arquivo(), within(bar).getByRole('button', { name: 'Salvar' })];
+    order.slice(1).forEach((el, i) => {
+      expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    expect(within(group).queryByRole('button', { name: 'Arquivo' })).toBeNull();
   });
 
-  it('o menu Arquivo tem os três itens e as ações do app ficam fora dele', async () => {
+  it('o menu Arquivo tem os três itens e passa no axe', async () => {
     renderBarPage();
-    await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
-    const menu = screen.getByRole('menu', { name: 'Arquivo' });
-    expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((i) => i.textContent),
-    ).toEqual(['Novo design', 'Abrir arquivo', 'Baixar JSON']);
+    await userEvent.click(arquivo());
+    const items = within(screen.getByRole('menu', { name: 'Arquivo' })).getAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      'Novo design',
+      'Abrir arquivo',
+      'Baixar JSON',
+    ]);
     await expectNoAxeViolations(document.body);
   });
 
-  it('com o foco no gatilho do menu fechado, Ctrl+Z ainda desfaz', async () => {
+  it('Ctrl+Z desfaz com o foco no gatilho; as setas do menu não chegam à janela', async () => {
     renderBarPage();
     designStore.getState().setRegion('sa-east-1');
-    screen.getByRole('button', { name: 'Arquivo' }).focus();
+    arquivo().focus();
     await userEvent.keyboard('{Control>}z{/Control}');
     expect(designStore.getState().document.region).toBe('us-east-1');
-  });
-
-  it('as setas dentro do menu não chegam ao canvas nem aos atalhos da janela', async () => {
-    renderBarPage();
     const onWindowKey = vi.fn();
     window.addEventListener('keydown', onWindowKey);
-    await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    await userEvent.click(arquivo());
     onWindowKey.mockClear();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: 'Abrir arquivo' })).toHaveFocus();
