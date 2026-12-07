@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { AuthProvider, createBrowserAuth, type AuthService } from '../features/auth';
+import { AuthProvider, createAuth, type AuthService } from '../features/auth';
 import { loadRuntimeConfig, type RuntimeConfig } from '../shared/config';
 import { MAX_DESIGNS, type Api } from '../shared/lib/api';
 import { DESIGN_LIMITS } from '../shared/lib/design';
@@ -23,7 +23,7 @@ const noSession: AccessTokenProvider = () => null;
 export type BootstrapOptions = {
   /** Troca o provedor do token de acesso (testes). Padrão: o do serviço de sessão. */
   getAccessToken?: AccessTokenProvider;
-  /** Troca o serviço de sessão (testes). Padrão: o do Cognito, criado com o `/config.json`. */
+  /** Troca o serviço de sessão (testes). Padrão: o de `createAuth` (Cognito; simulado em desenvolvimento). */
   auth?: AuthService;
   /** Padrão: as rotas do app. */
   routes?: RouteObject[];
@@ -60,7 +60,7 @@ export async function bootstrap(
   // Sem configuração válida não há API, nem a de desenvolvimento: a tela de erro é o único caminho.
   const session = await loadRuntimeConfig(fetchFn)
     .then(async (config) => {
-      const auth = injected ?? createBrowserAuth(config, window.location);
+      const auth = injected ?? (await createAuth(config, window.location));
       // O token só sai daqui para o transporte HTTP, que só o envia à origem da API.
       const api = await createApi(config, getAccessToken ?? (() => auth.getAccessToken()));
       clearCacheOnUserChange(auth, queryClient);

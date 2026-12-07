@@ -1,6 +1,7 @@
 import { act, useReducer } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useAuth, type AuthService } from '../features/auth';
 import { isApiError, type Api } from '../shared/lib/api';
 import { useApi } from '../shared/lib/api/ApiProvider';
 import { fakeAuth } from '../test/authFixtures';
@@ -120,6 +121,20 @@ describe('bootstrap: portas da API', () => {
     const api = await start();
     await expect(api?.quota.get()).rejects.toSatisfy((e) => isApiError(e, 'unauthenticated'));
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['desenvolvimento: a sessão simulada', true, 'state-mismatch'],
+    ['produção: o Cognito', false, 'callback-invalid'],
+  ])('sem serviço injetado, em %s', async (_name, dev, kind) => {
+    vi.stubEnv('DEV', dev);
+    spyFetch();
+    let auth: AuthService | undefined;
+    const Grab = () => ((auth = useAuth().service), null);
+    await start({ routes: [{ path: '*', Component: Grab }] });
+    // Um retorno sem pedido distingue os dois sem navegar: o simulado confere o `state`, o Cognito exige `code`.
+    const forged = `${window.location.origin}/auth/callback?state=${'a'.repeat(43)}`;
+    await expect(auth?.completeSignIn(forged)).rejects.toMatchObject({ kind });
   });
 
   it.each([

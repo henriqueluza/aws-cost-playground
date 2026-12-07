@@ -3,6 +3,7 @@ export { AuthActions, SignInButton } from './ui/AuthActions';
 export { AuthProvider, useAuth } from './ui/AuthProvider';
 export { RequireAuth } from './ui/RequireAuth';
 export { createBrowserAuth } from './infrastructure/browserAuth';
+export { createAuth } from './infrastructure/createAuth';
 export { createAuthService } from './application/authService';
 export {
   createCognitoProvider,
