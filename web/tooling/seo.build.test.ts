@@ -59,6 +59,7 @@ describe('SEO no build', () => {
     const locs = [...text('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([
       'https://exemplo.test/',
+      'https://exemplo.test/playground',
       'https://exemplo.test/privacidade',
       'https://exemplo.test/termos',
     ]);

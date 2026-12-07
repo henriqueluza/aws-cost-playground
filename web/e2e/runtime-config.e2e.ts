@@ -15,7 +15,7 @@ test('o build de produção recusa o config.json de desenvolvimento (http em loc
 }) => {
   const served = (await (await page.request.get('/config.json')).json()) as Record<string, string>;
   expect(served.apiBaseUrl).toMatch(/^http:\/\/localhost/);
-  await page.goto('/');
+  await page.goto('/playground');
   await expect(configError(page)).toBeVisible();
   await expect(editor(page)).toHaveCount(0);
 });
@@ -35,7 +35,7 @@ for (const [field, value] of [
     await page.route('**/config.json', (route) =>
       route.fulfill({ json: { ...config, [field]: value } }),
     );
-    await page.goto('/');
+    await page.goto('/playground');
     await expect(configError(page)).toBeVisible();
     await expect(editor(page)).toHaveCount(0);
   });
@@ -43,7 +43,7 @@ for (const [field, value] of [
 
 test('com a configuração https o mesmo build abre o editor', async ({ page, baseURL }) => {
   await useSiteConfig({ page, baseURL });
-  await page.goto('/');
+  await page.goto('/playground');
   await expect(editor(page)).toBeVisible();
   await expect(configError(page)).toHaveCount(0);
 });

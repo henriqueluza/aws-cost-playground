@@ -10,6 +10,11 @@ export interface PageMeta {
  * única: o sitemap sai daqui e `public/seo.js` aplica esses valores no carregamento da página.
  */
 export const PAGE_META: Readonly<Record<string, PageMeta>> = {
+  '/playground': {
+    title: 'Playground: monte e estime sua arquitetura AWS | AWS Cost Playground',
+    description:
+      'Editor do AWS Cost Playground: monte um diagrama com serviços da AWS, ajuste o uso de cada bloco e veja a estimativa de custo mensal, sem precisar de conta.',
+  },
   '/privacidade': {
     title: 'Política de privacidade | AWS Cost Playground',
     description:

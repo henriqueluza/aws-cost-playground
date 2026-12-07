@@ -7,6 +7,7 @@ import { useDeleteAccount, useQuota } from '../hooks/useAccount';
 import { formatResetsAt, quotaSummary } from '../model/format';
 import { accountErrorMessage, isRetryable } from '../model/accountMessages';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 import styles from './AccountPage.module.css';
 
 const kindOf = (error: unknown): ApiErrorKind => (isApiError(error) ? error.kind : 'unavailable');
@@ -69,7 +70,7 @@ export function AccountPage() {
       <div className={styles.sheet}>
         <header className={styles.header}>
           <h1 className={styles.title}>Conta</h1>
-          <Link to="/" className={styles.back}>
+          <Link to={EDITOR_PATH} className={styles.back}>
             Voltar ao editor
           </Link>
         </header>

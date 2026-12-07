@@ -6,6 +6,7 @@ import { DesignsPage, SaveControls } from '../features/designs';
 import { EditorPage, keepDesignForLogin } from '../features/editor';
 import { WorkloadPanel } from '../features/workload';
 import { PrivacyPage, TermsPage } from '../features/legal';
+import { EDITOR_PATH } from '../shared/lib/routes';
 
 /** O app compõe a barra do editor: salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
 function EditorRoute() {
@@ -24,7 +25,9 @@ function EditorRoute() {
 }
 
 export const routes: RouteObject[] = [
+  // O `/` ainda serve o editor; vira a landing numa próxima fatia.
   { path: '/', Component: EditorRoute },
+  { path: EDITOR_PATH, Component: EditorRoute },
   {
     path: '/designs',
     element: (

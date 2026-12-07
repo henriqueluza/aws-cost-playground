@@ -11,6 +11,7 @@ import { useSideEstimate, type SideState } from '../hooks/useSideEstimate';
 import { compareEstimates, contextDifferences } from '../model/compare';
 import { CompareTable, SummaryStrip } from './CompareTable';
 import { SourcePicker } from './SourcePicker';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 import styles from './ComparePage.module.css';
 
 const REGION_NOTICE =
@@ -97,7 +98,7 @@ export function ComparePage(): ReactElement {
       <div className={styles.sheet}>
         <header className={styles.header}>
           <h1 className={styles.title}>Comparar designs</h1>
-          <Link to="/" className={styles.back}>
+          <Link to={EDITOR_PATH} className={styles.back}>
             Voltar ao editor
           </Link>
         </header>

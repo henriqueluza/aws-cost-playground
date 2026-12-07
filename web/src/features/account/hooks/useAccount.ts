@@ -5,6 +5,7 @@ import { forgetSavedDesign } from '../../designs';
 import { discardDesignDraft } from '../../editor';
 import { useAuth } from '../../auth';
 import { deleteAccount } from '../application/deleteAccount';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 
 /** Chave sem dado do usuário; o cache todo é descartado ao trocar de sessão (`app/sessionCache`). */
 export const accountKeys = { quota: ['account', 'quota'] as const };
@@ -28,7 +29,7 @@ export function useDeleteAccount() {
         // `flushSync`: a página da conta sai do DOM antes de a sessão cair; senão a rota protegida
         // veria o anônimo e levaria ao login de novo. Vale com o `RouterProvider` de
         // `react-router/dom`, o do `bootstrap`.
-        leave: () => navigate('/', { replace: true, flushSync: true }),
+        leave: () => navigate(EDITOR_PATH, { replace: true, flushSync: true }),
         discardDraft: () => discardDesignDraft(),
         forgetSavedDesign,
         clearCache: () => queryClient.clear(),

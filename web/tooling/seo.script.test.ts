@@ -45,8 +45,8 @@ function run(path: string, { origin = 'https://exemplo.test' as string | null, t
 }
 
 describe('public/seo.js', () => {
-  it('as páginas legais são rotas públicas', () => {
-    expect(PUBLIC_ROUTES).toEqual(['/', '/privacidade', '/termos']);
+  it('o editor e as páginas legais são rotas públicas', () => {
+    expect(PUBLIC_ROUTES).toEqual(['/', '/playground', '/privacidade', '/termos']);
   });
 
   it.each(['/designs', '/designs/abc', '/conta', '/conta/', '/auth/callback'])(
@@ -70,7 +70,7 @@ describe('public/seo.js', () => {
     });
   });
 
-  it.each(['/privacidade', '/termos'])(
+  it.each(['/playground', '/privacidade', '/termos'])(
     '%s tem título, descrição, Open Graph e canonical próprios',
     (path) => {
       const { title, description } = PAGE_META[path] ?? { title: '', description: '' };

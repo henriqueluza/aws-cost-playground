@@ -69,7 +69,7 @@ export type AuthSnapshot =
 export type SignInOptions = {
   /** Padrão: `sign-in`. */
   readonly screen?: AuthScreen;
-  /** Caminho interno para onde voltar; passa por `safeReturnTo`. Padrão: `/`. */
+  /** Caminho interno para onde voltar; passa por `safeReturnTo`. Padrão: o editor (`/playground`). */
   readonly returnTo?: string;
 };
 
