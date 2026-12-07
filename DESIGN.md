@@ -418,7 +418,7 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 - Ícone oficial para algo que não seja o serviço correspondente (categoria, decoração, estado).
 - Texto ou composição que sugira que o produto é da AWS, ou patrocinado ou endossado por ela.
 
-**Como convive com as categorias.** Vale a partir das Issues #455 a #458; até lá, "Categorias dos blocos" e a anatomia do bloco descrevem o que está no ar.
+**Como convive com as categorias.** Vale no bloco do canvas desde a #458; o item da paleta entra com a #457.
 
 **ALB e NAT Gateway** não têm ícone de serviço próprio no pacote: usam o ícone de recurso (`Resource-Icons`), que é um desenho roxo em fundo transparente, não um quadrado colorido (#455).
 
