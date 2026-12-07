@@ -116,6 +116,17 @@ describe.each([
     ).toBeVisible();
   });
 
+  it('leva às páginas legais pela coluna da direita (Issue #59)', () => {
+    renderPage(matches);
+    const rail = screen.getByRole('complementary', { name: 'Painéis do design' });
+    const legal = within(rail).getByRole('navigation', { name: 'Informações legais' });
+    expect(
+      within(legal)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/privacidade', '/termos']);
+  });
+
   it('traz o painel de exportação na aba Exportar', async () => {
     renderPage(matches);
     await userEvent.click(screen.getByRole('tab', { name: 'Exportar' }));
@@ -200,6 +211,11 @@ describe('EditorPage estreito', () => {
     expect(within(main).getByRole('note')).toBeInTheDocument();
     expect(within(main).getByRole('button', { name: 'Baixar JSON' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abrir arquivo' })).toBeNull();
+    expect(
+      within(within(main).getByRole('navigation', { name: 'Informações legais' }))
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/privacidade', '/termos']);
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();

@@ -8,7 +8,7 @@ import { useDesignStore } from '../hooks/useDesignStore';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { catalogStamp } from '../model/estimateNotice';
 import { Icon } from './CategoryIcon';
-import { IconButton } from '../../../shared/ui';
+import { IconButton, LegalLinks } from '../../../shared/ui';
 import { ActionBar } from './ActionBar';
 import { CanvasPanel } from './CanvasPanel';
 import styles from './EditorPage.module.css';
@@ -83,6 +83,7 @@ export function EditorPage({
         <Link to="/designs">Meus designs</Link>
         <DownloadDesignButton variant="tertiary" />
         <EstimateNotice stamp={stamp} />
+        <LegalLinks />
       </main>
     );
   }
@@ -115,6 +116,8 @@ export function EditorPage({
       <aside aria-label="Painéis do design" className={styles.rail}>
         <RailTabs label="Custo, bloco, carga e exportação" tabs={railTabs} />
         <EstimateNotice stamp={stamp} />
+        {/* Dentro da coluna, que rola por dentro: o documento segue com a altura da janela. */}
+        <LegalLinks />
       </aside>
     </div>
   );
