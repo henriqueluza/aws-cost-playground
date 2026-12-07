@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { Link } from 'react-router';
 import styles from './Button.module.css';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
@@ -14,6 +15,23 @@ export type ButtonProps = NativeProps & {
 /** Botão de texto. O texto vem sempre como filho React, nunca como HTML. */
 export function Button({ variant = 'secondary', type = 'button', ...rest }: ButtonProps) {
   return <button {...rest} type={type} className={`${styles.button} ${styles[variant]}`} />;
+}
+
+/** Navegação com cara de botão: continua um link (abre em nova aba, foco e leitor de tela). */
+export function ButtonLink({
+  to,
+  variant = 'secondary',
+  children,
+}: {
+  to: string;
+  variant?: ButtonVariant;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to} className={`${styles.button} ${styles[variant]}`}>
+      {children}
+    </Link>
+  );
 }
 
 export type IconButtonProps = NativeProps & {
