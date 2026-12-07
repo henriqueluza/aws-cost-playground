@@ -49,7 +49,9 @@ describe('/termos', () => {
     ]) {
       expect(limits).toHaveTextContent(needle);
     }
-    expect(limits).not.toHaveTextContent(/\b(20|300|50) /);
+    expect(limits).toHaveTextContent('quando a estimativa por IA estiver ativa');
+    expect(limits).not.toHaveTextContent('20 por dia');
+    expect(limits).not.toHaveTextContent('até 50');
   });
 
   it('elege o foro de Brasília com a ressalva do CDC', () => {
@@ -63,7 +65,10 @@ describe('/termos', () => {
   it('diz que o cadastro está fechado e que a exclusão apaga os dados', () => {
     const { container } = renderTerms();
     expect(section(container, 'conta')).toHaveTextContent('O cadastro está fechado');
-    expect(section(container, 'conta')).toHaveTextContent('apaga, de forma definitiva');
+    expect(section(container, 'conta')).toHaveTextContent(
+      'A exclusão apaga os seus designs salvos',
+    );
+    expect(section(container, 'conta')).toHaveTextContent('por cerca de 35 dias');
   });
 
   it('mantém o aviso de estimativa e a ausência de vínculo com a AWS', () => {
@@ -80,13 +85,14 @@ describe('/termos', () => {
     const { container } = renderTerms();
     const ia = section(container, 'descricao-de-carga');
     expect(ia).toHaveTextContent('está desligada: nenhum dado é enviado a provedor de IA');
-    expect(ia).not.toHaveTextContent('envia à Anthropic');
+    expect(ia).not.toHaveTextContent('Anthropic');
   });
 
   it('não tem marcador entre colchetes nem rascunho, e usa o nome do produto', async () => {
     const { container } = renderTerms();
     expect(container.textContent).not.toMatch(/\[[^\]]*\]|rascunho/i);
     expect(container.textContent).toContain('Cost Playground for AWS');
+    expect(container.textContent).not.toMatch(/finalizad/);
     expect(container.querySelector('mark')).toBeNull();
     await expectNoAxeViolations(container);
   });

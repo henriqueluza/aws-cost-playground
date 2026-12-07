@@ -62,11 +62,11 @@ export const termsOfUse: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Usar o editor, o cálculo e a comparação de designs não exige conta. Salvar designs e pedir a estimativa de carga exigem entrar com uma conta. O cadastro está fechado: por ora as contas são criadas pelo responsável, e novos cadastros podem abrir mais tarde.',
+          text: 'Usar o editor, o cálculo e a comparação de designs não exige conta. Salvar designs exige entrar com uma conta, e a estimativa de carga também exigirá quando estiver ativa. O cadastro está fechado: por ora as contas são criadas pelo responsável, e novos cadastros podem abrir mais tarde.',
         },
         {
           kind: 'p',
-          text: 'Você é responsável por manter a sua senha em segredo e por tudo o que acontece na sua conta. Você pode excluir a conta a qualquer momento na página Conta. A exclusão apaga, de forma definitiva, os seus designs salvos, o contador das suas estimativas e o seu login (veja a política de privacidade).',
+          text: 'Você é responsável por manter a sua senha em segredo e por tudo o que acontece na sua conta. Você pode excluir a conta a qualquer momento na página Conta. A exclusão apaga os seus designs salvos, o contador das suas estimativas e o seu login. As cópias de segurança do banco ainda podem guardar esses dados por cerca de 35 dias (veja a política de privacidade).',
         },
       ],
     },
@@ -95,7 +95,7 @@ export const termsOfUse: LegalDocument = {
         {
           kind: 'ul',
           items: [
-            'Estimativas de carga: 5 por dia por conta e 30 por dia no total, somando todas as contas.',
+            'Estimativas de carga, quando a estimativa por IA estiver ativa: 5 por dia por conta e 30 por dia no total, somando todas as contas.',
             'Designs salvos: até 10 por conta.',
             'Cada design: até 100 blocos.',
             'Descrição de carga: até 2.000 caracteres.',
