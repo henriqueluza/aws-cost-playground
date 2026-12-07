@@ -7,7 +7,7 @@ import { designDocumentSchema } from '../../../shared/lib/design';
 import { adrExampleDesign } from '../../../test/designFixtures';
 import { toCanvasNodes } from '../model/canvasModel';
 import { BlockNode, ClientNode } from './BlockNode';
-import { SERVICE_ICONS } from './serviceIcons/serviceIcons';
+import { SERVICE_ICONS } from '../../../shared/ui';
 
 const doc = designDocumentSchema.parse(adrExampleDesign);
 const [client, , s3] = toCanvasNodes(doc, {}, null, new Map());

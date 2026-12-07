@@ -1,0 +1,76 @@
+/* docs/design/references-landing.md, seções 2 a 4. Só tokens do DESIGN.md. */
+
+.section {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-7) var(--page-pad) 0;
+}
+
+.heading,
+.note,
+.groupTitle {
+  margin: 0;
+  max-width: var(--measure-read);
+}
+
+.heading {
+  font-size: var(--fs-read-title);
+  line-height: var(--lh-read-title);
+  font-weight: var(--fw-semibold);
+  text-wrap: balance;
+}
+
+.note {
+  color: var(--muted);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+/* Serviços: tabela de um só tamanho, agrupada por categoria. */
+.groups {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.groupTitle {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+.services {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-table);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.service img {
+  flex: none;
+  width: var(--tile-node);
+  height: var(--tile-node);
+}
+
+@media (min-width: 1024px) {
+  .groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Entre 1024 e 1279px o título mais longo quebra: duas linhas para todos mantêm as listas alinhadas. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .groupTitle {
+    min-height: calc(2 * var(--lh-body));
+  }
+}

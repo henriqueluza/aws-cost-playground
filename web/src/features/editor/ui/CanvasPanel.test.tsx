@@ -9,7 +9,7 @@ import { designStore } from '../hooks/designStore';
 import { BLOCK_DRAG_MIME } from '../model/palette';
 import { EMPTY_STATE } from '../model/editorState';
 import { CanvasPanel } from './CanvasPanel';
-import { SERVICE_ICONS } from './serviceIcons/serviceIcons';
+import { SERVICE_ICONS } from '../../../shared/ui';
 
 // O jsdom não mede o canvas nem preenche as coordenadas do soltar: a conversão de tela para fluxo é fixa.
 const zoom = vi.hoisted(() => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), fitView: vi.fn() }));

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import contract from '../../../../../../contracts/blocks.json';
+import contract from '../../../../../contracts/blocks.json';
 import origin from './origin.json';
 import { SERVICE_ICONS } from './serviceIcons';
 
@@ -53,7 +53,7 @@ describe('ícones oficiais da AWS', () => {
   });
 
   it('o hash do pacote é o registrado no handoff #450', () => {
-    const handoff = new URL('../../../../../../docs/handoff/450.md', import.meta.url);
+    const handoff = new URL('../../../../../docs/handoff/450.md', import.meta.url);
     const recorded = readFileSync(handoff, 'utf8');
     expect(recorded).toContain(origin.package);
     expect(recorded).toContain(origin.sha256);

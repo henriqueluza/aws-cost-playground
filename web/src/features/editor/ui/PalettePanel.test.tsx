@@ -8,7 +8,7 @@ import { designStore } from '../hooks/designStore';
 import { EMPTY_STATE } from '../model/editorState';
 import { BLOCK_DRAG_MIME, dropBlock } from '../model/palette';
 import { PalettePanel } from './PalettePanel';
-import { SERVICE_ICONS } from './serviceIcons/serviceIcons';
+import { SERVICE_ICONS } from '../../../shared/ui';
 
 /** Os itens da paleta: os botões que não são o "i". */
 const items = () => screen.getAllByRole('button', { name: /^(?!Sobre )/ });

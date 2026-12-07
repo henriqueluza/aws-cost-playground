@@ -24,4 +24,5 @@ export {
 } from './Menu';
 export type { FloatingTriggerProps } from './Floating';
 export { ThemeToggle, useTheme } from './ThemeToggle';
+export { SERVICE_ICONS } from './serviceIcons/serviceIcons';
 export { BrandMark, type BrandMarkProps } from './BrandMark';
