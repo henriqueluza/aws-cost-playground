@@ -1,4 +1,5 @@
 import {
+  BLOCK_CATEGORIES,
   BLOCKS,
   BLOCK_TYPES,
   type BlockCategory,
@@ -7,7 +8,7 @@ import {
 } from '../../pricing';
 import type { Layout, NewBlock, Position } from './editorState';
 
-/** Um grupo por categoria do contrato, na ordem da tabela do DESIGN.md. */
+/** Um grupo por categoria do contrato. */
 export const PALETTE_GROUP_LABELS: Readonly<Record<BlockCategory, string>> = {
   compute: 'Computação',
   storage: 'Armazenamento',
@@ -18,7 +19,8 @@ export const PALETTE_GROUP_LABELS: Readonly<Record<BlockCategory, string>> = {
   management: 'Gerenciamento',
   devtools: 'Ferramentas de desenvolvimento',
 };
-export const PALETTE_GROUP_IDS = Object.keys(PALETTE_GROUP_LABELS) as BlockCategory[];
+/** A ordem dos grupos é a de `BLOCK_CATEGORIES`, a mesma da tabela do DESIGN.md. */
+export const PALETTE_GROUP_IDS = BLOCK_CATEGORIES;
 
 /**
  * Descrição curta em pt-BR de cada serviço. O contrato guarda só o nome em inglês; o texto de
