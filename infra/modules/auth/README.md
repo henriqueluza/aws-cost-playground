@@ -16,7 +16,7 @@ O User Pool do Cognito, o cliente público do site e o login gerenciado em domí
 | Atributos do cliente | Lê `email` e `email_verified`; grava só `email` |
 | Tokens | Access e id token de 15 minutos; refresh de 1 dia, com revogação ligada e sem rotação |
 | Enumeração de usuários | `prevent_user_existence_errors = "ENABLED"` |
-| Login gerenciado | `managed_login_version = 2`, estilo padrão do Cognito (`aws_cognito_managed_login_branding`; sem ele o login não atende um cliente criado por API), no domínio `domain_name` |
+| Login gerenciado | `managed_login_version = 2`, com o estilo da plataforma (`aws_cognito_managed_login_branding`; sem um estilo o login não atende um cliente criado por API), no domínio `domain_name`. Ver "Marca no login gerenciado" |
 | Proteção contra exclusão | `deletion_protection = "ACTIVE"` mais `lifecycle { prevent_destroy = true }` no pool |
 
 As tags vêm do `default_tags` do provider de cada ambiente.
@@ -51,6 +51,27 @@ Avisos de composição (ambiente, #21):
 
 - Nunca use `depends_on = [module.dns]` no `auth`: fecha ciclo, porque o `dns` já depende do `auth` pelo alias. A ordem já vem de `module.dns.auth_domain`.
 - Não use `module.auth.domain_name` na CSP (`connect_src_origins` do módulo `site`) nem nas `callback_urls`: use `module.dns.domain_names[...]`, senão fecha o ciclo site, dns, auth. `module.auth.domain_name` serve só ao `/config.json`.
+
+## Marca no login gerenciado (#464)
+
+O estilo do cliente `web` usa as cores e a logo da plataforma no lugar do padrão do Cognito. Tudo fica em `branding.tf`; as logos em `assets/`.
+
+- **Cores:** os tokens do `DESIGN.md` (claro e escuro) em `rrggbbaa`: fundo `--ground`, formulário `--surface` com borda `--border`, texto `--text`/`--muted`, botão primário `--primary`, link e foco em tinta, campos com borda `--control`. Raio 16 no formulário e 6 em botões e campos. Se um token do `DESIGN.md` mudar, mude `local.branding_colors` junto.
+- **Tema:** `categories.global.colorSchemeMode = "DYNAMIC"`, que segue o tema do navegador, como o site.
+- **Logo:** `FORM_LOGO` em SVG, uma para o claro e outra para o escuro: a marca do `BrandMark` (#451) com o nome. Texto com `textLength`, para caber mesmo sem a IBM Plex instalada.
+- **Custo:** nenhum. O editor de marca do login gerenciado faz parte do tier Essentials, que o pool já usa, sem cobrança à parte (tabela de planos do Cognito e página de preços).
+- **Cada componente vai inteiro** (todas as chaves do exemplo da API), para não depender de como o Cognito mescla um objeto parcial.
+
+### O que o autor aplica
+
+Nada é aplicado pelo agente. No `plan` de cada ambiente, o esperado é:
+
+- `aws_cognito_managed_login_branding.web`: **substituição** (`-/+`). O provider substitui o recurso sempre que o bloco `asset` muda, e a logo é um `asset`. O recurso é só o estilo: não guarda dado nem identidade. O plan-guard reprova e a liberação é a label `infra:destroy-approved`.
+- Nada em `aws_cognito_user_pool.this`, `aws_cognito_user_pool_client.web` nem `aws_cognito_user_pool_domain.this`. Se algum deles aparecer com mudança, pare.
+
+Entre a remoção do estilo antigo e a criação do novo (segundos), o login gerenciado não atende o cliente. Aplique fora de horário de uso, primeiro em staging.
+
+Conferir no primeiro apply de staging: a página de login em claro e em escuro (tema do sistema), a logo dentro do formulário e o botão em tinta. Se o Cognito recusar `DYNAMIC`, troque por `LIGHT` (mudança só em `settings`, in-place). Trocar cor é in-place; trocar logo substitui o estilo de novo.
 
 ## Pré-requisitos do domínio próprio
 

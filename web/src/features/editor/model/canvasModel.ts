@@ -1,6 +1,6 @@
 import { CLIENT_NODE_ID, type DesignDocument, type EdgeKind } from '../../../shared/lib/design';
 import { toFixed, type Money } from '../../../shared/lib/money';
-import { blockDefinition, type BlockCategory } from '../../pricing';
+import { blockDefinition, type BlockCategory, type BlockType } from '../../pricing';
 import { defaultLayout } from './defaultLayout';
 import { allowedKinds, endpointType, inferKind } from './edgeKinds';
 import type { Layout, Selection } from './editorState';
@@ -48,6 +48,9 @@ export type BlockNodeData = {
   readonly label: string;
   readonly service: string;
   readonly category: CanvasCategory | null;
+  /** Ícone oficial e cor: o tipo e a categoria do contrato; `null` fora dele. */
+  readonly serviceType: BlockType | null;
+  readonly colorCategory: BlockCategory | null;
   readonly summary: string;
   readonly cost: string;
   readonly costZero: boolean;
@@ -118,6 +121,7 @@ export function toCanvasNodes(
   };
   const blocks = doc.blocks.map((block): CanvasNode => {
     const service = serviceName(block.type);
+    const definition = blockDefinition(block.type);
     const category = canvasCategory(block.type);
     const cost = costs.get(block.id);
     const label = block.label.trim() === '' ? service : block.label;
@@ -138,6 +142,8 @@ export function toCanvasNodes(
         label,
         service,
         category,
+        serviceType: definition?.type ?? null,
+        colorCategory: definition?.category ?? null,
         summary: [service, skuSummary(block)].filter(Boolean).join(' · '),
         cost: costText,
         costZero: cost?.zero ?? true,

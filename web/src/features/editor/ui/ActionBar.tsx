@@ -1,18 +1,19 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
-import { Button, Dialog, SelectField } from '../../../shared/ui';
+import { Link } from 'react-router';
+import { BrandMark, Button, Dialog, SelectField } from '../../../shared/ui';
 import { useDesignStore } from '../hooks/useDesignStore';
 import { parseRegion, REGION_OPTIONS } from '../model/regionOptions';
 import { hasUnsavedChanges } from '../model/unsaved';
 import styles from './ActionBar.module.css';
-import { DesignFileActions } from './DesignFileActions';
+import { DesignFileMenu } from './DesignFileActions';
 import { HistoryButtons } from './HistoryButtons';
 import pageStyles from './EditorPage.module.css';
 
 /**
- * Barra de ações da moldura (DESIGN.md, "A casca do editor"). Aqui: região do design e "Novo
- * design". As outras ações da barra (arquivo, conta) entram por suas Issues, ao lado destas.
+ * Barra superior (DESIGN.md, "A casca do editor"): marca, grupo do design, menu Arquivo e, à direita,
+ * as `children`. `identity` e `children` vêm do app: o editor não conhece designs nem auth.
  */
-export function ActionBar({ children }: { children?: ReactNode }) {
+export function ActionBar({ identity, children }: { identity?: ReactNode; children?: ReactNode }) {
   const region = useDesignStore((s) => s.document.region);
   const unsaved = useDesignStore((s) => hasUnsavedChanges(s.document, s.baseline));
   const setRegion = useDesignStore((s) => s.setRegion);
@@ -42,20 +43,27 @@ export function ActionBar({ children }: { children?: ReactNode }) {
   return (
     <>
       <h2 className={pageStyles.hidden}>Ações</h2>
-      <div className={pageStyles.actions}>
-        <HistoryButtons />
-        <div className={styles.region}>
-          <SelectField label="Região" value={region} onChange={onRegion}>
-            {REGION_OPTIONS.map(({ value, text }) => (
-              <option key={value} value={value}>
-                {text}
-              </option>
-            ))}
-          </SelectField>
+      <div className={pageStyles.bar}>
+        <Link to="/" className={pageStyles.brand}>
+          <BrandMark />
+        </Link>
+        <div role="group" aria-label="Design" className={pageStyles.designGroup}>
+          {identity}
+          <div className={styles.region}>
+            <SelectField label="Região" value={region} onChange={onRegion}>
+              {REGION_OPTIONS.map(({ value, text }) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          <HistoryButtons />
         </div>
-        <Button onClick={() => (unsaved ? setConfirming(true) : create())}>Novo design</Button>
-        <DesignFileActions />
-        {children}
+        <div className={pageStyles.actions}>
+          <DesignFileMenu onNew={() => (unsaved ? setConfirming(true) : create())} />
+          {children}
+        </div>
       </div>
       <p role="status" className={pageStyles.hidden}>
         {announcement}

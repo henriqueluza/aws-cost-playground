@@ -73,7 +73,7 @@
   margin-inline: auto;
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-sheet);
-  animation: enter var(--t-changed) var(--ease-out);
+  animation: enter var(--t-ui) var(--ease-out);
 }
 
 @keyframes enter {
@@ -129,15 +129,21 @@
     --page-pad: var(--space-7);
   }
 
-  /* a captura sangra pela direita */
   .hero {
     grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
     align-items: center;
-    padding-right: 0;
   }
 
   .small {
     display: none;
+  }
+}
+
+/* a captura sangra pela direita até a borda da janela; acima da largura máxima da página (1680px)
+   a borda não encosta na janela, então ela volta inteira, com borda e raio */
+@media (min-width: 1024px) and (max-width: 1680px) {
+  .hero {
+    padding-right: 0;
   }
 
   .capture {
