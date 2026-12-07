@@ -259,9 +259,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       });
     await expect(nodes.nth(0).locator('img')).toBeVisible();
     await nodes.nth(0).click();
-    await page.keyboard.press('Shift'); // o foco que vem a seguir conta como de teclado
-    await nodes.nth(1).focus();
-    const still = [await look(2), await look(0), await look(1)];
+    await expect(nodes.nth(0)).toHaveClass(/selected/);
+    await expect(async () => {
+      await nodes.nth(3).focus();
+      await page.keyboard.press('Shift'); // uma tecla com o nó focado liga o :focus-visible
+      await expect(nodes.nth(3)).toBeFocused({ timeout: 500 });
+    }).toPass();
+    const still = [await look(2), await look(0), await look(3)];
     await expectNoSeriousA11yViolations(page, `blocos ${colorScheme}`);
     const { x, y } = (await nodes.nth(2).boundingBox())!;
     await page.mouse.move(x + 30, y + 20);

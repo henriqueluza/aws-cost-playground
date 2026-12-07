@@ -39,16 +39,9 @@ describe('BlockNode', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it.each([
-    'compute',
-    'storage',
-    'database',
-    'networking',
-    'integration',
-    'security',
-    'management',
-    'devtools',
-  ])('pinta o bloco de %s com o tint e o ink dela', (category) => {
+  it.each(
+    'compute storage database networking integration security management devtools'.split(' '),
+  )('pinta o bloco de %s com o tint e o ink dela', (category) => {
     const css = readFileSync('src/features/editor/ui/CanvasPanel.module.css', 'utf8');
     expect(css).toContain(
       `.block[data-category='${category}'] {\n  background-color: var(--cat-${category}-tint);\n  border-color: var(--cat-${category}-ink);\n}`,
