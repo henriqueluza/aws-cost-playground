@@ -80,3 +80,7 @@ export const STEPS: ReadonlyArray<{ title: string; text: string }> = [
     text: 'Gere o Terraform ou compare dois designs. Salvar na conta pede login.',
   },
 ];
+
+/** Texto fixo do DESIGN.md, "Ícones oficiais da AWS e aviso de não afiliação". */
+export const NOT_AFFILIATED =
+  'Cost Playground for AWS é um projeto independente: não é afiliado, patrocinado nem endossado pela Amazon Web Services. Amazon Web Services, AWS e os nomes e ícones dos serviços são marcas da Amazon.com, Inc. ou de suas afiliadas.';

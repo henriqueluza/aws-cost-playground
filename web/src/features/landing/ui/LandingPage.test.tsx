@@ -1,9 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
 import { readRepoFile } from '../../../test/css';
 import { BLOCK_TYPES } from '../../pricing';
+import { NOT_AFFILIATED } from '../model/content';
 import { LandingPage } from './LandingPage';
 
 function open() {
@@ -25,10 +26,14 @@ describe('LandingPage', () => {
     expect(header).toContainElement(screen.getByRole('button', { name: 'Entrar' }));
   });
 
-  it('o cabeçalho e o hero abrem o playground', () => {
+  it('o cabeçalho, o hero e o rodapé abrem o playground', () => {
     open();
     const links = screen.getAllByRole('link', { name: 'Abrir o playground' });
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/playground', '/playground']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/playground',
+      '/playground',
+      '/playground',
+    ]);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Cada bloco AWS com o custo estimado',
     );
@@ -94,5 +99,15 @@ describe('LandingPage', () => {
     open();
     expect(document.querySelector('blockquote')).toBeNull();
     expect(document.body.textContent).not.toMatch(/depoiment|clientes|\d+\s?%|\d+\+? usuários/i);
+  });
+
+  it('o rodapé tem Privacidade, Termos e o aviso de não afiliação do DESIGN.md', () => {
+    open();
+    const footer = screen.getByRole('contentinfo');
+    const href = (name: string) => within(footer).getByRole('link', { name }).getAttribute('href');
+    expect(href('Privacidade')).toBe('/privacidade');
+    expect(href('Termos')).toBe('/termos');
+    expect(footer).toHaveTextContent(NOT_AFFILIATED);
+    expect(readRepoFile('DESIGN.md')).toContain(`> ${NOT_AFFILIATED}`);
   });
 });
