@@ -135,7 +135,7 @@ Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, 
 
 Cada uma das oito categorias do contrato (`category` em `block-contract.md`) tem duas cores: `ink`, a cor forte (borda do bloco e ícone de categoria; nunca texto), e `tint`, o fundo colorido do bloco e do ladrilho (texto em `--text`, `--muted` ou `--faint`). A categoria nunca é dita só pela cor: o ladrilho leva um ícone e o bloco leva o nome do serviço (WCAG 1.4.1).
 
-Os tokens abaixo já valem. O bloco do canvas já usa as oito categorias e o ícone oficial (#458); o nome acessível do nó e a dica do ladrilho seguem com os cinco grupos (computação, dados, rede, segurança, operação). A paleta ainda agrupa em cinco e usa o ícone Lucide no ladrilho até a #457. Até lá, `--cat-data-*`, `--cat-network-*` e `--cat-ops-*` são apelidos de `database`, `networking` e `management`, e quem remover o último uso apaga o apelido.
+Os tokens abaixo já valem. A paleta agrupa pelas oito categorias (#484) e ainda usa o ícone Lucide no ladrilho; o ícone oficial dela entra com #457. O bloco do canvas usa as oito categorias e o ícone oficial (#458); o nome acessível do nó e a dica do ladrilho seguem com os cinco grupos (computação, dados, rede, segurança, operação).
 
 | Categoria | Blocos | Ícone (Lucide) | Cor no pacote oficial | Tokens |
 |---|---|---|---|---|
@@ -177,10 +177,6 @@ O `ink` é o hex oficial, com a luminosidade (OKLCH) ajustada só onde não cheg
   --cat-security-ink: #dd344c; --cat-security-tint: #fee0df;
   --cat-management-ink: #e7157b; --cat-management-tint: #ffdfe8;
   --cat-devtools-ink: #c925d1; --cat-devtools-tint: #ffddff;
-  /* apelidos dos cinco grupos antigos; saem com #457 e #458 */
-  --cat-data-ink: var(--cat-database-ink); --cat-data-tint: var(--cat-database-tint);
-  --cat-network-ink: var(--cat-networking-ink); --cat-network-tint: var(--cat-networking-tint);
-  --cat-ops-ink: var(--cat-management-ink); --cat-ops-tint: var(--cat-management-tint);
 }
 :root[data-theme="dark"] {
   --cat-compute-ink: #ed7100; --cat-compute-tint: #572501;
@@ -317,7 +313,7 @@ Grade de 4px. Um valor de espaçamento por contexto, repetido na horizontal e na
 ### A casca do editor
 
 - **Barra superior** (48px, sobre `--ground`, sem régua): marca e nome do produto, nome do design (editável) com a pílula de estado (salvo, não salvo), região, desfazer e refazer, as ações secundárias e um único botão primário.
-- **Paleta** (`--sidebar-width`, sobre `--ground`): cinco grupos na ordem computação, dados, rede, segurança, operação. Cada grupo tem título Section e itens num passo de 40px: ladrilho de categoria, nome do serviço e alça de arraste. Um botão no título recolhe a paleta num trilho de `--sidebar-collapsed`, que só guarda o botão para mostrá-la (aberta por padrão a partir de 1200px, recolhida abaixo disso).
+- **Paleta** (`--sidebar-width`, sobre `--ground`): um grupo por categoria, na ordem da tabela de "Categorias dos blocos". Cada grupo tem título Section e itens num passo de 40px: ladrilho de categoria, nome do serviço e alça de arraste. Um botão no título recolhe a paleta num trilho de `--sidebar-collapsed`, que só guarda o botão para mostrá-la (aberta por padrão a partir de 1200px, recolhida abaixo disso).
 - **Folha** (o canvas): `--surface`, borda `--border` de 1px, cantos `--radius-sheet`. No editor a moldura forma um U (barra superior, paleta e coluna direita): a folha fica a `--panel-gap` da paleta e da coluna e recuada `--sheet-inset` da borda de baixo da janela. Sem grade de pontos; o encaixe invisível é de 8px. O carimbo fica preso 16px dentro do canto inferior direito; zoom e minimapa, 16px dentro do canto inferior esquerdo.
 - **Coluna direita** (`--rail-width`, sobre `--ground`): abas no topo com sublinhado de 2px. Painel de custo, inspetor e carga ficam aqui; a composição exata das abas é decisão da Issue do editor.
 - Telas que não são o editor (lista de designs, comparação, conta) usam a moldura em L do `framed-sheet` (barra superior e navegação à esquerda). A folha fica recuada `--sheet-inset` da direita e de baixo, com `--pad` de padding.
