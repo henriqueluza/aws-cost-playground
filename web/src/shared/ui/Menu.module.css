@@ -2,7 +2,6 @@
 .item {
   display: flex;
   align-items: center;
-  box-sizing: border-box;
   inline-size: 100%;
   min-block-size: var(--nav-row);
   margin: 0;
@@ -20,6 +19,7 @@
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none; /* duplo clique ou arraste não seleciona o rótulo */
   transition: background-color var(--t-hover) var(--ease-out);
 }
 
