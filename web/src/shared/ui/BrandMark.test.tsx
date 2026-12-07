@@ -5,6 +5,11 @@ import { parseCss, readRepoFile } from '../../test/css';
 import { BrandMark } from './BrandMark';
 
 const NAME = 'Cost Playground for AWS';
+// Escada de custo (#508): o mesmo desenho no componente e no favicon.
+const LADDER =
+  'M1 11h4v4H1zM5 13h4v1H5zM8 10h1v3H8zM6 6h4v4H6zM10 8h4v1h-4zM13 5h1v3h-1zM11 1h4v4h-4z';
+// A marca anterior (bloco com a cota): não pode voltar.
+const OLD_SHAPES = ['M2 1h12v8H2z', 'M2 2h12v7H2z'];
 const FIXED_COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i;
 
 describe('BrandMark', () => {
@@ -41,6 +46,20 @@ describe('BrandMark', () => {
     for (const d of shapes) expect(d).toMatch(/^[MHVLZmhvlz0-9 -]+$/);
     expect(container.querySelector('image, use')).toBeNull();
     expect(favicon).not.toMatch(/<image|<use|href=/);
+  });
+
+  it('usa a escada de custo, no componente e no favicon, e a marca antiga não volta', () => {
+    const { container } = render(<BrandMark variant="mark" />);
+    const path = container.querySelector('path');
+    const favicon = readRepoFile('web/public/favicon.svg');
+    expect(path?.getAttribute('d')).toBe(LADDER);
+    expect(path).toHaveAttribute('fill-rule', 'evenodd');
+    expect(favicon).toContain(` d="${LADDER}"`);
+    expect(favicon).toContain('fill-rule="evenodd"');
+    for (const old of OLD_SHAPES) {
+      expect(path?.getAttribute('d')).not.toContain(old);
+      expect(favicon).not.toContain(old);
+    }
   });
 
   it('não fixa cor: nem no SVG, nem no CSS fora dos tokens', () => {

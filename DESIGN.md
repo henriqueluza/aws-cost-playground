@@ -396,15 +396,15 @@ Raio justo, em degraus que diminuem para dentro: folha 16, cartão e bloco 8, co
 
 ### Marca
 
-Um bloco com a sua cota embaixo: a assinatura da prancha reduzida a duas formas. É própria do produto: não usa o laranja da AWS, o "smile" nem ícone oficial da AWS. O componente é o `BrandMark` de `shared/ui`; o favicon é `web/public/favicon.svg`.
+A escada de custo: três blocos ligados por arestas retas que sobem em degraus, porque cada serviço acrescenta custo ao total (decisão do autor de 07/12/2026, escolhida entre seis opções, #508). Substitui o bloco com a cota. É própria do produto: não usa o laranja da AWS, o "smile" nem ícone oficial da AWS. O componente é o `BrandMark` de `shared/ui`; o favicon é `web/public/favicon.svg`.
 
-- **Construção** (grade de 16): bloco cheio de 12 × 8 a 2 das laterais e 1 do topo; 2 de vão; linha de cota de 12 × 2 com um tique de 2 × 4 em cada ponta.
+- **Construção** (grade de 16, uma cor, `fill-rule="evenodd"`): três blocos de 4 × 4 (cantos superiores esquerdos em (1, 11), (6, 6) e (11, 1)) ligados por arestas de 1px: uma barra de 4 × 1 e uma haste de 1 × 3 entre o 1º e o 2º, uma barra de 4 × 1 e uma haste de 1 × 3 entre o 2º e o 3º. As peças só se tocam pela borda, sem sobrepor: com `evenodd` uma sobreposição abriria um furo na junção. O desenho é `M1 11h4v4H1zM5 13h4v1H5zM8 10h1v3H8zM6 6h4v4H6zM10 8h4v1h-4zM13 5h1v3h-1zM11 1h4v4h-4z`, o mesmo no componente, no favicon e na OG.
 - **Cor:** só tinta (`--text`), que inverte com o tema. Não leva cor de categoria nem de estado, nem fundo de botão primário.
 - **Nome:** "Cost Playground" em 600 e "for AWS" em 400 `--muted`, para a marca da AWS não pesar mais que a do produto. Texto Section, na mesma linha, sem quebrar. A marca mede 1,5 × o corpo do texto (24px) e fica a `--space-2` do nome.
 - **Variantes:** marca + nome (padrão) e só a marca, que então leva o nome completo como texto acessível.
 - **Área de respiro:** pelo menos um quarto do lado da marca livre em volta, nas duas variantes (6px a 24px).
 - **Tamanho mínimo:** 16px para a marca; marca + nome só com o texto em 16px ou mais.
-- **Favicon:** ladrilho de tinta (`--text` do tema claro) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Redesenhado em pixels inteiros: bloco de 12 × 7 a 2 das bordas, 1 de vão, cota de 12 × 2 com tiques de 2 × 4. Na barra de abas escura o ladrilho quase some contra o fundo; a marca clara continua legível, e é por isso que ela fica em `--ground`.
+- **Favicon:** ladrilho de tinta (`--text` do tema claro, `rx="3"`) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Mesmo desenho, em pixels inteiros. Na barra de abas escura o ladrilho quase some contra o fundo; a marca clara continua legível, e é por isso que ela fica em `--ground`. A imagem Open Graph (`web/public/og.png`, 1200 × 630) leva a mesma marca ao lado do nome.
 
 ### Ícones oficiais da AWS e aviso de não afiliação
 
