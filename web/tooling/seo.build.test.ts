@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { build, type Rollup } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseSiteUrl, sitemapXml } from './seo.ts';
+import { readFileSync } from 'node:fs';
+import { OG_IMAGE, parseSiteUrl, sitemapXml } from './seo.ts';
 
 type Asset = Extract<Rollup.RollupOutput['output'][number], { type: 'asset' }>;
 
@@ -29,7 +30,9 @@ describe('SEO no build', () => {
     expect(html).toMatch(/<title>Cost Playground for AWS[^<]+<\/title>/);
     expect(html).toMatch(/name="description"\s+content="[^"]{50,}"/);
     expect(html).toContain('property="og:title"');
-    expect(html).toContain('name="twitter:card"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).not.toContain('og:image');
+    expect(html).not.toContain('twitter:image');
     expect(html).toContain('name="viewport"');
     expect(html).toContain('prefers-color-scheme: dark');
     expect(html).toContain('src="/seo.js"');
@@ -55,7 +58,13 @@ describe('SEO no build', () => {
     expect(html.indexOf('id="seo-routes"')).toBeGreaterThan(-1);
     expect(html.indexOf('id="seo-routes"')).toBeLessThan(html.indexOf('src="/seo.js"'));
     expect(html.match(/src="\/seo\.js"/g)).toHaveLength(1);
+    expect(html).toContain('property="og:image" content="https://exemplo.test/og.png"');
+    expect(html).toContain('name="twitter:image" content="https://exemplo.test/og.png"');
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toMatch(/property="og:image:alt" content="[^"]{10,}"/);
     expect(text('robots.txt')).toContain('Sitemap: https://exemplo.test/sitemap.xml');
+    expect(text('robots.txt')).toContain('Allow: /');
+    expect(text('robots.txt')).not.toContain('Disallow');
     const locs = [...text('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([
       'https://exemplo.test/',
@@ -64,6 +73,15 @@ describe('SEO no build', () => {
       'https://exemplo.test/termos',
     ]);
   }, 60_000);
+});
+
+describe('imagem OG', () => {
+  it('é um PNG 1200x630 em public/, servido pelo próprio site', () => {
+    const png = readFileSync(`${process.cwd()}/public${OG_IMAGE.path}`);
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([OG_IMAGE.width, OG_IMAGE.height]);
+    expect(png.length).toBeLessThan(300_000);
+  });
 });
 
 describe('parseSiteUrl', () => {

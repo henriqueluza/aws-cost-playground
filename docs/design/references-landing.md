@@ -6,13 +6,13 @@ Vale para #468 (cabeçalho, hero, CTA), #469 (seções e rodapé) e #470 (SEO). 
 
 Vistas em 07/12/2026, renderizadas a 1440px. Só o padrão; nenhum desenho, texto, cor ou imagem foi copiado.
 
-| Referência | Padrão | Aproveitar | Não aproveitar |
-|---|---|---|---|
-| [Cloudcraft](https://www.cloudcraft.co) (concorrente em diagramas) | Headline de duas linhas à esquerda; o diagrama do produto sangra pela direita; cabeçalho com poucos links, "Log in" e um botão cheio | O desenho é o hero; uma ação primária no cabeçalho | Isometria e animação em laço; a nossa promessa é o preço no desenho, não o mapa da infra viva |
-| [Infracost](https://www.infracost.io) (concorrente em custo) | Headline à esquerda e, à direita, um painel com a estimativa mensal | O número em dólar visível na primeira dobra | Slogan de nicho, fundo em gradiente, barras cinzas de enchimento, faixa de logos de clientes |
-| [AWS Pricing Calculator](https://calculator.aws) (a alternativa que o usuário conhece) | Título longo, caixa "criar estimativa" e a opção de usar sem login em segundo plano | Dizer que funciona sem login | Aqui "sem conta" vai na frase de apoio, não escondido; nada do azul-marinho, laranja ou logotipo da AWS |
-| [Excalidraw](https://plus.excalidraw.com) (ferramenta de canvas sem cadastro) | Headline curta, CTA que abre a própria ferramenta e a tela real logo abaixo | CTA nomeado pelo que abre; produto real na dobra | Confete decorativo, palavra destacada na headline, selo de estrelas |
-| [Zed, via Supahero](https://supahero.io/hero/zed) | Frase de apoio que diz o que a coisa é; captura grande do produto | Captura real, grande, sem ilustração | Três colunas com ícone, aviso de novidade acima do título, texto de interface em mono |
+| Referência                                                                             | Padrão                                                                                                                               | Aproveitar                                         | Não aproveitar                                                                                          |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Cloudcraft](https://www.cloudcraft.co) (concorrente em diagramas)                     | Headline de duas linhas à esquerda; o diagrama do produto sangra pela direita; cabeçalho com poucos links, "Log in" e um botão cheio | O desenho é o hero; uma ação primária no cabeçalho | Isometria e animação em laço; a nossa promessa é o preço no desenho, não o mapa da infra viva           |
+| [Infracost](https://www.infracost.io) (concorrente em custo)                           | Headline à esquerda e, à direita, um painel com a estimativa mensal                                                                  | O número em dólar visível na primeira dobra        | Slogan de nicho, fundo em gradiente, barras cinzas de enchimento, faixa de logos de clientes            |
+| [AWS Pricing Calculator](https://calculator.aws) (a alternativa que o usuário conhece) | Título longo, caixa "criar estimativa" e a opção de usar sem login em segundo plano                                                  | Dizer que funciona sem login                       | Aqui "sem conta" vai na frase de apoio, não escondido; nada do azul-marinho, laranja ou logotipo da AWS |
+| [Excalidraw](https://plus.excalidraw.com) (ferramenta de canvas sem cadastro)          | Headline curta, CTA que abre a própria ferramenta e a tela real logo abaixo                                                          | CTA nomeado pelo que abre; produto real na dobra   | Confete decorativo, palavra destacada na headline, selo de estrelas                                     |
+| [Zed, via Supahero](https://supahero.io/hero/zed)                                      | Frase de apoio que diz o que a coisa é; captura grande do produto                                                                    | Captura real, grande, sem ilustração               | Três colunas com ícone, aviso de novidade acima do título, texto de interface em mono                   |
 
 O land-book.com barrou o navegador automatizado (verificação anti-robô); as referências vêm do Supahero e dos próprios sites.
 
@@ -73,3 +73,11 @@ Marca ampliada; links "Abrir o playground", "Privacidade" e "Termos"; o aviso de
 ## O que não entra
 
 Depoimentos, clientes, logos de empresas, números de uso, alegação de precisão (a meta de ±15% do PRD não é prova publicada), preço de exemplo escrito à mão na copy, rótulos acima de título, numeração de seção.
+
+## 6. Imagem Open Graph (`web/public/og.png`, #470)
+
+Galeria: [ogimage.gallery](https://ogimage.gallery) (a listagem só traz miniaturas, sem notas; padrão observado em Baseten, Liveblocks, Coder e v0: marca pequena + nome num canto e uma frase curta grande, legível em miniatura). Decisão, sem copiar layout de ninguém:
+
+- 1200x630, uma frase só (a headline da landing, 84px) e a marca construída (SVG da `BrandMark`) com o nome, em tinta sobre a folha branca e a moldura `--ground` do DESIGN.md.
+- A cota ("custo mensal", com a régua de cotagem) é o motivo único, como no hero. Sem ícone, logotipo ou cor da AWS: o aviso de não afiliação cobre peça com ícone da AWS, e esta não tem nenhum. Sem número, preço ou métrica.
+- Texto mínimo de 22px: legível a 300px de largura. PNG (SVG não vale em cards), arquivo em `public/`, sem `data:`.

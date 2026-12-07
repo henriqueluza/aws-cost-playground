@@ -34,6 +34,14 @@ export const PAGE_META: Readonly<Record<string, PageMeta>> = {
  */
 export const PUBLIC_ROUTES: readonly string[] = ['/', ...Object.keys(PAGE_META)];
 
+/** Imagem de compartilhamento (1200x630), servida pelo próprio site: `public/og.png`. */
+export const OG_IMAGE = {
+  path: '/og.png',
+  width: 1200,
+  height: 630,
+  alt: 'Cost Playground for AWS: cada bloco com o custo estimado',
+} as const;
+
 /** Id do bloco JSON (não executável, fora do alcance da CSP) que `public/seo.js` lê. */
 export const ROUTES_ELEMENT_ID = 'seo-routes';
 
@@ -73,12 +81,30 @@ export const sitemapXml = (origin: string | null): string => {
 
 /**
  * Tags do fim do `<head>`: o bloco JSON das rotas e, depois dele, `seo.js`, que roda ao ser lido.
- * Canonical e `og:url` não vão no HTML: ele é o mesmo para toda rota da SPA, então `seo.js` os
+ * A imagem OG vai no HTML (igual em toda rota). Canonical e `og:url` não vão no HTML: ele é o mesmo para toda rota da SPA, então `seo.js` os
  * cria só nas rotas públicas, com a origem do bloco, e põe `noindex` nas demais.
  */
 export function seoTags(origin: string | null): HtmlTagDescriptor[] {
   const routes = { origin, public: PUBLIC_ROUTES, pages: PAGE_META };
+  const meta = (attr: 'property' | 'name', key: string, content: string): HtmlTagDescriptor => ({
+    tag: 'meta',
+    attrs: { [attr]: key, content },
+    injectTo: 'head',
+  });
+  // Crawlers de compartilhamento exigem URL absoluta e não rodam JS: a imagem é a mesma em toda
+  // rota, então entra no HTML (só com origem; sem ela, nenhuma tag de imagem).
+  const image = origin
+    ? [
+        meta('property', 'og:image', origin + OG_IMAGE.path),
+        meta('property', 'og:image:width', String(OG_IMAGE.width)),
+        meta('property', 'og:image:height', String(OG_IMAGE.height)),
+        meta('property', 'og:image:alt', OG_IMAGE.alt),
+        meta('name', 'twitter:image', origin + OG_IMAGE.path),
+        meta('name', 'twitter:image:alt', OG_IMAGE.alt),
+      ]
+    : [];
   return [
+    ...image,
     {
       tag: 'script',
       attrs: { type: 'application/json', id: ROUTES_ELEMENT_ID },
