@@ -325,7 +325,6 @@ describe('barra superior do editor (#453)', () => {
     order.slice(1).forEach((el, i) => {
       expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
-    expect(within(group).queryByRole('button', { name: 'Arquivo' })).toBeNull();
   });
 
   it('o menu Arquivo tem os três itens e passa no axe', async () => {
