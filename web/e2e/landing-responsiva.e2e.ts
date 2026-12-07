@@ -44,8 +44,32 @@ for (const width of [360, 1440, 1920]) {
   });
 }
 
+/** Critérios da #499: as seções de texto cabem na largura, sem rolagem horizontal. */
+for (const width of [360, 1440, 1920]) {
+  test(`"Como o número nasce" e "O que a estimativa é" em ${width}px cabem na tela`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    for (const name of ['Como o número nasce', 'O que a estimativa é, e o que não é']) {
+      const section = page.getByRole('region', { name });
+      await section.scrollIntoViewIfNeeded();
+      const box = await section.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    }
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+}
+
 test('a landing passa no axe (contraste incluso), claro e escuro', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('region', { name: 'Os 20 serviços cobertos' }).scrollIntoViewIfNeeded();
-  await expectNoSeriousA11yViolations(page, 'landing com os serviços cobertos');
+  await page
+    .getByRole('region', { name: 'O que a estimativa é, e o que não é' })
+    .scrollIntoViewIfNeeded();
+  await expectNoSeriousA11yViolations(page, 'landing com as seções de texto e os serviços');
 });

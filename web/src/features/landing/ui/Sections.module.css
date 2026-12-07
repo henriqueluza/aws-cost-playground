@@ -8,7 +8,10 @@
 
 .heading,
 .note,
-.groupTitle {
+.groupTitle,
+.step p,
+.prose p,
+.facts dd {
   margin: 0;
   max-width: var(--measure-read);
 }
@@ -24,6 +27,47 @@
   color: var(--muted);
   font-size: var(--fs-read);
   line-height: var(--lh-read);
+}
+
+/* Como funciona: a cota da marca, uma por etapa, de larguras iguais. */
+.steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding-top: var(--space-4);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+.step p {
+  color: var(--muted);
+}
+
+.step::before,
+.step::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.step::before {
+  top: 0;
+  height: var(--space-2);
+  border-inline: var(--border-width) solid var(--text);
+}
+
+.step::after {
+  top: var(--space-1);
+  border-top: var(--border-width) solid var(--text);
 }
 
 /* Serviços: tabela de um só tamanho, agrupada por categoria. */
@@ -62,9 +106,51 @@
   height: var(--tile-node);
 }
 
+/* A estimativa: o texto e, ao lado, os fatos. */
+.estimate {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure-read);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+.facts {
+  align-content: start;
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.facts dt {
+  margin-top: var(--space-3);
+  color: var(--muted);
+}
+
+.facts dd {
+  font-weight: var(--fw-medium);
+}
+
+@media (min-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1024px) {
+  .steps,
   .groups {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .estimate {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    gap: var(--space-7);
   }
 }
 

@@ -71,4 +71,28 @@ describe('LandingPage', () => {
     }
     expect(screen.getByText(/IAM, CloudFormation e ECS não têm custo próprio/)).toBeVisible();
   });
+
+  it('explica como funciona em quatro etapas e tem um h2 por seção', () => {
+    open();
+    expect(document.querySelectorAll('ol > li')).toHaveLength(4);
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(h2).toEqual([
+      'Como o número nasce',
+      'Os 20 serviços cobertos',
+      'O que a estimativa é, e o que não é',
+    ]);
+  });
+
+  it('diz que a estimativa vem do catálogo público, com a data no carimbo', () => {
+    open();
+    expect(screen.getByText(/catálogo público de preços da AWS/)).toBeVisible();
+    expect(screen.getByText(/A data do catálogo está no carimbo/)).toBeVisible();
+    expect(screen.getByText(/Não é cotação nem fatura/)).toBeVisible();
+  });
+
+  it('não inventa depoimento, cliente nem métrica', () => {
+    open();
+    expect(document.querySelector('blockquote')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/depoiment|clientes|\d+\s?%|\d+\+? usuários/i);
+  });
 });

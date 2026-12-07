@@ -64,3 +64,19 @@ export const SERVICE_GROUPS: ReadonlyArray<{
 
 export const NO_COST_NOTE =
   'IAM, CloudFormation e ECS não têm custo próprio; no ECS, o custo é o do EC2.';
+
+export const STEPS: ReadonlyArray<{ title: string; text: string }> = [
+  { title: 'Abra o template', text: 'O template de 20 blocos já vem calculado.' },
+  {
+    title: 'Troque o desenho',
+    text: 'Mude blocos, atributos e conexões; o preço recalcula na hora.',
+  },
+  {
+    title: 'Descreva a carga',
+    text: 'Escreva o uso em português. Precisa de conta e há limite diário: até 5 estimativas por pessoa, dentro de um total do serviço.',
+  },
+  {
+    title: 'Exporte ou compare',
+    text: 'Gere o Terraform ou compare dois designs. Salvar na conta pede login.',
+  },
+];
