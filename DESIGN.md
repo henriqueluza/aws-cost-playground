@@ -376,6 +376,18 @@ Raio justo, em degraus que diminuem para dentro: folha 16, cartão e bloco 8, co
 - **Hachura do variável:** linhas a 45°, 1px de `--text` a cada 4px, com contorno de 1px em `--text`. O fixo é `--text` sólido. A hachura só aparece em barra de `--split-bar` ou mais (carimbo, topo do painel, comparação); as barras finas de 2px mostram só a proporção do total. É desenhada como `<pattern>` num SVG inline do componente, nunca como `url("data:…")` no CSS, para a CSP não precisar de `img-src data:`.
 - **Ícones:** Lucide, como componentes que viram SVG inline (sem CDN, sem URI `data:`), traço de 1,5px, `--icon` na interface e `--icon-inline` em linha de texto, sempre em `--muted` ou na tinta da categoria. Isto vale para os ícones de interface; os ícones de serviço seguem a regra abaixo.
 
+### Marca
+
+Um bloco com a sua cota embaixo: a assinatura da prancha reduzida a duas formas. É própria do produto: não usa o laranja da AWS, o "smile" nem ícone oficial da AWS. O componente é o `BrandMark` de `shared/ui`; o favicon é `web/public/favicon.svg`.
+
+- **Construção** (grade de 16): bloco cheio de 12 × 8 a 2 das laterais e 1 do topo; 2 de vão; linha de cota de 12 × 2 com um tique de 2 × 4 em cada ponta.
+- **Cor:** só tinta (`--text`), que inverte com o tema. Não leva cor de categoria nem de estado, nem fundo de botão primário.
+- **Nome:** "Cost Playground" em 600 e "for AWS" em 400 `--muted`, para a marca da AWS não pesar mais que a do produto. Texto Section, na mesma linha, sem quebrar. A marca mede 1,5 × o corpo do texto (24px) e fica a `--space-2` do nome.
+- **Variantes:** marca + nome (padrão) e só a marca, que então leva o nome completo como texto acessível.
+- **Área de respiro:** pelo menos um quarto do lado da marca livre em volta, nas duas variantes (6px a 24px).
+- **Tamanho mínimo:** 16px para a marca; marca + nome só com o texto em 16px ou mais.
+- **Favicon:** ladrilho de tinta (`--text` do tema claro) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Redesenhado em pixels inteiros: bloco de 10 × 7, 1 de vão, cota de 10 × 2 com tiques de 2 × 4.
+
 ### Ícones oficiais da AWS e aviso de não afiliação
 
 Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/4.md` ("sem os ícones oficiais"): cada serviço é representado pelo ícone dele no pacote oficial AWS Architecture Icons.

@@ -1,0 +1,59 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { expectNoAxeViolations } from '../../test/axe';
+import { parseCss, readRepoFile } from '../../test/css';
+import { BrandMark } from './BrandMark';
+
+const NAME = 'Cost Playground for AWS';
+const FIXED_COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i;
+
+describe('BrandMark', () => {
+  it('por padrão mostra marca e nome, com a marca fora da árvore acessível', () => {
+    const { container } = render(
+      <a href="/">
+        <BrandMark />
+      </a>,
+    );
+    expect(screen.getByRole('link', { name: NAME })).toBeVisible();
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('só marca: o SVG carrega o nome e nenhum texto aparece', () => {
+    const { container } = render(<BrandMark variant="mark" />);
+    expect(screen.getByRole('img', { name: NAME })).toBeInTheDocument();
+    expect(container).toHaveTextContent('');
+  });
+
+  it.each(['full', 'mark'] as const)('variante %s não tem violações no axe', async (variant) => {
+    const { container } = render(<BrandMark variant={variant} />);
+    await expectNoAxeViolations(container);
+  });
+
+  it('não fixa cor: nem no SVG, nem no CSS fora dos tokens', () => {
+    const { container } = render(<BrandMark />);
+    expect(container.querySelector('[fill], [stroke], [style]')).toBeNull();
+    const css = parseCss(readRepoFile('web/src/shared/ui/BrandMark.module.css'));
+    const decls = Object.values(css).flatMap((rule) => Object.entries(rule));
+    for (const [prop, value] of decls) {
+      expect(value).not.toMatch(FIXED_COLOR);
+      if (prop === 'color') expect(value).toMatch(/^var\(--/);
+      if (prop === 'fill') expect(value).toBe('currentColor');
+    }
+    expect(css['.brand']).toMatchObject({ color: 'var(--text)' });
+  });
+});
+
+describe('favicon.svg', () => {
+  const svg = () => readRepoFile('web/public/favicon.svg');
+
+  it('usa a grade de 16 em pixels inteiros, para ficar nítido em 16px', () => {
+    expect(svg()).toContain('viewBox="0 0 16 16"');
+    expect(svg().replace(/#[0-9a-f]{6}|http\S+/gi, '')).not.toMatch(/\d\.\d/);
+  });
+
+  it('só usa a tinta e o papel do tema claro (DESIGN.md), sem outra cor', () => {
+    const light = parseCss(readRepoFile('web/src/shared/ui/tokens.css'))[':root'];
+    expect(svg().match(/#[0-9a-f]{3,8}\b/gi)).toEqual([light?.['--text'], light?.['--ground']]);
+  });
+});
