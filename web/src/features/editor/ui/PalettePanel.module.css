@@ -32,15 +32,34 @@
   list-style: none;
 }
 
+/* Linha do item + botão "i". A coluna rola e recorta o que passa da borda, então o painel do
+   Popover (largo, ancorado ao "i") se ancora à linha e ocupa a largura dela. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.row > div {
+  position: static; /* raiz do Popover */
+}
+
+.row [role='dialog'] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
 .item {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  width: 100%;
   min-height: var(--row-table);
   margin: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); /* o "i" vem logo depois: a coluna do nome mais longo (CloudFormation) ainda cabe */
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;

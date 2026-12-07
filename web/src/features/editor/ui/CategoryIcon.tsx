@@ -5,6 +5,7 @@ import type { CanvasCategory } from '../model/canvasModel';
 export type IconName =
   | CanvasCategory
   | 'globe'
+  | 'info'
   | 'plus'
   | 'minus'
   | 'fit'
@@ -70,6 +71,12 @@ const SHAPES: Record<IconName, ReactElement> = {
     <>
       <rect x="2" y="2.5" width="12" height="11" rx="2" />
       <path d="M6 2.5v11M8.5 6l2 2-2 2" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="8" cy="8" r="6.5" />
+      <path d="M8 7.25v4M8 4.75v.01" />
     </>
   ),
   globe: (

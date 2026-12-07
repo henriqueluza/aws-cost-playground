@@ -52,6 +52,13 @@ describe('CanvasPanel', () => {
     expect(screen.getByLabelText(/^Internet/)).toBeInTheDocument();
   });
 
+  it('o nó não tem botão de informação: o "i" fica na paleta e no inspetor', async () => {
+    renderCanvas();
+    const node = await screen.findByLabelText(/^Lambda, API handler, Computação/);
+    expect(within(node).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sobre / })).toBeNull();
+  });
+
   it('legenda dos tipos de conexão em texto, com o traçado de cada um', async () => {
     const { container } = renderCanvas();
     const legend = await screen.findByRole('group', { name: 'Legenda das conexões' });
