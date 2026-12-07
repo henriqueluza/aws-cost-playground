@@ -81,6 +81,10 @@ describe('AccountPage', () => {
     expect(await screen.findByText('Restam 5 de 5 estimativas por dia.')).toBeInTheDocument();
     expect(screen.getByText(EMAIL)).toBeInTheDocument();
     expect(screen.getByText(/Renova em/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute(
+      'href',
+      '/playground',
+    );
     await expectNoAxeViolations(container);
   });
 
