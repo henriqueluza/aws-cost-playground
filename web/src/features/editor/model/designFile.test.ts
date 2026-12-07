@@ -261,3 +261,11 @@ describe('serialização', () => {
     },
   );
 });
+
+describe('troca do nome do produto', () => {
+  it('arquivo baixado antes da troca abre: o documento não carrega o nome do produto', async () => {
+    const text = JSON.stringify(adrExampleDesign);
+    expect(text).not.toMatch(/playground/i);
+    expect(await readDesignFile(asFile(text))).toEqual({ ok: true, document: design });
+  });
+});
