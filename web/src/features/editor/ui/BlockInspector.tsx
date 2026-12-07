@@ -3,6 +3,7 @@ import { Notice, SelectField, TextField } from '../../../shared/ui';
 import type { Block } from '../../../shared/lib/design';
 import type { BlockDefinition } from '../../pricing';
 import { useDesignStore } from '../hooks/useDesignStore';
+import { InfoButton } from './InfoButton';
 import { ECS_WITHOUT_NAT_MESSAGE, ecsWithoutNat } from '../model/ecsNatWarning';
 import {
   buildBlockForm,
@@ -78,7 +79,10 @@ export function BlockInspector({ block, definition }: Props) {
   const form = buildBlockForm(definition, block);
   return (
     <div className={styles.inspector}>
-      <h2 className={styles.title}>{definition.name}</h2>
+      <div className={styles.titleRow}>
+        <h2 className={styles.title}>{definition.name}</h2>
+        <InfoButton type={definition.type} name={definition.name} align="end" />
+      </div>
       {missingNat ? <Notice tone="warning" message={ECS_WITHOUT_NAT_MESSAGE} /> : null}
       <section className={styles.group} aria-label="Identificação">
         <LabelField block={block} />

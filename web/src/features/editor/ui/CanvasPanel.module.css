@@ -72,6 +72,7 @@
   min-width: 0;
 }
 
+/* Fundo `--surface` sob o ícone: ALB e NAT Gateway são traço roxo em fundo transparente. */
 .tile {
   flex: none;
   display: grid;
@@ -79,25 +80,41 @@
   width: var(--tile-node);
   height: var(--tile-node);
   border-radius: var(--radius-chip);
-  background-color: var(--cat-ops-tint);
-  color: var(--cat-ops-ink);
+  background-color: var(--surface);
 }
 
-.block[data-category='compute'] .tile {
+/* A categoria pinta o bloco (DESIGN.md, "Categorias dos blocos"); sem ela, neutro. */
+.block[data-category='compute'] {
   background-color: var(--cat-compute-tint);
-  color: var(--cat-compute-ink);
+  border-color: var(--cat-compute-ink);
 }
-.block[data-category='data'] .tile {
-  background-color: var(--cat-data-tint);
-  color: var(--cat-data-ink);
+.block[data-category='storage'] {
+  background-color: var(--cat-storage-tint);
+  border-color: var(--cat-storage-ink);
 }
-.block[data-category='network'] .tile {
-  background-color: var(--cat-network-tint);
-  color: var(--cat-network-ink);
+.block[data-category='database'] {
+  background-color: var(--cat-database-tint);
+  border-color: var(--cat-database-ink);
 }
-.block[data-category='security'] .tile {
+.block[data-category='networking'] {
+  background-color: var(--cat-networking-tint);
+  border-color: var(--cat-networking-ink);
+}
+.block[data-category='integration'] {
+  background-color: var(--cat-integration-tint);
+  border-color: var(--cat-integration-ink);
+}
+.block[data-category='security'] {
   background-color: var(--cat-security-tint);
-  color: var(--cat-security-ink);
+  border-color: var(--cat-security-ink);
+}
+.block[data-category='management'] {
+  background-color: var(--cat-management-tint);
+  border-color: var(--cat-management-ink);
+}
+.block[data-category='devtools'] {
+  background-color: var(--cat-devtools-tint);
+  border-color: var(--cat-devtools-ink);
 }
 
 .tileClient {
@@ -194,6 +211,7 @@
 }
 
 .canvas :global(.react-flow__node.dragging) > .block {
+  cursor: grabbing;
   box-shadow: var(--shadow-float);
 }
 
