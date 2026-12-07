@@ -81,6 +81,8 @@
   width: var(--tile-node);
   height: var(--tile-node);
   border-radius: var(--radius-chip);
+  background-color: var(--cat-tint);
+  color: var(--cat-ink);
 }
 
 .tile svg {
@@ -88,25 +90,37 @@
   height: var(--icon);
 }
 
-.item[data-group='compute'] .tile {
-  background-color: var(--cat-compute-tint);
-  color: var(--cat-compute-ink);
+.item[data-group='compute'] {
+  --cat-ink: var(--cat-compute-ink);
+  --cat-tint: var(--cat-compute-tint);
 }
-.item[data-group='data'] .tile {
-  background-color: var(--cat-data-tint);
-  color: var(--cat-data-ink);
+.item[data-group='storage'] {
+  --cat-ink: var(--cat-storage-ink);
+  --cat-tint: var(--cat-storage-tint);
 }
-.item[data-group='network'] .tile {
-  background-color: var(--cat-network-tint);
-  color: var(--cat-network-ink);
+.item[data-group='database'] {
+  --cat-ink: var(--cat-database-ink);
+  --cat-tint: var(--cat-database-tint);
 }
-.item[data-group='security'] .tile {
-  background-color: var(--cat-security-tint);
-  color: var(--cat-security-ink);
+.item[data-group='networking'] {
+  --cat-ink: var(--cat-networking-ink);
+  --cat-tint: var(--cat-networking-tint);
 }
-.item[data-group='ops'] .tile {
-  background-color: var(--cat-ops-tint);
-  color: var(--cat-ops-ink);
+.item[data-group='integration'] {
+  --cat-ink: var(--cat-integration-ink);
+  --cat-tint: var(--cat-integration-tint);
+}
+.item[data-group='security'] {
+  --cat-ink: var(--cat-security-ink);
+  --cat-tint: var(--cat-security-tint);
+}
+.item[data-group='management'] {
+  --cat-ink: var(--cat-management-ink);
+  --cat-tint: var(--cat-management-tint);
+}
+.item[data-group='devtools'] {
+  --cat-ink: var(--cat-devtools-ink);
+  --cat-tint: var(--cat-devtools-tint);
 }
 
 .name {

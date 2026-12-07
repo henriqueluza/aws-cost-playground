@@ -11,17 +11,20 @@ import { PalettePanel } from './PalettePanel';
 afterEach(() => designStore.setState(EMPTY_STATE));
 
 describe('PalettePanel', () => {
-  it('mostra todos os blocos do contrato, em cinco grupos', () => {
+  it('mostra todos os blocos do contrato, em um grupo por categoria', () => {
     render(<PalettePanel />);
     const names = contract.blocks.map((b) => b.name);
     for (const name of names) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(20);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Computação',
-      'Dados',
+      'Armazenamento',
+      'Banco de dados',
       'Rede',
+      'Integração',
       'Segurança',
-      'Operação',
+      'Gerenciamento',
+      'Ferramentas de desenvolvimento',
     ]);
     const group = screen.getByRole('list', { name: 'Computação' });
     expect(

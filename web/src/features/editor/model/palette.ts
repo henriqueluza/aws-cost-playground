@@ -7,29 +7,18 @@ import {
 } from '../../pricing';
 import type { Layout, NewBlock, Position } from './editorState';
 
-/** Os cinco grupos da paleta (DESIGN.md, "A casca do editor"), na ordem em que aparecem. */
-export const PALETTE_GROUP_IDS = ['compute', 'data', 'network', 'security', 'ops'] as const;
-export type PaletteGroupId = (typeof PALETTE_GROUP_IDS)[number];
-
-export const PALETTE_GROUP_LABELS: Readonly<Record<PaletteGroupId, string>> = {
+/** Um grupo por categoria do contrato, na ordem da tabela do DESIGN.md. */
+export const PALETTE_GROUP_LABELS: Readonly<Record<BlockCategory, string>> = {
   compute: 'Computação',
-  data: 'Dados',
-  network: 'Rede',
+  storage: 'Armazenamento',
+  database: 'Banco de dados',
+  networking: 'Rede',
+  integration: 'Integração',
   security: 'Segurança',
-  ops: 'Operação',
+  management: 'Gerenciamento',
+  devtools: 'Ferramentas de desenvolvimento',
 };
-
-/** As oito categorias do contrato (nomes da AWS) caem nos cinco grupos do desenho. */
-const GROUP_OF_CATEGORY: Readonly<Record<BlockCategory, PaletteGroupId>> = {
-  compute: 'compute',
-  storage: 'data',
-  database: 'data',
-  integration: 'data',
-  networking: 'network',
-  security: 'security',
-  management: 'ops',
-  devtools: 'ops',
-};
+export const PALETTE_GROUP_IDS = Object.keys(PALETTE_GROUP_LABELS) as BlockCategory[];
 
 /**
  * Descrição curta em pt-BR de cada serviço. O contrato guarda só o nome em inglês; o texto de
@@ -65,7 +54,7 @@ export type PaletteItem = {
   readonly hint: string;
 };
 export type PaletteGroup = {
-  readonly id: PaletteGroupId;
+  readonly id: BlockCategory;
   readonly label: string;
   readonly items: readonly PaletteItem[];
 };
@@ -78,7 +67,7 @@ export function buildPalette(blocks: readonly BlockDefinition[] = BLOCKS): Palet
     id,
     label: PALETTE_GROUP_LABELS[id],
     items: blocks
-      .filter((block) => GROUP_OF_CATEGORY[block.category] === id)
+      .filter((block) => block.category === id)
       .map((block) => ({ type: block.type, name: block.name, hint: PALETTE_HINTS[block.type] }))
       .sort(byName),
   })).filter((group) => group.items.length > 0);

@@ -44,17 +44,23 @@ describe('paleta derivada do contrato', () => {
     expect(Object.keys(PALETTE_HINTS).sort()).toEqual([...contractTypes].sort());
   });
 
-  it('agrupa em cinco grupos de 3 a 5, na ordem do DESIGN.md', () => {
+  it('agrupa pelas oito categorias do contrato, com rótulos em pt-BR', () => {
     expect(palette.map((g) => g.id)).toEqual([...PALETTE_GROUP_IDS]);
     expect(palette.map((g) => g.label)).toEqual([
       'Computação',
-      'Dados',
+      'Armazenamento',
+      'Banco de dados',
       'Rede',
+      'Integração',
       'Segurança',
-      'Operação',
+      'Gerenciamento',
+      'Ferramentas de desenvolvimento',
     ]);
-    for (const group of palette) expect(group.items.length).toBeGreaterThanOrEqual(3);
-    for (const group of palette) expect(group.items.length).toBeLessThanOrEqual(5);
+    for (const group of palette) {
+      for (const item of group.items) {
+        expect(contract.blocks.find((b) => b.type === item.type)?.category).toBe(group.id);
+      }
+    }
   });
 });
 
@@ -70,12 +76,12 @@ describe('busca', () => {
   });
 
   it('busca vazia devolve tudo e sem resultado devolve nada', () => {
-    expect(filterPalette(palette, '  ')).toHaveLength(5);
+    expect(filterPalette(palette, '  ')).toHaveLength(8);
     expect(filterPalette(palette, 'zzzz')).toEqual([]);
   });
 
   it('esconde o grupo sem itens', () => {
-    expect(filterPalette(palette, 'sqs').map((g) => g.id)).toEqual(['data']);
+    expect(filterPalette(palette, 'sqs').map((g) => g.id)).toEqual(['integration']);
   });
 });
 
