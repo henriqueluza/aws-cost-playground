@@ -42,6 +42,24 @@ describe('routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
   });
 
+  it.each(['/playground', '/designs', '/comparar', '/conta'])(
+    '%s anuncia "Carregando…" enquanto o chunk baixa',
+    async (path) => {
+      const auth = fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ApiProvider api={api}>
+            <AuthProvider service={auth.service}>
+              <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+            </AuthProvider>
+          </ApiProvider>
+        </QueryClientProvider>,
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
+      await waitFor(() => expect(screen.queryByText('Carregando…')).not.toBeInTheDocument());
+    },
+  );
+
   it.each(['/designs', '/conta'])(
     '%s sem sessão leva ao login guardando o destino',
     async (path) => {

@@ -2,20 +2,20 @@ import type { RouteObject } from 'react-router';
 import { AuthActions, AuthCallbackPage, RequireAuth } from '../features/auth';
 import { LandingPage } from '../features/landing';
 import { PrivacyPage, TermsPage } from '../features/legal';
+import { RouteFallback } from './RouteFallback';
 import { EDITOR_PATH } from '../shared/lib/routes';
 
-// As telas que dependem do editor chegam sob demanda: a landing não baixa o bundle dele.
+// As telas que dependem do editor chegam sob demanda: o chunk de entrada não baixa o React Flow.
 const onDemand = (lazy: NonNullable<RouteObject['lazy']>) => ({
   lazy,
-  hydrateFallbackElement: <p role="status">Carregando…</p>,
+  hydrateFallbackElement: <RouteFallback />,
 });
+
+const loadEditor = async () => ({ Component: (await import('./EditorRoute')).EditorRoute });
 
 export const routes: RouteObject[] = [
   { path: '/', element: <LandingPage account={<AuthActions />} /> },
-  {
-    path: EDITOR_PATH,
-    ...onDemand(async () => ({ Component: (await import('./EditorRoute')).EditorRoute })),
-  },
+  { path: EDITOR_PATH, ...onDemand(loadEditor) },
   {
     path: '/designs',
     ...onDemand(async () => {

@@ -44,10 +44,10 @@ export function LandingPage({ account }: LandingPageProps) {
               Monte a arquitetura num canvas e veja o custo mensal de cada bloco e de cada conexão
               cobrada, calculado de preços públicos da AWS. Sem conta.
             </p>
+            <p className={styles.small}>A edição precisa de uma tela maior.</p>
             <ButtonLink to={EDITOR_PATH} variant="primary">
               {CTA}
             </ButtonLink>
-            <p className={styles.small}>A edição precisa de uma tela maior.</p>
           </div>
           <figure className={styles.figure}>
             <picture>

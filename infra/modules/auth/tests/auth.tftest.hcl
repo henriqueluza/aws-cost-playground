@@ -123,12 +123,47 @@ run "c4_protecao_tier_e_nomes" {
 run "dominio_branding_e_saidas" {
   command = plan
   assert {
-    condition     = aws_cognito_user_pool_domain.this.managed_login_version == 2 && aws_cognito_user_pool_domain.this.domain == var.domain_name && aws_cognito_user_pool_domain.this.certificate_arn == var.acm_certificate_arn && aws_cognito_managed_login_branding.web.use_cognito_provided_values
-    error_message = "Login gerenciado v2 no domínio próprio, com o certificado e o branding padrão do Cognito."
+    condition     = aws_cognito_user_pool_domain.this.managed_login_version == 2 && aws_cognito_user_pool_domain.this.domain == var.domain_name && aws_cognito_user_pool_domain.this.certificate_arn == var.acm_certificate_arn
+    error_message = "Login gerenciado v2 no domínio próprio, com o certificado."
   }
   assert {
     condition     = output.issuer == "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXEMPLO" && output.domain_name == var.domain_name
     error_message = "O issuer deve ser https:// mais o endpoint do pool."
+  }
+}
+
+# #464: marca da plataforma no login gerenciado, claro e escuro, no lugar do estilo padrão.
+run "branding_da_plataforma" {
+  command = plan
+  assert {
+    condition     = aws_cognito_managed_login_branding.web.settings != null && aws_cognito_managed_login_branding.web.user_pool_id == aws_cognito_user_pool.this.id
+    error_message = "O estilo do cliente web deve ter settings próprios (não os valores do Cognito)."
+  }
+  assert {
+    condition     = jsondecode(aws_cognito_managed_login_branding.web.settings).categories.global.colorSchemeMode == "DYNAMIC"
+    error_message = "O login segue o tema do navegador (claro e escuro)."
+  }
+  assert {
+    condition = join(",", [for m in ["lightMode", "darkMode"] : jsondecode(aws_cognito_managed_login_branding.web.settings).components.pageBackground[m].color]) == "f0f5f9ff,0d0e0fff" && join(",", [
+      for m in ["lightMode", "darkMode"] : jsondecode(aws_cognito_managed_login_branding.web.settings).components.primaryButton[m].defaults.backgroundColor
+    ]) == "1d1f20ff,f2f3f4ff"
+    error_message = "Fundo e botão primário com os tokens --ground e --primary do DESIGN.md, nos dois temas."
+  }
+  assert {
+    condition     = alltrue([for c in flatten([for t in values(local.branding_colors) : values(t)]) : can(regex("^[0-9a-f]{8}$", c))])
+    error_message = "Toda cor em rrggbbaa minúsculo."
+  }
+  assert {
+    condition     = jsondecode(aws_cognito_managed_login_branding.web.settings).components.form.logo.enabled && jsondecode(aws_cognito_managed_login_branding.web.settings).components.form.logo.formInclusion == "IN"
+    error_message = "A logo aparece dentro do formulário."
+  }
+  assert {
+    condition     = length(aws_cognito_managed_login_branding.web.asset) == 2 && toset([for a in aws_cognito_managed_login_branding.web.asset : a.color_mode]) == toset(["LIGHT", "DARK"]) && alltrue([for a in aws_cognito_managed_login_branding.web.asset : a.category == "FORM_LOGO" && a.extension == "SVG"])
+    error_message = "Duas logos de formulário em SVG, uma clara e uma escura."
+  }
+  assert {
+    condition     = alltrue([for a in aws_cognito_managed_login_branding.web.asset : strcontains(base64decode(a.bytes), "M2 1h12v8H2z") && strcontains(base64decode(a.bytes), "Cost Playground")])
+    error_message = "A logo é a marca do BrandMark (#451) com o nome."
   }
 }
 

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { ESLint } from 'eslint';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -133,5 +135,14 @@ describe('arquitetura do web (ADR-0001)', { timeout: 30_000 }, () => {
     const code = "import { EditorPage } from '../../editor';\nexport const p = EditorPage;\n";
     const rules = await errorRules(code, designsUi);
     expect(rules.filter((id) => id.startsWith('boundaries/'))).toEqual([]);
+  });
+
+  it('o editor não importa as features designs nem auth: o app compõe a barra', () => {
+    const root = fileURLToPath(new URL('./features/editor', import.meta.url));
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
+    const feature = /['"](?:\.\.\/)+(?:features\/)?(?:designs|auth)(?:\/[^'"]*)?['"]/;
+    const code = files.filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'));
+    expect(code.length).toBeGreaterThan(20);
+    expect(code.filter((f) => feature.test(readFileSync(join(root, f), 'utf8')))).toEqual([]);
   });
 });

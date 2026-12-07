@@ -96,10 +96,22 @@ resource "aws_cognito_user_pool_domain" "this" {
   managed_login_version = 2
 }
 
-# Sem um estilo, o login gerenciado não atende um cliente criado por API.
+# Sem um estilo, o login gerenciado não atende um cliente criado por API. Cores e logo em `branding.tf`;
+# mudar um `asset` substitui este recurso (só o estilo, sem dado nem identidade; ver README).
 resource "aws_cognito_managed_login_branding" "web" {
-  user_pool_id                = aws_cognito_user_pool.this.id
-  client_id                   = aws_cognito_user_pool_client.web.id
-  use_cognito_provided_values = true
-  depends_on                  = [aws_cognito_user_pool_domain.this]
+  user_pool_id = aws_cognito_user_pool.this.id
+  client_id    = aws_cognito_user_pool_client.web.id
+  settings     = jsonencode(local.branding_settings)
+
+  dynamic "asset" {
+    for_each = local.branding_logos
+    content {
+      bytes      = filebase64(asset.value)
+      category   = "FORM_LOGO"
+      color_mode = asset.key
+      extension  = "SVG"
+    }
+  }
+
+  depends_on = [aws_cognito_user_pool_domain.this]
 }

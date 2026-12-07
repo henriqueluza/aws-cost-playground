@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
 import { usePriceCatalog } from '../../pricing';
@@ -8,6 +9,7 @@ import { designStore } from '../hooks/designStore';
 import { useDesignStore } from '../hooks/useDesignStore';
 import { referenceDesign } from '../model/template/referenceTemplate';
 import { ActionBar } from './ActionBar';
+import { chooseFileItem } from '../../../test/fileMenu';
 
 beforeEach(() => designStore.setState(designStore.getInitialState()));
 afterEach(() => vi.unstubAllGlobals());
@@ -16,10 +18,12 @@ function Harness() {
   const design = useDesignStore((s) => s.document);
   const state = usePriceCatalog(design);
   return (
-    <header>
-      <ActionBar />
-      <p>{state.status}</p>
-    </header>
+    <MemoryRouter>
+      <header>
+        <ActionBar />
+        <p>{state.status}</p>
+      </header>
+    </MemoryRouter>
   );
 }
 
@@ -70,7 +74,7 @@ describe('seletor de região', () => {
 describe('Novo design', () => {
   it('sem alteração pendente, cria direto, sem diálogo', async () => {
     renderBar();
-    await userEvent.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(
       'Novo design criado a partir do template.',
@@ -82,7 +86,7 @@ describe('Novo design', () => {
     renderBar();
     designStore.getState().removeBlock(designStore.getState().document.blocks[0]!.id);
     const edited = designStore.getState().document;
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     const dialog = await screen.findByRole('dialog', { name: 'Descartar as alterações?' });
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
@@ -94,7 +98,7 @@ describe('Novo design', () => {
     const user = userEvent.setup();
     renderBar();
     designStore.getState().setRegion('sa-east-1');
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     await user.click(await screen.findByRole('button', { name: 'Descartar e criar novo design' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const { document, baseline } = designStore.getState();
@@ -106,7 +110,7 @@ describe('Novo design', () => {
     renderBar();
     designStore.getState().setRegion('sa-east-1');
     designStore.getState().setRegion('us-east-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
@@ -132,7 +136,7 @@ describe('acessibilidade', () => {
     const { container } = renderBar();
     await expectNoAxeViolations(container);
     designStore.getState().setRegion('sa-east-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     await screen.findByRole('dialog');
     await expectNoAxeViolations(document.body);
   });

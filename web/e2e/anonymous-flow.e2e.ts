@@ -3,6 +3,7 @@ import { expectNoSeriousA11yViolations } from './support/axe';
 import { watchForeignRequests } from './support/network';
 import { openPalette } from './support/palette';
 import { API, useSiteConfig } from './support/siteConfig';
+import { chooseFileItem } from './support/fileMenu';
 
 /** Total do template em us-east-1 com o catálogo versionado em `public/prices`. */
 const TEMPLATE_TOTAL = 'US$ 131,28';
@@ -87,7 +88,7 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
   });
 
   await test.step('"Novo design" com alteração pendente pede confirmação', async () => {
-    await page.getByRole('button', { name: 'Novo design' }).click();
+    await chooseFileItem(page, 'Novo design');
     const dialog = page.getByRole('dialog', { name: 'Descartar as alterações?' });
     await expect(dialog).toBeVisible();
     await expectNoSeriousA11yViolations(page, 'diálogo de confirmação');
@@ -99,12 +100,12 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
   const file = testInfo.outputPath('design.json');
   await test.step('baixar o design', async () => {
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Baixar JSON' }).click();
+    await chooseFileItem(page, 'Baixar JSON');
     await (await download).saveAs(file);
   });
 
   await test.step('novo design volta ao template', async () => {
-    await page.getByRole('button', { name: 'Novo design' }).click();
+    await chooseFileItem(page, 'Novo design');
     // Baixar guarda o design, então hoje não há pergunta; se houver, o descarte é confirmado.
     const discard = page.getByRole('button', { name: 'Descartar e criar novo design' });
     const template = totalLine(page).filter({ hasText: TEMPLATE_TOTAL });
@@ -116,7 +117,7 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
 
   await test.step('abrir o arquivo baixado restaura o mesmo total', async () => {
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Abrir arquivo' }).click();
+    await chooseFileItem(page, 'Abrir arquivo');
     await (await chooser).setFiles(file);
     await expect(totalLine(page)).toContainText(editedTotal);
     expect(await readTotal(page)).toBe(editedTotal);

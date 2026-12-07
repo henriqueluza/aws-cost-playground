@@ -31,10 +31,8 @@ export function ServicesCovered() {
       <p className={styles.note}>{NO_COST_NOTE}</p>
       <div className={styles.groups}>
         {SERVICE_GROUPS.map((group) => (
-          <section key={group.category} aria-labelledby={`grupo-${group.category}`}>
-            <h3 id={`grupo-${group.category}`} className={styles.groupTitle}>
-              {group.title}
-            </h3>
+          <div key={group.category}>
+            <h3 className={styles.groupTitle}>{group.title}</h3>
             <ul className={styles.services}>
               {group.services.map(({ type, name }) => (
                 <li key={type} className={styles.service}>
@@ -51,7 +49,7 @@ export function ServicesCovered() {
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ))}
       </div>
     </section>

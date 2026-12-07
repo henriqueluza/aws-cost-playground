@@ -26,7 +26,7 @@ describe('LandingPage', () => {
     expect(header).toContainElement(screen.getByRole('button', { name: 'Entrar' }));
   });
 
-  it('o cabeçalho, o hero e o rodapé abrem o playground', () => {
+  it('os CTAs do cabeçalho, do hero e do rodapé são links para o playground', () => {
     open();
     const links = screen.getAllByRole('link', { name: 'Abrir o playground' });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -77,7 +77,7 @@ describe('LandingPage', () => {
     expect(screen.getByText(/IAM, CloudFormation e ECS não têm custo próprio/)).toBeVisible();
   });
 
-  it('explica como funciona em quatro etapas e um h2 por seção', () => {
+  it('explica como funciona em quatro etapas e tem um h2 por seção', () => {
     open();
     expect(document.querySelectorAll('ol > li')).toHaveLength(4);
     const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
