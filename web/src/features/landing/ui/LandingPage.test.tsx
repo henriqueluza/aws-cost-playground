@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
 import { readRepoFile } from '../../../test/css';
+import { BLOCK_TYPES } from '../../pricing';
 import { LandingPage } from './LandingPage';
 
 function open() {
@@ -24,7 +25,7 @@ describe('LandingPage', () => {
     expect(header).toContainElement(screen.getByRole('button', { name: 'Entrar' }));
   });
 
-  it('os dois CTAs são links para o playground', () => {
+  it('o cabeçalho e o hero abrem o playground', () => {
     open();
     const links = screen.getAllByRole('link', { name: 'Abrir o playground' });
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/playground', '/playground']);
@@ -51,5 +52,23 @@ describe('LandingPage', () => {
     expect(capture().getAttribute('src')).toContain('narrow-light');
     act(() => screen.getByRole('button', { name: 'Usar tema escuro' }).click());
     await waitFor(() => expect(capture().getAttribute('src')).toContain('narrow-dark'));
+  });
+
+  it('lista os 20 serviços, em oito categorias, com o ícone como arquivo', () => {
+    open();
+    const services = screen.getByRole('heading', { level: 2, name: 'Os 20 serviços cobertos' });
+    expect(services).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8);
+    const icons = Array.from(document.querySelectorAll<HTMLImageElement>('li img'));
+    expect(icons).toHaveLength(BLOCK_TYPES.length);
+    for (const icon of icons) {
+      expect(icon.getAttribute('src')).toMatch(/\.svg$/);
+      expect(icon.getAttribute('src')).not.toMatch(/^data:/);
+      expect(icon).toHaveAttribute('width', '24');
+      expect(icon).toHaveAttribute('height', '24');
+      expect(icon).toHaveAttribute('loading', 'lazy');
+      expect(icon).toHaveAttribute('alt', '');
+    }
+    expect(screen.getByText(/IAM, CloudFormation e ECS não têm custo próprio/)).toBeVisible();
   });
 });
