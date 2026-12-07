@@ -247,7 +247,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
+    await page.goto('/playground');
     await boxes(page);
     const nodes = page.locator('.react-flow__node-block');
     const look = (i: number) =>
