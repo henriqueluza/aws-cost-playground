@@ -113,7 +113,27 @@ function NameDialog(props: { open: boolean; onCancel: () => void; onSubmit: (n: 
   );
 }
 
-/** Salvar, estado do salvamento e atalho para "Meus designs", na barra de ações do editor. */
+/** Nome do design salvo, pílula de estado e aviso de vínculo solto: o grupo do design na barra. */
+export function DesignIdentity() {
+  const document = useDesignStore((s) => s.document);
+  const saved = useSavedDesign((s) => s.saved);
+  const saving = useSavedDesign((s) => s.saving);
+  const unlinkedName = useSavedDesign((s) => s.unlinkedName);
+  const status = saveStatus(document, saved, saving);
+  return (
+    <>
+      {saved !== null && <span className={styles.name}>{saved.name}</span>}
+      <StatusPill status={status} />
+      {unlinkedName !== null && (
+        <span role="status" className={styles.unlinked}>
+          Este design não está mais ligado a “{unlinkedName}”. Ao salvar, será criado um novo.
+        </span>
+      )}
+    </>
+  );
+}
+
+/** "Meus designs" e Salvar (o único botão primário), mais os guardas e diálogos do salvamento. */
 /** `signInAction`: o botão "Entrar" do login (#52); entra no aviso de quem não está autenticado. */
 export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}) {
   const document = useDesignStore((s) => s.document);
@@ -124,7 +144,6 @@ export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}
   useEffect(() => designStore.getState().setServerLinked(saved !== null), [saved]);
   const saving = useSavedDesign((s) => s.saving);
   const error = useSavedDesign((s) => s.error);
-  const unlinkedName = useSavedDesign((s) => s.unlinkedName);
   const save = useSaveDesign();
   const reload = useOpenDesign();
   const [naming, setNaming] = useState(false);
@@ -146,13 +165,6 @@ export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}
       <Link to="/designs" className={styles.link}>
         Meus designs
       </Link>
-      {saved !== null && <span className={styles.name}>{saved.name}</span>}
-      <StatusPill status={status} />
-      {unlinkedName !== null && (
-        <span role="status" className={styles.unlinked}>
-          Este design não está mais ligado a “{unlinkedName}”. Ao salvar, será criado um novo.
-        </span>
-      )}
       <Button
         variant="primary"
         disabled={saving || status === 'saved'}

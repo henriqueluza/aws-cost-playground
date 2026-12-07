@@ -2,17 +2,18 @@ import type { RouteObject } from 'react-router';
 import { AccountPage } from '../features/account';
 import { AuthActions, AuthCallbackPage, RequireAuth, SignInButton } from '../features/auth';
 import { CompareLink, ComparePage } from '../features/compare';
-import { DesignsPage, SaveControls } from '../features/designs';
+import { DesignIdentity, DesignsPage, SaveControls } from '../features/designs';
 import { EditorPage, keepDesignForLogin } from '../features/editor';
 import { ThemeToggle } from '../shared/ui';
 import { WorkloadPanel } from '../features/workload';
 import { PrivacyPage, TermsPage } from '../features/legal';
 import { EDITOR_PATH } from '../shared/lib/routes';
 
-/** O app compõe a barra do editor: salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
+/** O app compõe a barra do editor: nome e salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
 function EditorRoute() {
   return (
     <EditorPage
+      identity={<DesignIdentity />}
       actions={
         <>
           <CompareLink />

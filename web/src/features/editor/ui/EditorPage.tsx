@@ -28,11 +28,15 @@ function HistoryShortcuts(): null {
   return null;
 }
 
-/** `actions` e `workload`: peças de outras features (barra superior e aba Carga) que o app injeta. */
+/**
+ * `identity`, `actions` e `workload`: peças de outras features (nome e estado do design, ações da
+ * direita da barra e aba Carga) que o app injeta.
+ */
 export function EditorPage({
+  identity,
   actions,
   workload,
-}: { actions?: ReactNode; workload?: ReactNode } = {}) {
+}: { identity?: ReactNode; actions?: ReactNode; workload?: ReactNode } = {}) {
   useRestoreDesignDraft();
   const wide = useMediaQuery('(min-width: 1024px)', true);
   const roomy = useMediaQuery(ROOMY_QUERY, true);
@@ -91,7 +95,7 @@ export function EditorPage({
       <HistoryShortcuts />
       <LiveAnnouncer />
       <header className={styles.topbar}>
-        <ActionBar>{actions}</ActionBar>
+        <ActionBar identity={identity}>{actions}</ActionBar>
       </header>
       <aside aria-label="Paleta" className={styles.palette} ref={paletteRef}>
         {paletteOpen ? (

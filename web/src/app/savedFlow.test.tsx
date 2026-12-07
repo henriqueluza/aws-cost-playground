@@ -12,6 +12,7 @@ import { designStore } from '../features/editor';
 import { adrExampleDesign } from '../test/designFixtures';
 import { fakeAuth } from '../test/authFixtures';
 import { routes } from './router';
+import { chooseFileItem } from '../test/fileMenu';
 
 /** Salvar × template inicial × "Novo design" (#326): o fluxo inteiro, pelas rotas do app. */
 const doc = adrExampleDesign as unknown as DesignDocument;
@@ -73,7 +74,7 @@ describe('depois de salvar, o editor considera o documento salvo', () => {
     expect(wouldWarnOnUnload()).toBe(true);
     await saveAs(user, 'Loja');
     expect(wouldWarnOnUnload()).toBe(false);
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(designStore.getState().document.region).toBe('us-east-1');
   });
@@ -94,7 +95,7 @@ describe('depois de salvar, o editor considera o documento salvo', () => {
     release();
     await waitFor(() => expect(pill()).toContain('Alterações não salvas'));
     expect(wouldWarnOnUnload()).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     expect(screen.getByRole('dialog', { name: 'Descartar as alterações?' })).toBeInTheDocument();
   });
 });
@@ -144,7 +145,7 @@ describe('"Novo design" e "Abrir arquivo" desfazem o vínculo com o design salvo
 
   it('"Novo design": Salvar pede um nome novo e o design salvo fica intacto', async () => {
     const { user, api, id } = await savedAndOpen();
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText('Original')).not.toBeInTheDocument();
     expect(pill()).toContain('Não salvo');
@@ -163,7 +164,7 @@ describe('"Novo design" e "Abrir arquivo" desfazem o vínculo com o design salvo
 
   it('desfazer o "Novo design" não devolve o vínculo: Salvar pede nome', async () => {
     const { user, api, id } = await savedAndOpen();
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     expect(blocksOf()).toBe(doc.blocks.length);
     await expectAsksName(user, api, id);
@@ -185,7 +186,7 @@ describe('"Novo design" e "Abrir arquivo" desfazem o vínculo com o design salvo
       return update(id, input);
     };
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    await user.click(screen.getByRole('button', { name: 'Novo design' }));
+    await chooseFileItem('Novo design');
     await user.click(screen.getByRole('button', { name: 'Descartar e criar novo design' }));
     release();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled());
@@ -208,7 +209,7 @@ describe('baixar o JSON não é salvar no servidor', () => {
       'URL',
       Object.assign(URL, { createObjectURL: () => 'blob:t', revokeObjectURL: () => {} }),
     );
-    await user.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    await chooseFileItem('Baixar JSON');
     expect(pill()).toContain('Alterações não salvas');
 
     await user.click(screen.getByRole('link', { name: 'Meus designs' }));

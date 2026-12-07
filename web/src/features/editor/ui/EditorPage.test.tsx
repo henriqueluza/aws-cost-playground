@@ -95,8 +95,8 @@ describe.each([
     expect(screen.getByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('heading', { name: 'Ações' })).toBeVisible();
-    expect(within(banner).getByRole('button', { name: 'Abrir arquivo' })).toBeVisible();
-    expect(within(banner).getByRole('button', { name: 'Baixar JSON' })).toBeVisible();
+    expect(within(banner).getByRole('button', { name: 'Arquivo' })).toBeVisible();
+    expect(within(banner).queryByRole('button', { name: 'Abrir arquivo' })).toBeNull();
     const paleta = screen.getByRole('complementary', { name: 'Paleta' });
     expect(within(paleta).getByRole('heading', { name: 'Paleta' })).toBeVisible();
     expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Canvas' })).toBeVisible();
@@ -288,5 +288,101 @@ describe.each([
     renderPage(matches, client);
     expect(screen.getByRole('note')).toHaveTextContent(READY_NOTICE);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('barra superior do editor (#453)', () => {
+  function renderBarPage() {
+    stubWidth(true);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: (
+            <EditorPage
+              identity={<span>Design de teste</span>}
+              actions={
+                <>
+                  <a href="/comparar">Comparar</a>
+                  <button type="button">Salvar</button>
+                </>
+              }
+            />
+          ),
+        },
+      ],
+      { initialEntries: ['/'] },
+    );
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+  }
+  const before = (a: HTMLElement, b: HTMLElement) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('à esquerda, a marca com o nome é um link para a raiz', () => {
+    renderBarPage();
+    const brand = within(screen.getByRole('banner')).getByRole('link', {
+      name: 'Cost Playground for AWS',
+    });
+    expect(brand).toHaveAttribute('href', '/');
+  });
+
+  it('o grupo do design traz o que o app injeta, a região e o histórico, nessa ordem', () => {
+    renderBarPage();
+    const group = screen.getByRole('group', { name: 'Design' });
+    const identity = within(group).getByText('Design de teste');
+    const region = within(group).getByRole('combobox', { name: 'Região' });
+    const history = within(group).getByRole('group', { name: 'Histórico' });
+    expect(before(identity, region)).toBe(true);
+    expect(before(region, history)).toBe(true);
+  });
+
+  it('a ordem do DOM (e do foco) é marca, grupo do design, Arquivo e ações do app', () => {
+    renderBarPage();
+    const banner = screen.getByRole('banner');
+    const order = [
+      within(banner).getByRole('link', { name: 'Cost Playground for AWS' }),
+      within(banner).getByRole('group', { name: 'Design' }),
+      within(banner).getByRole('button', { name: 'Arquivo' }),
+      within(banner).getByRole('link', { name: 'Comparar' }),
+      within(banner).getByRole('button', { name: 'Salvar' }),
+    ];
+    order.slice(1).forEach((el, i) => expect(before(order[i]!, el)).toBe(true));
+  });
+
+  it('o menu Arquivo tem os três itens e as ações do app ficam fora dele', async () => {
+    renderBarPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    const menu = screen.getByRole('menu', { name: 'Arquivo' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((i) => i.textContent),
+    ).toEqual(['Novo design', 'Abrir arquivo', 'Baixar JSON']);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('com o foco no gatilho do menu fechado, Ctrl+Z ainda desfaz', async () => {
+    renderBarPage();
+    designStore.getState().setRegion('sa-east-1');
+    screen.getByRole('button', { name: 'Arquivo' }).focus();
+    await userEvent.keyboard('{Control>}z{/Control}');
+    expect(designStore.getState().document.region).toBe('us-east-1');
+  });
+
+  it('as setas dentro do menu não chegam ao canvas nem aos atalhos da janela', async () => {
+    renderBarPage();
+    const onWindowKey = vi.fn();
+    window.addEventListener('keydown', onWindowKey);
+    await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    onWindowKey.mockClear();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Abrir arquivo' })).toHaveFocus();
+    expect(onWindowKey).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', onWindowKey);
   });
 });

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { API, loginOrigin, useSiteConfig } from './support/siteConfig';
+import { chooseFileItem } from './support/fileMenu';
 
 /**
  * O site sob a CSP de produção (ameaça T4 do ADR; achado INF-1 de `docs/security/revisao.md`).
@@ -102,7 +103,7 @@ test('template, arrastar um nó, baixar o JSON e o main.tf, sem violação de CS
 
   await test.step('baixar o JSON', async () => {
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Baixar JSON' }).click();
+    await chooseFileItem(page, 'Baixar JSON');
     const file = await download;
     await file.saveAs(testInfo.outputPath('design.json'));
     expect(file.suggestedFilename()).toMatch(/\.json$/);
