@@ -135,7 +135,7 @@ Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, 
 
 Cada uma das oito categorias do contrato (`category` em `block-contract.md`) tem duas cores: `ink`, a cor forte (borda do bloco e ícone de categoria; nunca texto), e `tint`, o fundo colorido do bloco e do ladrilho (texto em `--text`, `--muted` ou `--faint`). A categoria nunca é dita só pela cor: o ladrilho leva um ícone e o bloco leva o nome do serviço (WCAG 1.4.1).
 
-Os tokens abaixo já valem. A paleta já agrupa pelas oito categorias (#484) e ainda usa o ícone Lucide no ladrilho; o ícone oficial entra com #457. O canvas ainda agrupa em cinco (computação, dados, rede, segurança, operação) até a #458; até lá, `--cat-data-*`, `--cat-network-*` e `--cat-ops-*` são apelidos de `database`, `networking` e `management`, e quem remover o último uso apaga o apelido.
+Os tokens abaixo já valem. A paleta agrupa pelas oito categorias (#484) e ainda usa o ícone Lucide no ladrilho; o ícone oficial dela entra com #457. O bloco do canvas usa as oito categorias e o ícone oficial (#458); o nome acessível do nó e a dica do ladrilho seguem com os cinco grupos (computação, dados, rede, segurança, operação).
 
 | Categoria | Blocos | Ícone (Lucide) | Cor no pacote oficial | Tokens |
 |---|---|---|---|---|
@@ -177,10 +177,6 @@ O `ink` é o hex oficial, com a luminosidade (OKLCH) ajustada só onde não cheg
   --cat-security-ink: #dd344c; --cat-security-tint: #fee0df;
   --cat-management-ink: #e7157b; --cat-management-tint: #ffdfe8;
   --cat-devtools-ink: #c925d1; --cat-devtools-tint: #ffddff;
-  /* apelidos dos cinco grupos antigos; saem com #457 e #458 */
-  --cat-data-ink: var(--cat-database-ink); --cat-data-tint: var(--cat-database-tint);
-  --cat-network-ink: var(--cat-networking-ink); --cat-network-tint: var(--cat-networking-tint);
-  --cat-ops-ink: var(--cat-management-ink); --cat-ops-tint: var(--cat-management-tint);
 }
 :root[data-theme="dark"] {
   --cat-compute-ink: #ed7100; --cat-compute-tint: #572501;
@@ -430,7 +426,7 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 - Ícone oficial para algo que não seja o serviço correspondente (categoria, decoração, estado).
 - Texto ou composição que sugira que o produto é da AWS, ou patrocinado ou endossado por ela.
 
-**Como convive com as categorias.** Vale a partir das Issues #455 a #458; até lá, "Categorias dos blocos" e a anatomia do bloco descrevem o que está no ar.
+**Como convive com as categorias.** Vale no bloco do canvas desde a #458; o item da paleta entra com a #457.
 
 **ALB e NAT Gateway** não têm ícone de serviço próprio no pacote: usam o ícone de recurso (`Resource-Icons`), que é um desenho roxo em fundo transparente, não um quadrado colorido (#455).
 
@@ -451,8 +447,8 @@ Os componentes ainda não existem. Esta seção fixa a anatomia e os estados que
 
 ### Bloco no canvas (assinatura)
 - **Forma:** `--node-width`, `--radius-card`, fundo `--surface`, borda `--border`, padding de 12px.
-- **Anatomia fixa:** a mesma em todos os blocos, para que o olho ache cada coisa no mesmo lugar. Linha 1: ladrilho de `--tile-node` (`--cat-*-tint`, ícone de 16px em `--cat-*-ink`, `--radius-chip`) e nome do serviço em 14px/600. Linha 2: resumo do SKU em 12px mono `--muted` (`t4g.small · 2 AZ`). Linha 3: a cota, com `por mês` à esquerda em `--muted` e o valor em mono 14px à direita.
-- **Modo compacto (zoom semântico):** com o diagrama inteiro na tela o zoom é baixo (0,35 a 0,6) e o texto de 14px não se leria. Abaixo de zoom 0,74 todos os blocos passam ao modo compacto, que volta ao completo acima de 0,82 (histerese: entre os dois vale o modo anterior, sem pisca-pisca). No compacto o bloco mostra só o nome (600, até duas linhas) e o valor mensal (mono), mais o ladrilho de categoria: o resumo do SKU e "por mês" somem da tela, mas o nome acessível do nó os mantém e o inspetor os mostra; ao aproximar (zoom acima de 0,82) o bloco completo volta. O corpo do nome e do valor é ampliado na razão inversa do zoom (`--node-scale`, de `semanticZoom.ts`, de 1 a 2) para que o texto na tela fique em 10,5px; nunca abaixo de 14px no canvas. O bloco mantém `--node-width` x `--node-height` (padding de `--node-pad-compact`, entrelinha de `--lh-node`) e as arestas não se movem. Nada anima na troca. Corpo na tela: 10,5px a 11,5px de 1024 a 1920px de largura.
+- **Anatomia fixa:** a mesma em todos os blocos, para que o olho ache cada coisa no mesmo lugar. O bloco tem fundo `--cat-*-tint` e borda `--cat-*-ink`. Linha 1: ladrilho de `--tile-node` com o ícone oficial do serviço (fundo `--surface`, que só aparece sob os ícones transparentes de ALB e NAT Gateway, `--radius-chip`) e nome do serviço em 14px/600. Linha 2: resumo do SKU em 12px mono `--muted` (`t4g.small · 2 AZ`). Linha 3: a cota, com `por mês` à esquerda em `--muted` e o valor em mono 14px à direita.
+- **Modo compacto (zoom semântico):** com o diagrama inteiro na tela o zoom é baixo (0,35 a 0,6) e o texto de 14px não se leria. Abaixo de zoom 0,74 todos os blocos passam ao modo compacto, que volta ao completo acima de 0,82 (histerese: entre os dois vale o modo anterior, sem pisca-pisca). No compacto o bloco mostra só o nome (600, até duas linhas) e o valor mensal (mono), mais o ladrilho do serviço: o resumo do SKU e "por mês" somem da tela, mas o nome acessível do nó os mantém e o inspetor os mostra; ao aproximar (zoom acima de 0,82) o bloco completo volta. O corpo do nome e do valor é ampliado na razão inversa do zoom (`--node-scale`, de `semanticZoom.ts`, de 1 a 2) para que o texto na tela fique em 10,5px; nunca abaixo de 14px no canvas. O bloco mantém `--node-width` x `--node-height` (padding de `--node-pad-compact`, entrelinha de `--lh-node`) e as arestas não se movem. Nada anima na troca. Corpo na tela: 10,5px a 11,5px de 1024 a 1920px de largura.
 - **Texto longo:** nome e resumo do SKU ficam numa linha, com reticências e o texto completo em tooltip e no `aria-label`. O valor da cota nunca é cortado. Se não couber, `por mês` some primeiro e o valor ocupa a linha (até `US$ 9.999.999,99` cabe nos 192px internos).
 - **Selecionado:** borda de 2px em `--accent`, desenhada como `outline` para o bloco não mudar de tamanho.
 - **Foco (teclado):** anel `--focus` de 2px a `--focus-offset-node` do bloco, fora da borda de seleção. Os 3px entre o anel e o bloco ficam sempre em `--surface`, então um bloco selecionado e focado mostra duas linhas de tinta separadas por uma faixa da folha. A Issue do editor confere isso na tela renderizada, com zoom de 200%.
