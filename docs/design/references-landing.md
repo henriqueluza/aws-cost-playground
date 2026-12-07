@@ -73,3 +73,11 @@ Marca ampliada; links "Abrir o playground", "Privacidade" e "Termos"; o aviso de
 ## O que não entra
 
 Depoimentos, clientes, logos de empresas, números de uso, alegação de precisão (a meta de ±15% do PRD não é prova publicada), preço de exemplo escrito à mão na copy, rótulos acima de título, numeração de seção.
+
+## 6. Imagem Open Graph (`web/public/og.png`, #470)
+
+Galeria: [ogimage.gallery](https://ogimage.gallery) (a listagem só traz miniaturas, sem notas; padrão observado em Baseten, Liveblocks, Coder e v0: marca pequena + nome num canto e uma frase curta grande, legível em miniatura). Decisão, sem copiar layout de ninguém:
+
+- 1200x630, uma frase só (a headline da landing, 84px) e a marca construída (SVG da `BrandMark`) com o nome, em tinta sobre a folha branca e a moldura `--ground` do DESIGN.md.
+- A cota ("custo mensal", com a régua de cotagem) é o motivo único, como no hero. Sem ícone, logotipo ou cor da AWS: o aviso de não afiliação cobre peça com ícone da AWS, e esta não tem nenhum. Sem número, preço ou métrica.
+- Texto mínimo de 22px: legível a 300px de largura. PNG (SVG não vale em cards), arquivo em `public/`, sem `data:`.

@@ -60,6 +60,18 @@ describe('public/seo.js', () => {
     },
   );
 
+  it('/ (landing) tem título e descrição próprios, distintos dos do editor', () => {
+    const description = run('/').description ?? '';
+    expect(HOME_TITLE.length).toBeLessThanOrEqual(60);
+    expect(description.length).toBeGreaterThanOrEqual(50);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(HOME_TITLE).not.toBe(PAGE_META['/playground']?.title);
+    expect(description).not.toBe(PAGE_META['/playground']?.description);
+    expect(indexHead.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
+      'summary_large_image',
+    );
+  });
+
   it('/ mantém os metadados do index.html, com canonical e og:url próprios', () => {
     expect(run('/')).toMatchObject({
       title: HOME_TITLE,
