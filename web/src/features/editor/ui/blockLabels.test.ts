@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKS, EDGE_KIND_DEFINITIONS } from '../../pricing';
+import { SERVICE_INFO } from '../model/serviceInfo';
 import { attributeLabel, optionLabel, unitLabel, usageLabel } from './blockLabels';
 
 describe('rótulos em pt-BR dos 20 blocos', () => {
@@ -31,6 +32,23 @@ describe('rótulos em pt-BR dos 20 blocos', () => {
     expect(optionLabel('constructor', 'x')).toBeUndefined();
     expect(optionLabel('engine', 'constructor')).toBeUndefined();
   });
+});
+
+describe('textos de ajuda usam os rótulos do inspetor', () => {
+  it.each(BLOCKS.map((b) => [b.type, b] as const))(
+    '%s: `howToUse` cita todo atributo e campo de uso pelo rótulo',
+    (type, def) => {
+      const howToUse = SERVICE_INFO[type].howToUse.toLowerCase();
+      const labels = [
+        ...def.attributes.map((attribute) => attributeLabel(attribute.key)),
+        ...def.usage.map((key) => usageLabel(key.key)),
+      ];
+      for (const label of labels) {
+        expect(label).toBeTruthy();
+        expect(howToUse).toContain(label?.toLowerCase() ?? '');
+      }
+    },
+  );
 });
 
 describe('rótulos das chaves de uso das arestas', () => {

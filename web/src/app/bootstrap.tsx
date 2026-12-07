@@ -32,13 +32,14 @@ export type BootstrapOptions = {
 /**
  * Escolhe a implementação das portas. Em desenvolvimento, o fake em memória com os limites do
  * ADR-0001; o `import()` fica dentro do `if` para o fake não entrar no bundle de produção. Em
- * produção, sempre o cliente HTTP, com a URL base do `/config.json` já validado.
+ * produção, sempre o cliente HTTP, com a URL base do `/config.json` já validado. Só em
+ * desenvolvimento, `VITE_LOCAL_API=true` troca o fake pelo cliente HTTP, para a API local (#462).
  */
 export async function createApi(
   config: RuntimeConfig,
   getAccessToken: AccessTokenProvider = noSession,
 ): Promise<Api> {
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV && import.meta.env.VITE_LOCAL_API !== 'true') {
     const { createInMemoryApi } = await import('../shared/lib/api/inMemoryApi');
     return createInMemoryApi({
       maxDesigns: MAX_DESIGNS,

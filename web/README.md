@@ -16,12 +16,13 @@ npm run dev   # servidor de desenvolvimento do Vite
 
 ### Modo de desenvolvimento (`npm run dev`)
 
-O `npm run dev` não precisa de API nem de Cognito: tudo o que é externo é simulado, só nesse modo (`import.meta.env.DEV`).
+O `npm run dev` não precisa de API nem de Cognito: por padrão, tudo o que é externo é simulado, só nesse modo (`import.meta.env.DEV`).
 
 - **API falsa em memória**: `createApi` usa o fake, com os limites do ADR. Os designs somem ao recarregar a página.
+- **API local (opcional)**: para falar com a API local (`cd api && uv run python -m dev.server`, em `http://localhost:8000`, o `apiBaseUrl` do `public/config.json`), suba com `VITE_LOCAL_API=true npm run dev`. Só o valor exato `true` vale; em produção a variável não tem efeito (sempre o cliente HTTP). O cliente HTTP só chama a API com sessão: entre pelo login simulado antes de salvar designs. O servidor local ignora o token que vier.
 - **Login simulado** (`features/auth/infrastructure/devAuth.ts`): "Entrar" (ou "Criar conta", ou recuperar senha) vai a `/auth/callback` e volta ao destino original, o mesmo vaivém do login real, sem rede nem senha. O usuário é sempre o mesmo: `dev@localhost.test` (`sub` `dev-local-user`). "Sair" limpa a sessão e volta para `/`. "Criar conta" só aparece com `selfSignupEnabled: true` no `/config.json`.
 - **Sessão só em memória**, como a real: recarregar a página a encerra. Em `/conta` e `/designs` o login reabre sozinho, sem clique. Nada vai para `localStorage` nem cookie.
-- **`public/config.json`**: continua sendo buscado e precisa ser válido (config inválida dá a tela de erro, também em desenvolvimento), mas as URLs de `localhost` dele não são chamadas.
+- **`public/config.json`**: continua sendo buscado e precisa ser válido (config inválida dá a tela de erro, também em desenvolvimento), mas as URLs de `localhost` dele não são chamadas (exceto o `apiBaseUrl` com `VITE_LOCAL_API=true`).
 - **O token simulado** é o texto fixo `sessao-simulada-sem-valor`: não é JWT nem credencial, e nenhuma API real o aceita (o authorizer do API Gateway responde 401). O fake nem o lê.
 - **Nada disso existe no build.** `npm run build` e `vite preview` usam `createHttpApi` e o Cognito; o `devAuth` e o fake não entram no bundle. A prova é `tooling/apiBundle.build.test.ts`: o build de produção não leva o módulo nem os literais `dev@localhost.test`, `dev-local-user` e `sessao-simulada-sem-valor`, e leva o `cognitoProvider`; o build de desenvolvimento é o controle. Por isso os e2e (que rodam no build de produção) não usam o login simulado.
 
