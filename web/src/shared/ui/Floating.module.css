@@ -70,3 +70,8 @@
     animation: none;
   }
 }
+
+/* Menu: itens de largura total encostam no painel, com 4px de respiro nas bordas. */
+.panel[role='menu'] {
+  padding: var(--space-1);
+}

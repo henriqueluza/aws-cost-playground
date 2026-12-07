@@ -77,10 +77,6 @@
   --cat-security-ink: #dd344c; --cat-security-tint: #fee0df;
   --cat-management-ink: #e7157b; --cat-management-tint: #ffdfe8;
   --cat-devtools-ink: #c925d1; --cat-devtools-tint: #ffddff;
-  /* apelidos dos cinco grupos antigos; saem com #457 e #458 */
-  --cat-data-ink: var(--cat-database-ink); --cat-data-tint: var(--cat-database-tint);
-  --cat-network-ink: var(--cat-networking-ink); --cat-network-tint: var(--cat-networking-tint);
-  --cat-ops-ink: var(--cat-management-ink); --cat-ops-tint: var(--cat-management-tint);
 }
 :root[data-theme="dark"] {
   --cat-compute-ink: #ed7100; --cat-compute-tint: #572501;

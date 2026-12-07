@@ -25,7 +25,7 @@ describe('LandingPage', () => {
     expect(header).toContainElement(screen.getByRole('button', { name: 'Entrar' }));
   });
 
-  it('o cabeçalho e o hero abrem o playground', () => {
+  it('os dois CTAs são links para o playground', () => {
     open();
     const links = screen.getAllByRole('link', { name: 'Abrir o playground' });
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/playground', '/playground']);

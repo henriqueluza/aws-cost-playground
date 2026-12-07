@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { FocusEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
 import styles from './Floating.module.css';
 
@@ -7,7 +16,7 @@ export type FloatingTriggerProps = {
   onClick: () => void;
   'aria-expanded': boolean;
   'aria-controls': string | undefined;
-  'aria-haspopup': 'dialog';
+  'aria-haspopup': 'dialog' | 'menu';
 };
 
 export type FloatingAlign = 'start' | 'end';
@@ -25,7 +34,13 @@ export type FloatingProps = {
   children: ReactNode;
   /** Borda do gatilho a que o painel se alinha; vira sozinho se não couber na viewport. */
   align?: FloatingAlign;
+  /** `menu` (usado pelo `Menu`): setas, Home/End entre os itens e foco no item ao abrir. */
+  role?: 'dialog' | 'menu';
 };
+
+type FocusAt = 'first' | 'last';
+const CloseContext = createContext<() => void>(() => undefined);
+export const useFloatingClose = () => useContext(CloseContext);
 
 /** Onde o painel cabe: embaixo e no `align` pedido; senão vira para cima e/ou para a outra borda. */
 export function place(
@@ -45,8 +60,32 @@ export function place(
   };
 }
 
+const menuItems = (panel: HTMLElement | null) =>
+  Array.from(panel?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+
+/** Setas (circulares), Home e End entre os itens. */
+function moveFocus(event: KeyboardEvent, items: HTMLElement[]) {
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const last = items.length - 1;
+  const target = {
+    ArrowDown: at >= last ? 0 : at + 1,
+    ArrowUp: at <= 0 ? last : at - 1,
+    Home: 0,
+    End: last,
+  }[event.key];
+  if (target === undefined) return;
+  event.preventDefault();
+  items[target]?.focus();
+}
+
 /** Base do `Popover`: gatilho, painel posicionado em CSS, Esc, clique fora e foco. */
-export function Floating({ label, trigger, children, align = 'start' }: FloatingProps) {
+export function Floating({
+  label,
+  trigger,
+  children,
+  align = 'start',
+  role = 'dialog',
+}: FloatingProps) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -54,13 +93,20 @@ export function Floating({ label, trigger, children, align = 'start' }: Floating
   const [placement, setPlacement] = useState<Placement | null>(null);
   // Cada pedido de devolver o foco soma 1; o efeito abaixo o cumpre depois de o painel sair.
   const [restores, setRestores] = useState(0);
+  const [focusAt, setFocusAt] = useState<FocusAt | null>(null);
+  const isMenu = role === 'menu';
 
   const close = useCallback((restoreFocus: boolean) => {
     setOpen(false);
     setPlacement(null);
     if (restoreFocus) setRestores((n) => n + 1);
   }, []);
-  const toggle = useCallback(() => (open ? close(false) : setOpen(true)), [open, close]);
+  const closeAndRestore = useCallback(() => close(true), [close]);
+  const toggle = useCallback(() => {
+    if (open) return close(false);
+    setFocusAt(isMenu ? 'first' : null);
+    setOpen(true);
+  }, [open, close, isMenu]);
 
   useEffect(() => {
     // O gatilho é sempre o primeiro filho da raiz.
@@ -83,6 +129,12 @@ export function Floating({ label, trigger, children, align = 'start' }: Floating
   }, [open, align]);
 
   useEffect(() => {
+    if (!open || focusAt === null) return;
+    const items = menuItems(panelRef.current);
+    items[focusAt === 'first' ? 0 : items.length - 1]?.focus();
+  }, [open, focusAt]);
+
+  useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) close(false);
@@ -93,7 +145,20 @@ export function Floating({ label, trigger, children, align = 'start' }: Floating
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const inPanel = panelRef.current?.contains(event.target as Node) === true;
-    if (inPanel && (event.key === 'Backspace' || event.key === 'Delete')) {
+    if (isMenu && !open && !inPanel && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      if (event.target !== rootRef.current?.firstElementChild) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setFocusAt(event.key === 'ArrowDown' ? 'first' : 'last');
+      setOpen(true);
+    } else if (isMenu && inPanel && event.key === 'Tab') {
+      const el = rootRef.current?.firstElementChild;
+      if (el instanceof HTMLElement) el.focus();
+      close(false);
+    } else if (isMenu && inPanel && event.key !== 'Escape') {
+      event.stopPropagation();
+      moveFocus(event, menuItems(panelRef.current));
+    } else if (inPanel && (event.key === 'Backspace' || event.key === 'Delete')) {
       // O nativo chegaria ao `document`, onde o React Flow apaga o bloco selecionado.
       event.stopPropagation();
     } else if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) {
@@ -114,20 +179,20 @@ export function Floating({ label, trigger, children, align = 'start' }: Floating
         onClick: toggle,
         'aria-expanded': open,
         'aria-controls': open ? panelId : undefined,
-        'aria-haspopup': 'dialog',
+        'aria-haspopup': isMenu ? 'menu' : 'dialog',
       })}
       {open && (
         <div
           ref={panelRef}
           id={panelId}
-          role="dialog"
+          role={role}
           aria-label={label}
           tabIndex={-1}
           className={styles.panel}
           data-side={placement?.side ?? 'bottom'}
           data-align={placement?.align ?? align}
         >
-          {children}
+          <CloseContext.Provider value={closeAndRestore}>{children}</CloseContext.Provider>
         </div>
       )}
     </div>

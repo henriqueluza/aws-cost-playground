@@ -1,0 +1,8 @@
+/* Sem animação: o estado dura o tempo de um chunk e some. Só tokens do DESIGN.md. */
+.fallback {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--muted);
+}
