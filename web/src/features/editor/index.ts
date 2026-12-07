@@ -1,4 +1,5 @@
 export { EditorPage } from './ui/EditorPage';
+export { ServiceIcon } from './ui/serviceIcons/ServiceIcon';
 export { keepDesignForLogin } from './hooks/designDraftSync';
 export { designFileMessage, readDesignFile, type DesignFileError } from './model/designFile';
 export { discardDesignDraft } from './model/designDraft';

@@ -398,6 +398,8 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 
 **Como convive com as categorias.** Vale a partir das Issues #455 a #458; até lá, "Categorias dos blocos" e a anatomia do bloco descrevem o que está no ar.
 
+**ALB e NAT Gateway** não têm ícone de serviço próprio no pacote: usam o ícone de recurso (`Resource-Icons`), que é um desenho roxo em fundo transparente, não um quadrado colorido (#455).
+
 - **Ladrilho do bloco e do item da paleta:** leva o ícone oficial do serviço, como arquivo do pacote, nas cores dele. O ícone oficial já é um quadrado colorido; nada é pintado por cima nem por baixo que o altere, e `--cat-*-ink` não se aplica a ele.
 - **Cor da categoria (`--cat-*`):** vai para o bloco em volta do ícone (fundo ou borda), nunca para o SVG. Os valores e as oito categorias são definidos na #456, com a tabela de contraste.
 - **Ícone de categoria:** continua sendo o Lucide da tabela de "Categorias dos blocos", em 16px `--muted`, nos lugares em que a categoria é dita sem o serviço: cabeçalho de grupo da paleta e listas do painel de custo e da comparação. Ícone oficial nunca representa categoria.
