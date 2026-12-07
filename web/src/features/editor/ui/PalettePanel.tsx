@@ -14,6 +14,7 @@ import palette from './PalettePanel.module.css';
 import { Icon } from './CategoryIcon';
 import { InfoButton } from './InfoButton';
 import { GripIcon, GroupIcon } from './PaletteIcons';
+import { ServiceIcon } from './serviceIcons/ServiceIcon';
 
 const GROUPS = buildPalette();
 const TOTAL = GROUPS.reduce((sum, group) => sum + group.items.length, 0);
@@ -139,6 +140,7 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
           groups.map((group) => (
             <div key={group.id} className={palette.group}>
               <h3 id={`${hintId}-${group.id}`} className={palette.groupTitle}>
+                <GroupIcon group={group.id} />
                 {group.label}
               </h3>
               <ul className={palette.list} aria-labelledby={`${hintId}-${group.id}`}>
@@ -160,7 +162,7 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
                       onDragEnd={() => setDragging(null)}
                     >
                       <span className={palette.tile}>
-                        <GroupIcon group={group.id} />
+                        <ServiceIcon type={item.type} />
                       </span>
                       <span className={palette.name}>{item.name}</span>
                       <span className={palette.grip}>

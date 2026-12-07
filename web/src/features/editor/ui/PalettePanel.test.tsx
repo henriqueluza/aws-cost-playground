@@ -1,12 +1,14 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import contract from '../../../../../contracts/blocks.json';
 import { expectNoAxeViolations } from '../../../test/axe';
+import type { BlockType } from '../../pricing';
 import { designStore } from '../hooks/designStore';
 import { EMPTY_STATE } from '../model/editorState';
 import { BLOCK_DRAG_MIME, dropBlock } from '../model/palette';
 import { PalettePanel } from './PalettePanel';
+import { SERVICE_ICONS } from './serviceIcons/serviceIcons';
 
 /** Os itens da paleta: os botões que não são o "i". */
 const items = () => screen.getAllByRole('button', { name: /^(?!Sobre )/ });
@@ -36,6 +38,22 @@ describe('PalettePanel', () => {
         .map((b) => b.textContent),
     ).toEqual(['EC2', 'ECS', 'Lambda']);
   });
+
+  it('cada item leva o ícone oficial do próprio serviço', () => {
+    render(<PalettePanel />);
+    for (const { type, name } of contract.blocks) {
+      const icon = screen.getByRole('button', { name }).querySelector('img');
+      expect(icon, type).toHaveAttribute('src', SERVICE_ICONS[type as BlockType]);
+    }
+  });
+
+  it.each(contract.blocks.map((b) => [b.name, b.category] as const))(
+    '%s fica no bloco da categoria %s',
+    (name, category) => {
+      render(<PalettePanel />);
+      expect(screen.getByRole('button', { name })).toHaveAttribute('data-group', category);
+    },
+  );
 
   it('filtra pela busca e mostra o estado vazio, que limpa a busca', async () => {
     const user = userEvent.setup();
@@ -100,6 +118,19 @@ describe('PalettePanel', () => {
     Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
     item.dispatchEvent(event);
     expect(data).toEqual({ [BLOCK_DRAG_MIME]: 'aws.s3' });
+  });
+
+  it('marca o item arrastado e tira a marca ao soltar ou cancelar', () => {
+    render(<PalettePanel />);
+    const item = screen.getByRole('button', { name: 'Lambda' });
+    const other = screen.getByRole('button', { name: 'S3' });
+    expect(item).not.toHaveAttribute('data-dragging');
+    const dataTransfer = { setData: () => undefined, effectAllowed: '' };
+    fireEvent.dragStart(item, { dataTransfer });
+    expect(item).toHaveAttribute('data-dragging');
+    expect(other).not.toHaveAttribute('data-dragging');
+    fireEvent.dragEnd(item);
+    expect(item).not.toHaveAttribute('data-dragging');
   });
 
   it('o soltar no canvas, com o contrato de dropBlock, adiciona o bloco na posição', () => {
