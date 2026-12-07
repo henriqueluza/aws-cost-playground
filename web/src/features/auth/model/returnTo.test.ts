@@ -31,6 +31,10 @@ describe('safeReturnTo', () => {
     ['/', '/playground'],
     ['/?a=1#topo', '/playground?a=1#topo'],
     ['/designs/..', '/playground'],
+    ['/#', '/playground'],
+    ['/.', '/playground'],
+    ['/./', '/playground'],
+    ['/%2e', '/playground'],
   ])('a raiz %s volta no editor', (raw, expected) => {
     expect(safeReturnTo(raw)).toBe(expected);
   });
@@ -38,5 +42,7 @@ describe('safeReturnTo', () => {
   it('normaliza segmentos de ponto sem sair do site', () => {
     expect(safeReturnTo('/designs/../conta')).toBe('/conta');
     expect(safeReturnTo('/../../..//evil.example')).toBe('/playground');
+    expect(safeReturnTo('/.//evil.example')).toBe('/playground');
+    expect(safeReturnTo('/%2e/auth/callback')).toBe('/playground');
   });
 });

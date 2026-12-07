@@ -150,6 +150,27 @@ describe('DesignsPage', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('os links para o editor apontam para /playground nos três estados', async () => {
+    const link = (name: string) => screen.getByRole('link', { name });
+    const anonymous = renderWithApp(failingApi('unauthenticated'), <DesignsPage />);
+    await screen.findByRole('heading', { name: 'Entre para ver seus designs' });
+    expect(link('Continuar no editor, sem conta')).toHaveAttribute('href', '/playground');
+    expect(link('Voltar ao editor')).toHaveAttribute('href', '/playground');
+    anonymous.unmount();
+
+    const empty = renderWithApp(newApi(), <DesignsPage />);
+    await screen.findByRole('heading', { name: 'Nenhum design salvo' });
+    expect(link('Ir para o editor')).toHaveAttribute('href', '/playground');
+    expect(link('Voltar ao editor')).toHaveAttribute('href', '/playground');
+    empty.unmount();
+
+    const api = newApi();
+    await seed(api, 'Loja v1');
+    renderWithApp(api, <DesignsPage />);
+    await screen.findByRole('table');
+    expect(link('Voltar ao editor')).toHaveAttribute('href', '/playground');
+  });
+
   describe('gerenciar', () => {
     it('renomeia a partir da lista', async () => {
       const api = newApi();
