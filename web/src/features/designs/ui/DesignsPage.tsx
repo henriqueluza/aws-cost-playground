@@ -12,6 +12,7 @@ import {
 } from '../hooks/useDesigns';
 import { DESIGN_LIMIT, copyName, designErrorMessage, isRetryable } from '../model/designMessages';
 import { blockCountLabel, formatUpdatedAt } from '../model/format';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 import styles from './DesignsPage.module.css';
 
 const SKELETON_ROWS = 4;
@@ -108,7 +109,7 @@ function SignInInvite({ action }: { action?: ReactNode }) {
       headingLevel={2}
       title="Entre para ver seus designs"
       description="Os designs salvos ficam na sua conta. Entre para salvá-los, listá-los e abri-los em qualquer lugar."
-      action={action ?? <Link to="/">Continuar no editor, sem conta</Link>}
+      action={action ?? <Link to={EDITOR_PATH}>Continuar no editor, sem conta</Link>}
     />
   );
 }
@@ -183,7 +184,7 @@ export function DesignsPage({ signInAction }: { signInAction?: ReactNode }) {
 
   const run = (id: string) => {
     setPending(null);
-    open.mutate(id, { onSuccess: () => void navigate('/') });
+    open.mutate(id, { onSuccess: () => void navigate(EDITOR_PATH) });
   };
   const request = (d: DesignSummary) => (unsaved ? setPending(d) : run(d.id));
 
@@ -208,7 +209,7 @@ export function DesignsPage({ signInAction }: { signInAction?: ReactNode }) {
         headingLevel={2}
         title="Nenhum design salvo"
         description="Monte um diagrama no editor e use Salvar para vê-lo aqui."
-        action={<Link to="/">Ir para o editor</Link>}
+        action={<Link to={EDITOR_PATH}>Ir para o editor</Link>}
       />
     );
   } else body = <DesignsTable designs={list.data} onOpen={request} onAction={request_} />;
@@ -223,7 +224,7 @@ export function DesignsPage({ signInAction }: { signInAction?: ReactNode }) {
               {list.data.length} de {DESIGN_LIMIT} designs
             </span>
           )}
-          <Link to="/" className={styles.back}>
+          <Link to={EDITOR_PATH} className={styles.back}>
             Voltar ao editor
           </Link>
         </header>

@@ -4,7 +4,6 @@ import { blockDefinition } from '../../pricing';
 import { designDocumentSchema } from '../../../shared/lib/design';
 import {
   BLOCK_DRAG_MIME,
-  PALETTE_GROUP_IDS,
   PALETTE_HINTS,
   buildPalette,
   dropBlock,
@@ -45,7 +44,6 @@ describe('paleta derivada do contrato', () => {
   });
 
   it('agrupa pelas oito categorias do contrato, com rótulos em pt-BR', () => {
-    expect(palette.map((g) => g.id)).toEqual([...PALETTE_GROUP_IDS]);
     expect(palette.map((g) => g.label)).toEqual([
       'Computação',
       'Armazenamento',

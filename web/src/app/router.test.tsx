@@ -21,6 +21,7 @@ const api = createInMemoryApi({
 describe('routes', () => {
   it.each([
     ['/', 'Editor'],
+    ['/playground', 'Editor'],
     ['/designs', 'Meus designs'],
     ['/comparar', 'Comparar designs'],
     ['/conta', 'Conta'],

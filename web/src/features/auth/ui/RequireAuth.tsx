@@ -4,6 +4,7 @@ import { Button, Notice } from '../../../shared/ui';
 import type { AuthErrorKind } from '../model/authError';
 import { authErrorKind, authMessage } from '../model/authMessages';
 import { AuthScreen } from './AuthScreen';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 import styles from './AuthScreen.module.css';
 import { useAuth } from './AuthProvider';
 
@@ -49,7 +50,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
             <Button variant="primary" onClick={signIn}>
               Entrar
             </Button>
-            <Link to="/" className={styles.link}>
+            <Link to={EDITOR_PATH} className={styles.link}>
               Voltar ao editor
             </Link>
           </div>

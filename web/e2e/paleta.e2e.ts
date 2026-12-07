@@ -6,7 +6,7 @@ import { useSiteConfig } from './support/siteConfig';
 test.beforeEach(useSiteConfig);
 
 test('a paleta colorida passa no axe (contraste incluso), claro e escuro', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/playground');
   await page.waitForSelector('.react-flow__node'); // openPalette não espera o editor montar
   const palette = await openPalette(page);
   await expectNoSeriousA11yViolations(page, 'editor com a paleta aberta');
