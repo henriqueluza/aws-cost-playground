@@ -42,4 +42,22 @@ describe('nome do produto', () => {
     ];
     expect(files.filter((file) => OLD_NAME.test(read(file)))).toEqual([]);
   });
+
+  it('os documentos do produto e o aviso de não afiliação usam o nome novo', () => {
+    expect(read('../README.md')).toContain(`# ${NAME}`);
+    expect(read('../PRODUCT.md')).toContain(`- Nome: ${NAME} (decisão do autor`);
+    expect(read('../DESIGN.md')).toContain(`# Design System: ${NAME}`);
+    expect(read('../DESIGN.md')).toContain(`> ${NAME} é um projeto independente`);
+  });
+
+  it('os identificadores internos não mudam', () => {
+    expect(read('package.json')).toContain('"name": "aws-cost-playground-web"');
+    expect(read('src/shared/ui/theme.ts')).toContain("'acp-theme'");
+    expect(read('src/features/auth/infrastructure/sessionAttemptStore.ts')).toContain(
+      "'aws-cost-playground:login-attempt'",
+    );
+    expect(read('src/features/editor/model/palette.ts')).toContain(
+      "'application/x-acp-block-type'",
+    );
+  });
 });
