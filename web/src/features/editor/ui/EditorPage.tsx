@@ -28,10 +28,7 @@ function HistoryShortcuts(): null {
   return null;
 }
 
-/**
- * `identity`, `actions` e `workload`: peças de outras features (nome e estado do design, ações da
- * direita da barra e aba Carga) que o app injeta.
- */
+/** `identity`, `actions` e `workload`: peças de outras features (barra e aba Carga) que o app injeta. */
 export function EditorPage({
   identity,
   actions,

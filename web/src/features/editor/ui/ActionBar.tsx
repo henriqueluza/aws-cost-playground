@@ -10,9 +10,8 @@ import { HistoryButtons } from './HistoryButtons';
 import pageStyles from './EditorPage.module.css';
 
 /**
- * Barra superior da moldura (DESIGN.md, "A casca do editor"): marca, grupo do design (`identity`,
- * região, histórico) e, à direita, o menu Arquivo e as `children` que o app compõe (links, Salvar,
- * conta, tema). O editor não conhece designs nem auth: eles entram por esses dois slots.
+ * Barra superior (DESIGN.md, "A casca do editor"): marca, grupo do design, menu Arquivo e, à direita,
+ * as `children`. `identity` e `children` vêm do app: o editor não conhece designs nem auth.
  */
 export function ActionBar({ identity, children }: { identity?: ReactNode; children?: ReactNode }) {
   const region = useDesignStore((s) => s.document.region);

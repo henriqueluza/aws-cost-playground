@@ -128,26 +128,25 @@
 }
 
 /* Barra superior (DESIGN.md, "A casca do editor"): grupos separados por espaço, só tokens. */
-.bar {
+.bar,
+.designGroup {
   display: flex;
   align-items: center;
-  flex: 1;
   min-width: 0;
+}
+
+.bar {
+  flex: 1;
   gap: var(--space-6);
 }
 
 .brand {
   flex: none;
   display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
   text-decoration: none;
 }
 
 .designGroup {
-  display: flex;
-  align-items: center;
-  min-width: 0;
   gap: var(--space-3);
 }
 
