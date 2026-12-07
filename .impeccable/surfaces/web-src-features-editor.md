@@ -21,7 +21,7 @@ OWN-WORLD: moldura em U cor de papel vegetal (barra superior, paleta e coluna di
 
 STORY: o usuário abre o template já calculado, entende de onde vem cada dólar olhando o desenho, troca um SKU e vê a cota e o carimbo mudarem na hora; confia porque cada valor de uso diz a origem e o carimbo diz "estimativa" e a data dos preços.
 
-FIRST VIEWPORT (1440 × 900): barra superior de 48px; paleta de 232px à esquerda com os 5 grupos; folha no centro com os 20 blocos do template, todos com cota; carimbo de 320px no canto inferior direito da folha com o total em 28px mono; coluna direita de 360px com o painel de custo (total, barra fixo/variável, lista por bloco). Botão primário único na barra superior.
+FIRST VIEWPORT (1440 × 900): barra superior de 48px; paleta de 232px à esquerda com os 8 grupos; folha no centro com os 20 blocos do template, todos com cota; carimbo de 320px no canto inferior direito da folha com o total em 28px mono; coluna direita de 360px com o painel de custo (total, barra fixo/variável, lista por bloco). Botão primário único na barra superior.
 
 SIGNATURE: cotas de custo nos blocos e arestas + carimbo da prancha com total, fixo, variável, região e data do catálogo.
 
