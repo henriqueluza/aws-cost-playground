@@ -37,6 +37,9 @@
 .palette,
 .rail {
   min-height: 0;
+  /* Bloco de contenção do conteúdo só para leitor de tela (position: absolute): sem isso ele
+     escapa do recorte da rolagem e estica o documento (#514). */
+  position: relative;
   overflow-y: auto;
   padding: 0 var(--space-3) var(--sheet-inset) var(--space-4);
 }
