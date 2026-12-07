@@ -23,7 +23,7 @@ const newApi = () =>
     globalDailyLimit: 30,
   });
 
-function mount(api = newApi(), path = '/') {
+function mount(api = newApi(), path = '/playground') {
   const auth = fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
@@ -114,7 +114,7 @@ describe('o template inicial intocado não é trabalho a perder', () => {
     const { user, router } = mount(api, '/designs');
     await user.click(await screen.findByRole('button', { name: 'Abrir Antigo' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/playground'));
     expect(blocksOf()).toBe(doc.blocks.length);
   });
 });
@@ -126,7 +126,7 @@ describe('"Novo design" e "Abrir arquivo" desfazem o vínculo com o design salvo
     const created = await api.designs.create({ name: 'Original', doc });
     const m = mount(api, '/designs');
     await m.user.click(await screen.findByRole('button', { name: 'Abrir Original' }));
-    await waitFor(() => expect(m.router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(m.router.state.location.pathname).toBe('/playground'));
     await waitFor(() => expect(pill()).toContain('Salvo'));
     return { ...m, id: created.id };
   }
@@ -213,7 +213,7 @@ describe('baixar o JSON não é salvar no servidor', () => {
 
     await user.click(screen.getByRole('link', { name: 'Meus designs' }));
     expect(await screen.findByRole('dialog', { name: 'Sair sem salvar?' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/playground');
     vi.unstubAllGlobals();
   });
 });

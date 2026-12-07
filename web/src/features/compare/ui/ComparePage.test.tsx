@@ -60,7 +60,7 @@ function renderPage(docs: DesignDocument[] = [], api: Api = newApi(), signedIn =
   const router = createMemoryRouter(
     [
       { path: '/comparar', Component: ComparePage },
-      { path: '/', element: <p>Editor</p> },
+      { path: '/playground', element: <p>Editor</p> },
     ],
     { initialEntries: ['/comparar'] },
   );
@@ -93,6 +93,14 @@ afterEach(() => {
 });
 
 describe('ComparePage (anônimo: design em edição × arquivo, sem API)', () => {
+  it('"Voltar ao editor" aponta para /playground', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute(
+      'href',
+      '/playground',
+    );
+  });
+
   it('compara o template com app-classico: totais de referência e diferença com sinal e palavra', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);

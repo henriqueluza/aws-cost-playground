@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { safeReturnTo } from './returnTo';
 
 describe('safeReturnTo', () => {
-  it.each(['/', '/designs', '/comparar?a=1&b=2', '/conta#topo', '/designs/%C3%A1'])(
+  it.each(['/playground', '/designs', '/comparar?a=1&b=2', '/conta#topo', '/designs/%C3%A1'])(
     'aceita o caminho interno %s',
     (path) => {
       expect(safeReturnTo(path)).toBe(path);
@@ -23,12 +23,26 @@ describe('safeReturnTo', () => {
     ['longo demais', `/${'a'.repeat(512)}`],
     ['não é string', 42],
     ['nulo', null],
-  ])('recusa %s e cai em `/`', (_name, raw) => {
-    expect(safeReturnTo(raw)).toBe('/');
+  ])('recusa %s e cai no editor', (_name, raw) => {
+    expect(safeReturnTo(raw)).toBe('/playground');
+  });
+
+  it.each([
+    ['/', '/playground'],
+    ['/?a=1#topo', '/playground?a=1#topo'],
+    ['/designs/..', '/playground'],
+    ['/#', '/playground'],
+    ['/.', '/playground'],
+    ['/./', '/playground'],
+    ['/%2e', '/playground'],
+  ])('a raiz %s volta no editor', (raw, expected) => {
+    expect(safeReturnTo(raw)).toBe(expected);
   });
 
   it('normaliza segmentos de ponto sem sair do site', () => {
     expect(safeReturnTo('/designs/../conta')).toBe('/conta');
-    expect(safeReturnTo('/../../..//evil.example')).toBe('/');
+    expect(safeReturnTo('/../../..//evil.example')).toBe('/playground');
+    expect(safeReturnTo('/.//evil.example')).toBe('/playground');
+    expect(safeReturnTo('/%2e/auth/callback')).toBe('/playground');
   });
 });

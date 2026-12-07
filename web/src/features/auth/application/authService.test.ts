@@ -60,10 +60,10 @@ describe('snapshot', () => {
 });
 
 describe('signIn', () => {
-  it('pede a URL ao provedor e navega; padrão sign-in e `/`', async () => {
+  it('pede a URL ao provedor e navega; padrão sign-in e o editor', async () => {
     const { service, provider, navigate } = setup(null);
     await service.signIn();
-    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-in', '/');
+    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-in', '/playground');
     expect(navigate).toHaveBeenCalledWith('https://auth.example.com/login');
   });
 
@@ -72,10 +72,10 @@ describe('signIn', () => {
     '//evil.example',
     '/auth/callback?code=1',
     'javascript:alert(1)',
-  ])('destino fora da lista de rotas internas vira `/`: %s', async (returnTo) => {
+  ])('destino fora da lista de rotas internas vira o editor: %s', async (returnTo) => {
     const { service, provider } = setup(null);
     await service.signIn({ screen: 'sign-up', returnTo });
-    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-up', '/');
+    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-up', '/playground');
   });
 
   it('cadastro fechado: a tela de cadastro vira a de login, e fechado é o padrão', async () => {
@@ -84,20 +84,20 @@ describe('signIn', () => {
     await closed.service.signIn({ screen: 'sign-up', returnTo: '/designs' });
     expect(closed.provider.beginSignIn).toHaveBeenCalledExactlyOnceWith('sign-in', '/designs');
     await closed.service.signIn({ screen: 'forgot-password' });
-    expect(closed.provider.beginSignIn).toHaveBeenLastCalledWith('forgot-password', '/');
+    expect(closed.provider.beginSignIn).toHaveBeenLastCalledWith('forgot-password', '/playground');
 
     const { provider, store, navigate } = setup(null);
     const byDefault = createAuthService({ provider, store, navigate });
     expect(byDefault.signUpAvailable).toBe(false);
     await byDefault.signIn({ screen: 'sign-up' });
-    expect(provider.beginSignIn).toHaveBeenLastCalledWith('sign-in', '/');
+    expect(provider.beginSignIn).toHaveBeenLastCalledWith('sign-in', '/playground');
   });
 
   it('cadastro aberto: a tela de cadastro é pedida ao provedor', async () => {
     const { service, provider } = setup(null);
     expect(service.signUpAvailable).toBe(true);
     await service.signIn({ screen: 'sign-up' });
-    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-up', '/');
+    expect(provider.beginSignIn).toHaveBeenCalledWith('sign-up', '/playground');
   });
 
   it('mantém um destino interno', async () => {
@@ -130,7 +130,7 @@ describe('completeSignIn', () => {
       session: fakeSession(),
       returnTo: 'https://evil.example/',
     });
-    await expect(service.completeSignIn(url)).resolves.toBe('/');
+    await expect(service.completeSignIn(url)).resolves.toBe('/playground');
   });
 
   it('a mesma URL é processada uma vez, mesmo em chamadas simultâneas', async () => {

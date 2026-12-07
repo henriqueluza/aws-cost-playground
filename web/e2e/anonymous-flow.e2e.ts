@@ -40,7 +40,7 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
   const edges = diagram.getByRole('group', { name: /: .+ para / });
 
   await test.step('abrir o site mostra o template com total diferente de zero', async () => {
-    await page.goto('/');
+    await page.goto('/playground');
     await expect(totalLine(page)).toContainText(TEMPLATE_TOTAL);
     expect(await readTotal(page)).not.toBe(ZERO_TOTAL);
     await expectNoSeriousA11yViolations(page, 'editor inicial');
@@ -135,7 +135,7 @@ test('fluxo anônimo: template, edição, baixar e abrir, sem tocar a API', asyn
 test('a guarda de rede acusa uma chamada à API', async ({ page, baseURL }) => {
   if (baseURL === undefined) throw new Error('baseURL não configurada');
   const foreignRequests = watchForeignRequests(page, baseURL);
-  await page.goto('/');
+  await page.goto('/playground');
   await expect(totalLine(page)).toBeVisible();
   expect(foreignRequests).toEqual([]);
 

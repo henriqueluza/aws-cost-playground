@@ -24,7 +24,7 @@ const design = {
 
 test('o painel Exportar baixa o main.tf do design aberto', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/playground');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'design.json',
     mimeType: 'application/json',
