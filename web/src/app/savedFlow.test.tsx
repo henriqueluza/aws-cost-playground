@@ -83,7 +83,7 @@ describe('depois de salvar, o editor considera o documento salvo', () => {
   it('"Novo design" cria direto e a aba fecha sem aviso', async () => {
     const { user } = mount();
     await editorReady();
-    act(() => void designStore.getState().setRegion('sa-east-1'));
+    await act(async () => void designStore.getState().setRegion('sa-east-1'));
     expect(wouldWarnOnUnload()).toBe(true);
     await saveAs(user, 'Loja');
     expect(wouldWarnOnUnload()).toBe(false);
