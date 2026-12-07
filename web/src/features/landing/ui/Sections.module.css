@@ -67,3 +67,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Entre 1024 e 1279px o título mais longo quebra: duas linhas para todos mantêm as listas alinhadas. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .groupTitle {
+    min-height: calc(2 * var(--lh-body));
+  }
+}
