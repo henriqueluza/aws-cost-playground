@@ -17,7 +17,11 @@ type Size = { width: number; height: number };
 export type FloatingProps = {
   /** Nome acessível do painel. Texto da interface, nunca HTML. */
   label: string;
+  /** O botão que abre: um único elemento (sem Fragment nem wrapper, o componente devolve o foco
+   *  ao primeiro filho da raiz). Espalhe `props` nele; o nome acessível e o tamanho do alvo
+   *  (`IconButton`: 32px; mínimo WCAG 2.5.8: 24px) são do botão. */
   trigger: (props: FloatingTriggerProps) => ReactElement;
+  /** Conteúdo do painel (texto e links). O foco continua no gatilho; Tab entra no painel. */
   children: ReactNode;
   /** Borda do gatilho a que o painel se alinha; vira sozinho se não couber na viewport. */
   align?: FloatingAlign;

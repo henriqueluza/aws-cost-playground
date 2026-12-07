@@ -15,6 +15,8 @@
   max-block-size: calc(100dvh - 2 * var(--space-4));
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-wrap: anywhere; /* URL ou palavra longa quebra em vez de alargar o painel */
+  text-wrap: pretty;
   background-color: var(--surface);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-card);

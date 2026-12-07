@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../test/axe';
 import { parseCss, readRepoFile } from '../../test/css';
 import { place } from './Floating';
@@ -83,12 +83,26 @@ describe('Popover', () => {
 
   it('Backspace e Delete dentro do painel não chegam ao canvas', async () => {
     const { user, onKeyDown } = setup();
+    // O vazamento real é o evento nativo chegando ao `document`, onde o React Flow escuta.
+    const atDocument = vi.fn();
+    document.addEventListener('keydown', atDocument);
+    onTestFinished(() => document.removeEventListener('keydown', atDocument));
     await user.click(trigger());
     await user.tab();
+    const link = screen.getByRole('link', { name: 'Saiba mais' });
+    expect(link).toHaveFocus();
     onKeyDown.mockClear(); // o Tab que levou o foco ao painel passa pelo ancestral
+    atDocument.mockClear();
     await user.keyboard('{Backspace}{Delete}');
     expect(onKeyDown).not.toHaveBeenCalled();
+    expect(atDocument).not.toHaveBeenCalled();
     expect(panel()).not.toBeNull();
+
+    // Controle positivo: a mesma tecla fora do painel (no gatilho) chega aos dois.
+    trigger().focus();
+    await user.keyboard('{Backspace}');
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(atDocument).toHaveBeenCalledOnce();
   });
 
   it('não tem violações de axe, aberto', async () => {
