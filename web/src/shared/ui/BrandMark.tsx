@@ -2,8 +2,9 @@ import styles from './BrandMark.module.css';
 
 const NAME = 'Cost Playground for AWS';
 
-/** Um bloco com a sua cota embaixo, na grade de 16 (DESIGN.md, "Marca"). */
-const SHAPE = 'M2 1h12v8H2zM2 11h2v1h8v-1h2v4h-2v-1H4v1H2z';
+/** Escada de custo: três blocos ligados por arestas que sobem em degraus, na grade de 16 (DESIGN.md, "Marca"). */
+const SHAPE =
+  'M1 11h4v4H1zM5 13h4v1H5zM8 10h1v3H8zM6 6h4v4H6zM10 8h4v1h-4zM13 5h1v3h-1zM11 1h4v4h-4z';
 
 export interface BrandMarkProps {
   /** `full` é marca + nome; `mark` é só a marca, que então carrega o nome acessível. */
@@ -21,7 +22,7 @@ export function BrandMark({ variant = 'full' }: BrandMarkProps) {
         focusable="false"
         {...(alone ? { role: 'img', 'aria-label': NAME } : { 'aria-hidden': true })}
       >
-        <path d={SHAPE} />
+        <path d={SHAPE} fillRule="evenodd" />
       </svg>
       {!alone && (
         <span>
