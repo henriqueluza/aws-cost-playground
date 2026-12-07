@@ -37,6 +37,7 @@ describe('vite build', () => {
     const notice = [...assets].find(([n]) => /^assets\/AWS-ICONS-NOTICE-[\w-]+\.txt$/.test(n))?.[1];
     expect(String(notice)).toContain(origin.sha256);
     expect(String(notice)).toContain('to create architecture diagrams');
+    expect(String(notice)).toContain('não é afiliado');
     for (const file of Object.keys(origin.files)) expect(String(notice)).toContain(file);
   }, 60_000);
 });

@@ -17,7 +17,7 @@ const FORBIDDEN: Record<string, RegExp> = {
   'atributo on*=': /\son[a-z]+\s*=/i,
   foreignObject: /<foreignObject/i,
   href: /href\s*=/i,
-  'url() fora do documento': /url\(\s*['"]?(?!#)/i,
+  'url() fora do documento': /url\((?!\s*['"]?#)/i,
   '@import': /@import/i,
   'DTD ou entidade': /<!(DOCTYPE|ENTITY)/i,
   'folha de estilo externa': /<\?xml-stylesheet/i,
@@ -38,6 +38,18 @@ describe('ícones oficiais da AWS', () => {
 
   it.each(Object.entries(origin.files))('%s é o arquivo do pacote, sem alteração', (file, from) => {
     expect(createHash('sha256').update(read(file)).digest('hex')).toBe(from.sha256);
+  });
+
+  it('registra a versão e as datas do pacote', () => {
+    expect(origin.package).toBe('Icon-package_07312026');
+    expect(origin.releaseDate).toBe('2026-07-31');
+    expect(origin.downloadedAt).toBe('2026-12-07');
+  });
+
+  it('url() só passa quando aponta para dentro do próprio SVG', () => {
+    const external = (css: string) => FORBIDDEN['url() fora do documento']?.test(css);
+    for (const ok of ['url(#a)', "url('#a')", 'url( "#a")']) expect(external(ok)).toBe(false);
+    for (const no of ['url(a.svg)', "url('//x')", 'url( x)']) expect(external(no)).toBe(true);
   });
 
   it('o hash do pacote é o registrado no handoff #450', () => {
