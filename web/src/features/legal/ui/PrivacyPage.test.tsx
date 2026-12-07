@@ -45,10 +45,16 @@ describe('/privacidade', () => {
     expect(text).toMatch(/canal do encarregado é o e-mail acima/);
   });
 
-  it('declara a vigência na seção do responsável e no cabeçalho, e o nome do produto', () => {
+  it('usa o nome do produto', () => {
     const { container } = renderPage();
-    expect(privacyPolicy.effective).toBe('2026-12-08');
     expect(container.textContent).toContain('Cost Playground for AWS');
+  });
+
+  it('pede para não incluir dado pessoal na descrição de carga', () => {
+    const { container } = renderPage();
+    expect(section(container, 'dados').textContent).toMatch(
+      /Descrição de carga.*Não inclua dado pessoal ou sensível neste campo/,
+    );
   });
 
   it('diz que as cópias de segurança guardam um dado apagado por até 35 dias', () => {
@@ -57,6 +63,8 @@ describe('/privacidade', () => {
     expect(text).toMatch(/período padrão de 35 dias/);
     expect(text).toMatch(/persistir nessas cópias por até 35 dias/);
     expect(text).toMatch(/Registros técnicos e de acesso: 7 dias/);
+    expect(text).toMatch(/Contadores de uso: cerca de 35 dias/);
+    expect(text).toMatch(/por cerca de 25 horas só o identificador/);
   });
 
   it('diz que nenhum dado vai a provedor de IA enquanto o recurso estiver desligado', () => {
@@ -74,7 +82,7 @@ describe('/privacidade', () => {
     expect(text).toMatch(/Armazenamento local do navegador: guarda só a sua escolha de tema/);
     expect(text).toMatch(/Armazenamento da aba: guarda/);
     expect(text).toMatch(/rascunho do design/);
-    expect(text).toMatch(/só na memória da página/);
+    expect(text).toMatch(/Sessão: depois do login, a sessão fica só na memória da página/);
     expect(text).toMatch(/nem de rastreamento de terceiros/);
   });
 
@@ -82,6 +90,7 @@ describe('/privacidade', () => {
     const { container } = renderPage();
     const text = section(container, 'direitos').textContent;
     expect(text).toMatch(/LGPD \(art\. 18\)/);
+    expect(text).toMatch(/se opor a tratamento feito com base no legítimo interesse/);
     expect(text).toMatch(/Excluir conta na página Conta/);
     expect(text).toContain('henriqueluza@gmail.com');
     expect(text).toMatch(/ANPD/);

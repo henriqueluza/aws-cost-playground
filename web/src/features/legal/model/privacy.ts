@@ -45,11 +45,11 @@ export const privacyPolicy: LegalDocument = {
             },
             {
               term: 'Descrição de carga',
-              text: 'O texto em que você descreve o uso esperado. Ele é salvo junto com o design. Hoje a estimativa automática por inteligência artificial está desligada, e nenhum dado vai a um provedor de IA.',
+              text: 'O texto em que você descreve o uso esperado. Ele é salvo junto com o design. Não inclua dado pessoal ou sensível neste campo. Hoje a estimativa automática por inteligência artificial está desligada, e nenhum dado vai a um provedor de IA.',
             },
             {
               term: 'Contadores de uso',
-              text: 'Quantas estimativas automáticas foram pedidas no dia, para aplicar o limite diário. Ficam ligados ao identificador interno da conta.',
+              text: 'Quantas estimativas automáticas foram pedidas no dia, para aplicar o limite diário. Ficam ligados ao identificador interno da conta e só existem quando a estimativa automática está ativa.',
             },
             {
               term: 'Registros técnicos',
@@ -148,9 +148,9 @@ export const privacyPolicy: LegalDocument = {
           items: [
             'E-mail e senha: até você excluir a conta.',
             'Designs salvos: até você apagá-los ou excluir a conta.',
-            'Contadores de uso: 35 dias, e depois são removidos automaticamente.',
+            'Contadores de uso: cerca de 35 dias, e depois são removidos automaticamente.',
             'Registros técnicos e de acesso: 7 dias.',
-            'Marcador de conta excluída: ao excluir a conta, guardamos por 25 horas só o identificador interno dela, para que um acesso ainda em curso não recrie os dados.',
+            'Marcador de conta excluída: ao excluir a conta, guardamos por cerca de 25 horas só o identificador interno dela, para que um acesso ainda em curso não recrie os dados.',
             'Cópias de segurança: em produção, o banco de dados mantém recuperação a um ponto no tempo, no período padrão de 35 dias. Um dado apagado pode persistir nessas cópias por até 35 dias.',
           ],
         },
@@ -162,7 +162,7 @@ export const privacyPolicy: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Pela LGPD (art. 18) você pode pedir confirmação de que tratamos seus dados, acesso, correção, anonimização, bloqueio ou eliminação do que for desnecessário, portabilidade, informação sobre com quem compartilhamos, e a revogação de consentimento quando ele for a base do tratamento.',
+          text: 'Pela LGPD (art. 18) você pode pedir confirmação de que tratamos seus dados, acesso, correção, anonimização, bloqueio ou eliminação do que for desnecessário, portabilidade, informação sobre com quem compartilhamos, e a revogação de consentimento quando ele for a base do tratamento. Você também pode se opor a tratamento feito com base no legítimo interesse (art. 18, § 2º).',
         },
         {
           kind: 'ul',
