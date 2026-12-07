@@ -1,6 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { expectNoAxeViolations } from '../../../test/axe';
+import { readRepoFile } from '../../../test/css';
 import { LandingPage } from './LandingPage';
 
 function open() {
@@ -31,12 +33,23 @@ describe('LandingPage', () => {
     );
   });
 
-  it('mostra a captura do produto no tema em vigor', () => {
+  it.each(['light', 'dark'])('sem violação de acessibilidade no tema %s', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    open();
+    await expectNoAxeViolations(document.body);
+  });
+
+  it('para a animação de entrada com prefers-reduced-motion', () => {
+    const css = readRepoFile('web/src/features/landing/ui/LandingPage.module.css');
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^@]*animation: none/);
+  });
+
+  it('mostra a captura do produto no tema em vigor', async () => {
     document.documentElement.dataset.theme = 'light';
     open();
     const capture = () => screen.getByRole('img', { name: /^Captura do playground/ });
     expect(capture().getAttribute('src')).toContain('narrow-light');
     act(() => screen.getByRole('button', { name: 'Usar tema escuro' }).click());
-    expect(capture().getAttribute('src')).toContain('narrow-dark');
+    await waitFor(() => expect(capture().getAttribute('src')).toContain('narrow-dark'));
   });
 });

@@ -58,8 +58,7 @@ export function LandingPage({ account }: LandingPageProps) {
           </picture>
           {/* A cota da marca, medindo a captura. */}
           <figcaption className={styles.dimension}>
-            Estimativa on-demand, não é cotação oficial. Captura do template de 20 blocos com preços
-            de exemplo de 2026-11-25.
+            Estimativa on-demand, não é cotação oficial. A data dos preços está no carimbo.
           </figcaption>
         </figure>
       </main>

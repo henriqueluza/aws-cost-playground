@@ -20,7 +20,7 @@ describe('bootstrap', () => {
 
   it('config válida renderiza o app', async () => {
     await run(reply(JSON.stringify(valid)));
-    expect(container.querySelector('h1')).toHaveTextContent('Editor');
+    expect(container.querySelector('h1')).toHaveTextContent('Cada bloco AWS com o custo estimado');
   });
 
   it.each([
