@@ -58,7 +58,7 @@ O estilo do cliente `web` usa as cores e a logo da plataforma no lugar do padrã
 
 - **Cores:** os tokens do `DESIGN.md` (claro e escuro) em `rrggbbaa`: fundo `--ground`, formulário `--surface` com borda `--border`, texto `--text`/`--muted`, botão primário `--primary`, link e foco em tinta, campos com borda `--control`. Raio 16 no formulário e 6 em botões e campos. Se um token do `DESIGN.md` mudar, mude `local.branding_colors` junto.
 - **Tema:** `categories.global.colorSchemeMode = "DYNAMIC"`, que segue o tema do navegador, como o site.
-- **Logo:** `FORM_LOGO` em SVG, uma para o claro e outra para o escuro: a marca do `BrandMark` (#451) com o nome. Texto com `textLength`, para caber mesmo sem a IBM Plex instalada.
+- **Logo:** `FORM_LOGO` em SVG, uma para o claro e outra para o escuro: a marca do `BrandMark` (#451; desenho "escada de custo" desde #508 e #509) com o nome. Texto com `textLength`, para caber mesmo sem a IBM Plex instalada.
 - **Custo:** nenhum. O editor de marca do login gerenciado faz parte do tier Essentials, que o pool já usa, sem cobrança à parte (tabela de planos do Cognito e página de preços).
 - **Cada componente vai inteiro** (todas as chaves do exemplo da API), para não depender de como o Cognito mescla um objeto parcial.
 

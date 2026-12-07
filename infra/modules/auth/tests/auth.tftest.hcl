@@ -162,8 +162,8 @@ run "branding_da_plataforma" {
     error_message = "Duas logos de formulário em SVG, uma clara e uma escura."
   }
   assert {
-    condition     = alltrue([for a in aws_cognito_managed_login_branding.web.asset : strcontains(base64decode(a.bytes), "M2 1h12v8H2z") && strcontains(base64decode(a.bytes), "Cost Playground")])
-    error_message = "A logo é a marca do BrandMark (#451) com o nome."
+    condition     = alltrue([for a in aws_cognito_managed_login_branding.web.asset : strcontains(base64decode(a.bytes), "M1 11h4v4H1zM5 13h4v1H5zM8 10h1v4H8zM6 6h4v4H6zM10 8h4v1h-4zM13 5h1v4h-1zM11 1h4v4h-4z") && !strcontains(base64decode(a.bytes), "M2 1h12v8H2z") && strcontains(base64decode(a.bytes), "Cost Playground")])
+    error_message = "A logo é a escada de custo (#509) com o nome, sem a marca antiga."
   }
 }
 
