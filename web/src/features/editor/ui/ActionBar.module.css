@@ -1,6 +1,10 @@
 /* Barra de ações da moldura (DESIGN.md, "A casca do editor"). O contêiner é o `.actions` do
    EditorPage; aqui, a região e o diálogo de "Novo design". Só tokens. */
 /* Na barra de 48px o rótulo da região vai ao lado do controle, não acima (o rótulo segue visível). */
+.region {
+  flex: none;
+}
+
 .region > div {
   display: flex;
   flex-direction: row;
@@ -12,6 +16,16 @@
   margin: 0;
   color: var(--muted);
   white-space: nowrap;
+}
+
+@media (max-width: 1279px) {
+  .region label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .dialogText {

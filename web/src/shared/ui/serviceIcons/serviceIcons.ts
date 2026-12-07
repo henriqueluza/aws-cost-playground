@@ -19,8 +19,11 @@ import iam from './iam.svg';
 import cloudformation from './cloudformation.svg';
 import ecs from './ecs.svg';
 
-/** Ícone oficial de cada serviço (AWS Architecture Icons; origem em `origin.json`). */
-/** As chaves são os tipos de bloco do contrato; `serviceIcons.test.ts` confere os 20. */
+/**
+ * Ícone oficial de cada serviço (AWS Architecture Icons; origem em `origin.json`). As chaves são
+ * os tipos de bloco do contrato; `shared` não importa `pricing`, então quem confere os 20 é
+ * `serviceIcons.test.ts`, no lugar da checagem de completude do compilador.
+ */
 export const SERVICE_ICONS = {
   'aws.lambda': lambda,
   'aws.s3': s3,

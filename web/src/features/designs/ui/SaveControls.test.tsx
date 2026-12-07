@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,8 +8,16 @@ import { designStore, EMPTY_STATE } from '../../editor';
 import type { DesignDocument } from '../../../shared/lib/design';
 import { ApiError } from '../../../shared/lib/api';
 import { savedDesignStore } from '../hooks/savedDesignStore';
-import { SaveControls } from './SaveControls';
+import { DesignIdentity, SaveControls as Controls } from './SaveControls';
 import { failingApi, newApi, renderWithApp } from './testUtils';
+
+/** A barra compõe o grupo do design e os controles de salvar: aqui, juntos. */
+const SaveControls = (props: ComponentProps<typeof Controls>) => (
+  <>
+    <DesignIdentity />
+    <Controls {...props} />
+  </>
+);
 
 const doc = adrExampleDesign as unknown as DesignDocument;
 const load = (d: DesignDocument) => act(() => void designStore.getState().loadDesign(d));

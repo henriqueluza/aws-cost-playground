@@ -1,14 +1,15 @@
 import { AuthActions, SignInButton } from '../features/auth';
 import { CompareLink } from '../features/compare';
-import { SaveControls } from '../features/designs';
+import { DesignIdentity, SaveControls } from '../features/designs';
 import { EditorPage, keepDesignForLogin } from '../features/editor';
 import { WorkloadPanel } from '../features/workload';
 import { ThemeToggle } from '../shared/ui';
 
-/** O app compõe a barra do editor: salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
+/** O app compõe a barra do editor: nome e salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
 export function EditorRoute() {
   return (
     <EditorPage
+      identity={<DesignIdentity />}
       actions={
         <>
           <CompareLink />

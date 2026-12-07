@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Button, Dialog, Notice } from '../../../shared/ui';
+import { Button, Dialog, Menu, MenuItem, Notice } from '../../../shared/ui';
 import type { DesignDocument } from '../../../shared/lib/design';
 import { saveTextFile } from '../hooks/saveTextFile';
 import { designStore, type DesignStoreState } from '../hooks/designStore';
@@ -67,13 +67,14 @@ function ErrorDialog(props: {
   );
 }
 
-/** Abrir e baixar o design em arquivo (F7). O arquivo só toca a store depois de validado inteiro. */
-export function DesignFileActions() {
+/** Menu "Arquivo" (F7). O arquivo só toca a store depois de validado inteiro; `onNew` é do ActionBar. */
+export function DesignFileMenu({ onNew }: { onNew: () => void }) {
   const current = useDesignStore((s) => s.document);
   const loadDesign = useDesignStore((s) => s.loadDesign);
   const input = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null); // o gatilho: o foco volta a ele
   const reading = useRef(false); // uma leitura por vez
+  const { download, error: downloadError, clear: clearDownload } = useDownload();
   const [openError, setOpenError] = useState<DesignFileError | null>(null);
   const [pending, setPending] = useState<DesignDocument | null>(null);
 
@@ -107,10 +108,23 @@ export function DesignFileActions() {
         aria-label="Arquivo JSON do design"
         onChange={(event) => void handleChange(event)}
       />
-      <Button ref={opener} onClick={() => input.current?.click()}>
-        Abrir arquivo
-      </Button>
-      <DownloadDesignButton />
+      <Menu
+        label="Arquivo"
+        trigger={(props) => (
+          <Button ref={opener} {...props}>
+            Arquivo
+          </Button>
+        )}
+      >
+        <MenuItem onClick={onNew}>Novo design</MenuItem>
+        <MenuItem onClick={() => input.current?.click()}>Abrir arquivo</MenuItem>
+        <MenuItem onClick={download}>Baixar JSON</MenuItem>
+      </Menu>
+      <ErrorDialog
+        title="Não foi possível baixar o design"
+        error={downloadError}
+        onClose={clearDownload}
+      />
       <ErrorDialog
         title="Não foi possível abrir o arquivo"
         error={openError}

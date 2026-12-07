@@ -1,9 +1,11 @@
+import type { ComponentProps } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
+import { readRepoFile } from '../../../test/css';
 import { catalogOf } from '../../../test/catalogFixtures';
 import { adrExampleDesign } from '../../../test/designFixtures';
 import { catalogServices, priceCatalogKey } from '../../pricing';
@@ -49,10 +51,15 @@ function stubWidth(initial: boolean | null, roomy?: boolean) {
   };
 }
 
-function renderPage(matches: boolean | null, client?: QueryClient, roomy?: boolean) {
+function renderPage(
+  matches: boolean | null,
+  client?: QueryClient,
+  roomy?: boolean,
+  props: ComponentProps<typeof EditorPage> = {},
+) {
   const media = stubWidth(matches, roomy);
   const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter([{ path: '/', Component: EditorPage }], {
+  const router = createMemoryRouter([{ path: '/', element: <EditorPage {...props} /> }], {
     initialEntries: ['/'],
   });
   return {
@@ -95,8 +102,7 @@ describe.each([
     expect(screen.getByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('heading', { name: 'Ações' })).toBeVisible();
-    expect(within(banner).getByRole('button', { name: 'Abrir arquivo' })).toBeVisible();
-    expect(within(banner).getByRole('button', { name: 'Baixar JSON' })).toBeVisible();
+    expect(within(banner).getByRole('button', { name: 'Arquivo' })).toBeVisible();
     const paleta = screen.getByRole('complementary', { name: 'Paleta' });
     expect(within(paleta).getByRole('heading', { name: 'Paleta' })).toBeVisible();
     expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Canvas' })).toBeVisible();
@@ -288,5 +294,51 @@ describe.each([
     renderPage(matches, client);
     expect(screen.getByRole('note')).toHaveTextContent(READY_NOTICE);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('barra superior do editor (#453)', () => {
+  const slots = { identity: <span>Design de teste</span>, actions: <button>Salvar</button> };
+
+  it('marca (link para /), grupo do design, Arquivo e ações do app, nessa ordem', () => {
+    renderPage(true, undefined, undefined, slots);
+    const bar = screen.getByRole('banner');
+    const group = within(bar).getByRole('group', { name: 'Design' });
+    const brand = within(bar).getByRole('link', { name: 'Cost Playground for AWS' });
+    expect(brand).toHaveAttribute('href', '/');
+    const order = [
+      brand,
+      within(group).getByText('Design de teste'),
+      within(group).getByRole('combobox', { name: 'Região' }),
+      within(group).getByRole('group', { name: 'Histórico' }),
+      within(bar).getByRole('button', { name: 'Arquivo' }),
+      within(bar).getByRole('button', { name: 'Salvar' }),
+    ];
+    order.slice(1).forEach((el, i) => {
+      expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  });
+
+  it.each(['ActionBar', 'EditorPage', 'SaveControls'])(
+    'o CSS da barra (%s) só usa tokens: sem hex nem px literal',
+    (name) => {
+      const dir = name === 'SaveControls' ? 'designs' : 'editor';
+      const css = readRepoFile(`web/src/features/${dir}/ui/${name}.module.css`)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/@media[^{]*/g, '')
+        .replace(
+          /--[\w-]+:[^;]+;|text-(?:decoration-thickness|underline-offset):[^;]+;|\b1px\b/g,
+          '',
+        );
+      expect(css.match(/#[0-9a-f]{3,8}\b|\b\d+px\b/gi) ?? []).toEqual([]);
+    },
+  );
+
+  it('Ctrl+Z desfaz com o foco no gatilho do menu fechado', async () => {
+    renderPage(true);
+    designStore.getState().setRegion('sa-east-1');
+    screen.getByRole('button', { name: 'Arquivo' }).focus();
+    await userEvent.keyboard('{Control>}z{/Control}');
+    expect(designStore.getState().document.region).toBe('us-east-1');
   });
 });

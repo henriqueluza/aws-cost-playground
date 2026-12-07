@@ -13,8 +13,8 @@ async function signedIn(page: Page, baseURL: string | undefined): Promise<MockBa
   if (baseURL === undefined) throw new Error('baseURL não configurada');
   const backend = await mockBackend(page, baseURL);
   await page.goto('/playground');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).first().click();
-  await expect(page.getByRole('link', { name: `Conta de ${E2E_EMAIL}` })).toBeVisible();
+  await page.locator('header').getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page.getByRole('button', { name: `Conta de ${E2E_EMAIL}` })).toBeVisible();
   return backend;
 }
 
@@ -168,7 +168,8 @@ test('excluir a conta encerra a sessão', async ({ page, baseURL }) => {
   await saveAs(page, 'Some com a conta');
   expect(backend.designs).toHaveLength(1);
 
-  await page.getByRole('link', { name: `Conta de ${E2E_EMAIL}` }).click();
+  await page.getByRole('button', { name: `Conta de ${E2E_EMAIL}` }).click();
+  await page.getByRole('menuitem', { name: 'Conta' }).click();
   await expect(page.getByRole('heading', { name: 'Conta', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Excluir minha conta…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Excluir a conta para sempre?' });
@@ -178,8 +179,10 @@ test('excluir a conta encerra a sessão', async ({ page, baseURL }) => {
   await confirm.click();
 
   // A sessão acaba: volta ao editor sem conta e o botão de entrar reaparece.
-  await expect(page.getByRole('button', { name: 'Entrar', exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: `Conta de ${E2E_EMAIL}` })).toHaveCount(0);
+  await expect(
+    page.locator('header').getByRole('button', { name: 'Entrar', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: `Conta de ${E2E_EMAIL}` })).toHaveCount(0);
   expect(backend.accountDeleted()).toBe(true);
   expect(backend.designs).toHaveLength(0);
   expect(backend.revoked()).toBe(1);

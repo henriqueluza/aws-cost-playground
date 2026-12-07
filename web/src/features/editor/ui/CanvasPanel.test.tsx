@@ -9,6 +9,7 @@ import { designStore } from '../hooks/designStore';
 import { BLOCK_DRAG_MIME } from '../model/palette';
 import { EMPTY_STATE } from '../model/editorState';
 import { CanvasPanel } from './CanvasPanel';
+import { SERVICE_ICONS } from '../../../shared/ui';
 
 // O jsdom não mede o canvas nem preenche as coordenadas do soltar: a conversão de tela para fluxo é fixa.
 const zoom = vi.hoisted(() => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), fitView: vi.fn() }));
@@ -44,12 +45,23 @@ function renderCanvas(label?: string) {
 
 afterEach(() => designStore.setState(EMPTY_STATE));
 
+const OFFICIAL_ICONS = [SERVICE_ICONS['aws.lambda'], SERVICE_ICONS['aws.s3']].sort();
+const imageSources = (container: HTMLElement) =>
+  [...container.querySelectorAll('img')].map((img) => img.getAttribute('src')).sort();
+
 describe('CanvasPanel', () => {
   it('desenha o client e os blocos do design, cada um com nome acessível', async () => {
     renderCanvas();
     expect(await screen.findByLabelText(/^Lambda, API handler, Computação/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^S3, Uploads, Dados/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Internet/)).toBeInTheDocument();
+  });
+
+  it('o nó não tem botão de informação: o "i" fica na paleta e no inspetor', async () => {
+    renderCanvas();
+    const node = await screen.findByLabelText(/^Lambda, API handler, Computação/);
+    expect(within(node).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sobre / })).toBeNull();
   });
 
   it('legenda dos tipos de conexão em texto, com o traçado de cada um', async () => {
@@ -73,14 +85,16 @@ describe('CanvasPanel', () => {
     const { container } = renderCanvas(EVIL);
     const node = await screen.findByLabelText(new RegExp('^Lambda,'));
     expect(node).toHaveTextContent(EVIL);
-    expect(container.querySelector('img')).toBeNull();
+    // a única <img> é o ícone oficial: o rótulo não cria nenhuma
+    expect(imageSources(container)).toEqual([SERVICE_ICONS['aws.lambda']]);
   });
 
   it('reage à store: mostra o custo no nó e o bloco que entra', async () => {
     const { container } = renderCanvas();
     expect(await screen.findByLabelText(/^S3,/)).toHaveTextContent('—');
     const icons = [...container.querySelectorAll<SVGElement>('.react-flow__node svg')];
-    expect(icons.map((svg) => svg.dataset.icon).sort()).toEqual(['compute', 'data', 'globe']);
+    expect(icons.map((svg) => svg.dataset.icon)).toEqual(['globe']);
+    expect(imageSources(container)).toEqual(OFFICIAL_ICONS);
     expect(screen.getByLabelText(/^Lambda,/)).toHaveTextContent(/Lambda · \S/);
     const { document } = designStore.getState();
     const extra = { ...document.blocks[0]!, id: 'blk_extra', label: 'Outra' };

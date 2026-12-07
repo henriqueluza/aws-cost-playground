@@ -12,7 +12,9 @@ import {
 import styles from './EditorPage.module.css';
 import palette from './PalettePanel.module.css';
 import { Icon } from './CategoryIcon';
+import { InfoButton } from './InfoButton';
 import { GripIcon, GroupIcon } from './PaletteIcons';
+import { ServiceIcon } from './serviceIcons/ServiceIcon';
 
 const GROUPS = buildPalette();
 const TOTAL = GROUPS.reduce((sum, group) => sum + group.items.length, 0);
@@ -39,7 +41,8 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
   const visible = groups.flatMap((group) => group.items);
   const tabStop = visible.find((item) => item.type === current)?.type ?? visible[0]?.type;
 
-  const items = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('button') ?? []);
+  const items = () =>
+    Array.from(listRef.current?.querySelectorAll<HTMLElement>('button[draggable]') ?? []);
 
   const onSearch = (value: string) => {
     setQuery(value);
@@ -137,11 +140,12 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
           groups.map((group) => (
             <div key={group.id} className={palette.group}>
               <h3 id={`${hintId}-${group.id}`} className={palette.groupTitle}>
+                <GroupIcon group={group.id} />
                 {group.label}
               </h3>
               <ul className={palette.list} aria-labelledby={`${hintId}-${group.id}`}>
                 {group.items.map((item) => (
-                  <li key={item.type}>
+                  <li key={item.type} className={palette.row}>
                     <button
                       type="button"
                       className={palette.item}
@@ -158,13 +162,19 @@ export function PalettePanel({ onCollapse }: { onCollapse?: () => void } = {}) {
                       onDragEnd={() => setDragging(null)}
                     >
                       <span className={palette.tile}>
-                        <GroupIcon group={group.id} />
+                        <ServiceIcon type={item.type} />
                       </span>
                       <span className={palette.name}>{item.name}</span>
                       <span className={palette.grip}>
                         <GripIcon />
                       </span>
                     </button>
+                    <InfoButton
+                      type={item.type}
+                      name={item.name}
+                      align="end"
+                      tabIndex={item.type === tabStop ? 0 : -1}
+                    />
                   </li>
                 ))}
               </ul>
