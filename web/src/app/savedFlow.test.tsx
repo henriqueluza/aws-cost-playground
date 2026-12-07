@@ -51,7 +51,7 @@ const wouldWarnOnUnload = () => {
 };
 
 /** A rota do editor chega sob demanda: espera a barra dele antes de agir. */
-const editorReady = () => screen.findByRole('button', { name: 'Arquivo', exact: true });
+const editorReady = () => screen.findByRole('button', { name: 'Arquivo' });
 
 async function saveAs(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole('button', { name: 'Salvar' }));
