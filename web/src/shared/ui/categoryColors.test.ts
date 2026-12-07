@@ -47,3 +47,31 @@ describe.each(Object.entries(THEMES))('cores de categoria no tema %s', (_, theme
     }
   });
 });
+
+/** Hex do fundo dos ícones no pacote oficial (`Icon-package_07312026`). */
+const OFFICIAL: Record<string, string> = {
+  compute: '#ed7100',
+  storage: '#7aa116',
+  database: '#c925d1',
+  networking: '#8c4fff',
+  integration: '#e7157b',
+  security: '#dd344c',
+  management: '#e7157b',
+  devtools: '#c925d1',
+};
+
+/** Matiz HSL em graus. */
+function hue(hex: string): number {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const radians = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
+  return ((radians * 180) / Math.PI + 360) % 360;
+}
+
+describe.each(Object.entries(THEMES))('alinhamento ao pacote oficial no tema %s', (_, theme) => {
+  it.each(CATEGORIES)('%s: a cor forte mantém o matiz do ícone', (category) => {
+    const difference = Math.abs(
+      hue(theme[`--cat-${category}-ink`] ?? '') - hue(OFFICIAL[category]!),
+    );
+    expect(Math.min(difference, 360 - difference)).toBeLessThanOrEqual(3);
+  });
+});
