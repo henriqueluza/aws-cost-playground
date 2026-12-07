@@ -1,4 +1,3 @@
-import type { BlockType } from '../../../pricing';
 import lambda from './lambda.svg';
 import s3 from './s3.svg';
 import sqs from './sqs.svg';
@@ -21,7 +20,8 @@ import cloudformation from './cloudformation.svg';
 import ecs from './ecs.svg';
 
 /** Ícone oficial de cada serviço (AWS Architecture Icons; origem em `origin.json`). */
-export const SERVICE_ICONS: Readonly<Record<BlockType, string>> = {
+/** As chaves são os tipos de bloco do contrato; `serviceIcons.test.ts` confere os 20. */
+export const SERVICE_ICONS = {
   'aws.lambda': lambda,
   'aws.s3': s3,
   'aws.sqs': sqs,
@@ -42,4 +42,4 @@ export const SERVICE_ICONS: Readonly<Record<BlockType, string>> = {
   'aws.iam': iam,
   'aws.cloudformation': cloudformation,
   'aws.ecs': ecs,
-};
+} as const satisfies Readonly<Record<string, string>>;

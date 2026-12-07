@@ -1,0 +1,170 @@
+/* docs/design/references-landing.md, seções 2 a 4. Só tokens do DESIGN.md. */
+
+.section {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-7) var(--page-pad) 0;
+}
+
+.heading,
+.groupTitle,
+.step p,
+.note,
+.prose p {
+  margin: 0;
+}
+
+.heading {
+  font-size: var(--fs-read-title);
+  line-height: var(--lh-read-title);
+  font-weight: var(--fw-semibold);
+  text-wrap: balance;
+  max-width: var(--measure-read);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.note {
+  max-width: var(--measure-read);
+  color: var(--muted);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+/* Como funciona: a cota da marca, uma por etapa, de larguras iguais. */
+.steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding-top: var(--space-4);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+.step p {
+  color: var(--muted);
+}
+
+.step::before,
+.step::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.step::before {
+  top: 0;
+  height: var(--space-2);
+  border-inline: var(--border-width) solid var(--text);
+}
+
+.step::after {
+  top: var(--space-1);
+  border-top: var(--border-width) solid var(--text);
+}
+
+/* Serviços: tabela de um só tamanho, agrupada por categoria. */
+.groups {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.groupTitle {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+.services {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-table);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.service img {
+  flex: none;
+  display: block;
+  width: var(--tile-node);
+  height: var(--tile-node);
+}
+
+/* A estimativa: o texto à esquerda, os fatos ao lado. */
+.estimate {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure-read);
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+
+@media (min-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .estimate {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    gap: var(--space-7);
+  }
+}

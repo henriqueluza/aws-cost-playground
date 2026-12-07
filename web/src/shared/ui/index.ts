@@ -16,4 +16,5 @@ export { Dialog, type DialogProps } from './Dialog';
 export { Popover, type PopoverProps } from './Popover';
 export type { FloatingTriggerProps } from './Floating';
 export { ThemeToggle, useTheme } from './ThemeToggle';
+export { SERVICE_ICONS } from './serviceIcons/serviceIcons';
 export { BrandMark, type BrandMarkProps } from './BrandMark';

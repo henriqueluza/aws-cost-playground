@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import type { BlockType } from '../../../pricing';
-import { SERVICE_ICONS } from './serviceIcons';
+import { SERVICE_ICONS } from '../../../../shared/ui';
 import styles from './ServiceIcon.module.css';
 
 /** Ícone oficial do serviço, decorativo: o nome acessível vem do elemento que o contém. */

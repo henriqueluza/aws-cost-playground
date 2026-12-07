@@ -1,0 +1,70 @@
+/* docs/design/references-landing.md, "Rodapé": a marca ampliada, links e o aviso. */
+
+.footer {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  padding: var(--space-7) var(--page-pad);
+  color: var(--text);
+}
+
+/* A marca, construída grande: o SVG inline do BrandMark, sem texto. */
+.mark svg {
+  width: 96px;
+  height: 96px;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  align-content: end;
+  max-width: var(--measure-read);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.links a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+@media (pointer: coarse) {
+  .links a {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .footer {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+
+  .body {
+    justify-self: end;
+  }
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
-const ORIGIN = new URL('../src/features/editor/ui/serviceIcons/origin.json', import.meta.url);
+const ORIGIN = new URL('../src/shared/ui/serviceIcons/origin.json', import.meta.url);
 
 type Origin = {
   package: string;
