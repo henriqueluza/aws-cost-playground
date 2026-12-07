@@ -5,6 +5,7 @@ import narrowDark from './captures/narrow-dark.webp';
 import narrowLight from './captures/narrow-light.webp';
 import wideDark from './captures/wide-dark.webp';
 import wideLight from './captures/wide-light.webp';
+import { LandingFooter } from './LandingFooter';
 import { EstimateNotes, HowItWorks, ServicesCovered } from './Sections';
 import styles from './LandingPage.module.css';
 
@@ -70,6 +71,7 @@ export function LandingPage({ account }: LandingPageProps) {
         <ServicesCovered />
         <EstimateNotes />
       </main>
+      <LandingFooter />
     </div>
   );
 }

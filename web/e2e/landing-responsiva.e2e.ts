@@ -66,10 +66,39 @@ for (const width of [360, 1440, 1920]) {
   });
 }
 
+/** Critérios da #469: o rodapé cabe na largura e os links levam às páginas que existem. */
+for (const width of [360, 1440, 1920]) {
+  test(`o rodapé em ${width}px mostra o aviso de não afiliação sem rolar na horizontal`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByText(/não é afiliado, patrocinado nem endossado/)).toBeInViewport();
+    const box = await footer.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+}
+
+for (const [link, heading] of [
+  ['Privacidade', 'Política de privacidade'],
+  ['Termos', 'Termos de uso'],
+] as const) {
+  test(`o link "${link}" do rodapé abre a página`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: link }).click();
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  });
+}
+
 test('a landing passa no axe (contraste incluso), claro e escuro', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('region', { name: 'O que a estimativa é, e o que não é' })
-    .scrollIntoViewIfNeeded();
-  await expectNoSeriousA11yViolations(page, 'landing com as seções de texto e os serviços');
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+  await expectNoSeriousA11yViolations(page, 'landing completa, com o rodapé');
 });
