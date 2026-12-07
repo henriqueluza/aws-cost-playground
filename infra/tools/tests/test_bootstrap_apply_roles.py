@@ -29,7 +29,7 @@ IAM_RESOURCES = {
 FORBIDDEN = ("AdministratorAccess", "managed_policy_arns", "inline_policy")
 RESOURCE = re.compile(r'^resource\s+"(aws_iam_\w+)"\s+"(\w+)"', re.M)
 # Identidade que o apply não pode perder: o papel, o limite de permissões dos papéis que ele cria
-# e a política de escrita por nome. O papel `prices` é identidade do workflow de preços.
+# e a política de escrita por nome. Os papéis `prices` e `plan` são identidade dos seus workflows (#418).
 PROTECTED = {
     "o papel apply": ("aws_iam_role", "apply"),
     "o limite de permissões": ("aws_iam_policy", "apply_boundary"),
@@ -37,9 +37,12 @@ PROTECTED = {
     "o papel prices": ("aws_iam_role", "prices"),
     "a política de escrita por ID": ("aws_iam_policy", "apply_id"),
     "o papel vinculado a serviço do API Gateway": ("aws_iam_service_linked_role", "apigateway"),
+    "o papel plan": ("aws_iam_role", "plan"),
 }
 # O trust do papel `prices` fixa o arquivo de workflow (#327): o caminho tem de existir no repositório.
 REPO = BOOTSTRAP.parents[1]
+# Nos papéis apply o caminho de cada ambiente fica no local `apply_workflow` (#418).
+APPLY_WORKFLOW = re.compile(r'^\s*(\w+)\s*=\s*"(\.github/workflows/[^"]+)"', re.M)
 JOB_WORKFLOW_REF = re.compile(r':job_workflow_ref"\s*=\s*"\$\{local\.github_owner\}/\$\{local\.github_repo\}/([^"@]+)@refs/heads/main"')
 # O nome do bucket do site é fixado em `named.tf` e definido de verdade em cada ambiente.
 ENVS = Path(__file__).resolve().parents[2] / "envs"
@@ -133,6 +136,12 @@ def trusted_workflow_paths(prices_tf: str) -> list[str]:
     return JOB_WORKFLOW_REF.findall(prices_tf)
 
 
+def apply_workflow_paths(apply_tf: str) -> dict[str, str]:
+    """Caminho de workflow que o trust de cada papel apply aceita, por ambiente (local `apply_workflow`)."""
+    block = re.search(r"apply_workflow\s*=\s*\{(.*?)\}", apply_tf, re.S)
+    return dict(APPLY_WORKFLOW.findall(block.group(1))) if block else {}
+
+
 def missing_imports(tf: str, readme: str) -> list[str]:
     """Recursos de IAM sem linha na tabela de import do README ("Estado deste diretório")."""
     rows = "\n".join(line for line in readme.splitlines() if line.startswith("| `aws_"))
@@ -156,6 +165,7 @@ class BootstrapApplyRolesTest(unittest.TestCase):
             "o papel prices precisa de prevent_destroy = true",
             "a política de escrita por ID precisa de prevent_destroy = true",
             "o papel vinculado a serviço do API Gateway precisa de prevent_destroy = true",
+            "o papel plan precisa de prevent_destroy = true",
         ]
         self.assertEqual(violations(HOSTILE), expected)
 
@@ -229,3 +239,13 @@ class BootstrapApplyRolesTest(unittest.TestCase):
         self.assertTrue((REPO / paths[0]).is_file())
         hostile = '"${local.oidc_host}:job_workflow_ref" = "${local.github_owner}/${local.github_repo}/x.yml@refs/heads/dev"'
         self.assertEqual(trusted_workflow_paths(hostile), [])
+
+    def test_trust_dos_papeis_apply_aponta_para_o_workflow_de_deploy_que_existe(self) -> None:
+        # Renomear ou mover um workflow de deploy sem mudar o trust trancaria o papel (#418).
+        paths = apply_workflow_paths((BOOTSTRAP / "apply.tf").read_text())
+        expected = {"staging": ".github/workflows/deploy-staging.yml", "production": ".github/workflows/deploy-production.yml"}
+        self.assertEqual(paths, expected)
+        for path in paths.values():
+            with self.subTest(caminho=path):
+                self.assertTrue((REPO / path).is_file())
+        self.assertEqual(apply_workflow_paths('locals {\n  outro = { staging = ".github/workflows/x.yml" }\n}'), {})

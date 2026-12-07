@@ -40,13 +40,43 @@ run "trust_dos_papeis_apply" {
         Action    = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:ref" = "refs/heads/main"
-            "token.actions.githubusercontent.com:sub" = "repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:${env}"
+            "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:ref"              = "refs/heads/main"
+            "token.actions.githubusercontent.com:sub"              = "repo:henriqueluza@60079862/aws-cost-playground@1463554125:environment:${env}"
+            "token.actions.githubusercontent.com:job_workflow_ref" = "henriqueluza/aws-cost-playground/.github/workflows/deploy-${env}.yml@refs/heads/main"
           }
         }
     }]]
-    error_message = "O trust do apply aceita só a branch main e o environment do próprio ambiente deste repositório, por igualdade exata."
+    error_message = "O trust do apply aceita só o workflow de deploy do próprio ambiente, na branch main e no environment do ambiente deste repositório, por igualdade exata."
+  }
+}
+
+# Casos negativos (#418): `job_workflow_ref` que outro job com o environment traria. Nenhum pode ser o valor do trust.
+run "apply_recusa_outros_workflows" {
+  command = apply
+
+  assert {
+    condition = !contains([
+      "henriqueluza/aws-cost-playground/.github/workflows/terraform.yml@refs/heads/main",         # outro workflow em main
+      "henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/main",            # outro workflow em main
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-staging.yml@refs/heads/outra",   # mesmo workflow em outro branch
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-staging.yml@refs/pull/1/merge",  # mesmo workflow em pull_request
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-production.yml@refs/heads/main", # workflow do outro ambiente
+      "henriqueluza/outro-repo/.github/workflows/deploy-staging.yml@refs/heads/main",             # outro repositório
+    ], jsondecode(aws_iam_role.apply["staging"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"])
+    error_message = "O papel apply-staging só aceita o deploy-staging.yml na branch main deste repositório."
+  }
+
+  assert {
+    condition = !contains([
+      "henriqueluza/aws-cost-playground/.github/workflows/terraform.yml@refs/heads/main",           # outro workflow em main
+      "henriqueluza/aws-cost-playground/.github/workflows/prices.yml@refs/heads/main",              # outro workflow em main
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-production.yml@refs/heads/outra",  # mesmo workflow em outro branch
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-production.yml@refs/pull/1/merge", # mesmo workflow em pull_request
+      "henriqueluza/aws-cost-playground/.github/workflows/deploy-staging.yml@refs/heads/main",      # workflow do outro ambiente
+      "henriqueluza/outro-repo/.github/workflows/deploy-production.yml@refs/heads/main",            # outro repositório
+    ], jsondecode(aws_iam_role.apply["production"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"])
+    error_message = "O papel apply-production só aceita o deploy-production.yml na branch main deste repositório."
   }
 }
 
