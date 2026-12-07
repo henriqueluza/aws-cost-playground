@@ -3,6 +3,7 @@ import contract from '../../../../../contracts/blocks.json';
 import { CLIENT_NODE_ID } from '../../../shared/lib/design';
 import { edgeKindsFor } from '../../pricing';
 import { SERVICE_INFO, SERVICE_INFO_LIMITS, type ServiceInfo } from './serviceInfo';
+import source from './serviceInfo.ts?raw';
 
 const FIELDS = ['what', 'howToUse'] as const;
 const blocks = contract.blocks;
@@ -66,10 +67,31 @@ describe('textos de ajuda dos serviços', () => {
     }
   });
 
-  it('não promete preço: sem valor, moeda, percentual, gratuidade ou economia', () => {
+  it('não fala de preço nem de custo: sem valor, moeda, cobrança, gratuidade ou economia', () => {
     const price =
-      /[$€%]|d[oó]lar|\breais\b|centavo|gr[aá]tis|gratuit|de graça|barat|econom|desconto|franquia|mais em conta|custo zero|sem custo|não custa|não cobra/iu;
+      /[$€%]|d[oó]lar|\breais\b|centavo|pre[çc]o|\bcust(?:a|am|ar|o|os)\b|cobra|\bpag(?:a|am|ue|ar|amento)s?\b|tarifa|gr[aá]tis|gratuit|de graça|barat|econ[oô]m|desconto|franquia|mais em conta/iu;
     for (const { where, text } of texts) expect(text, where).not.toMatch(price);
+    for (const promise of ['Você só paga pelo uso.', 'Tem custo baixo.', 'É mais econômico.']) {
+      expect(promise).toMatch(price);
+    }
+  });
+
+  it('é texto fixo no código: o módulo só importa tipos, sem rede, LLM ou texto montado', () => {
+    const imports = source.match(/^import\b.*$/gm) ?? [];
+    for (const line of imports) expect(line).toMatch(/^import type /);
+    expect(source).not.toMatch(
+      /\bfetch\b|XMLHttpRequest|\bimport\s*\(|\brequire\s*\(|\bawait\b|\$\{/,
+    );
+  });
+
+  // Quais campos cada modo lê: `pricing/model/blocks/dynamodb.ts` e `codepipeline.ts`.
+  it('liga cada campo ao modo que o usa, no DynamoDB e no CodePipeline', () => {
+    const dynamodb = SERVICE_INFO['aws.dynamodb'].howToUse;
+    expect(dynamodb).toMatch(/sob demanda[^;.]*leituras por mês[^;.]*escritas por mês/i);
+    expect(dynamodb).toMatch(/provisionada[^;.]*leitura provisionada[^;.]*escrita provisionada/i);
+    const codepipeline = SERVICE_INFO['aws.codepipeline'].howToUse;
+    expect(codepipeline).toMatch(/V1[^;.]*pipelines ativos/);
+    expect(codepipeline).toMatch(/V2[^;.]*minutos de execução por mês/);
   });
 
   it('diz o que configurar no bloco, conforme os campos do contrato', () => {

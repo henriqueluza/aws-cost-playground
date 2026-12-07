@@ -30,17 +30,17 @@ export const SERVICE_INFO: Readonly<Record<BlockType, ServiceInfo>> = {
   'aws.ecs': {
     what: 'Orquestra contêineres: implanta, gerencia e escala aplicações em contêineres sobre a infraestrutura de um cluster.',
     howToUse:
-      'O playground modela o ECS sobre EC2. Escolha a zona de disponibilidade, se quiser, e conecte o cluster às instâncias EC2 que o executam: a conexão vira "Executa em". Aqui as instâncias ficam em sub-rede privada: inclua um NAT Gateway no design para elas alcançarem o serviço do ECS.',
+      'O playground modela o ECS sobre EC2, com as instâncias em sub-rede privada. Escolha a zona de disponibilidade, se quiser, e conecte o cluster às instâncias EC2 que o executam: a conexão vira "Executa em". Inclua um NAT Gateway no design para elas alcançarem o serviço do ECS.',
   },
   'aws.s3': {
     what: 'Armazena arquivos como objetos em buckets, em qualquer volume. Serve para sites estáticos, backups, imagens e dados de aplicação.',
     howToUse:
-      'Escolha a classe de armazenamento e informe o armazenamento e as requisições PUT e GET por mês. Conecte ao CloudFront para distribuir o conteúdo, ou a blocos como Lambda e EC2 que leem e gravam arquivos.',
+      'Escolha a classe de armazenamento e informe o armazenamento, as requisições PUT por mês (gravações) e as requisições GET por mês (leituras). Conecte ao CloudFront para distribuir o conteúdo, ou a blocos como Lambda e EC2 que leem e gravam arquivos.',
   },
   'aws.dynamodb': {
     what: 'Banco de dados NoSQL de chave-valor e de documentos, gerenciado pela AWS e sem servidor para administrar, com resposta rápida em qualquer escala.',
     howToUse:
-      'Escolha o modo de capacidade. Em sob demanda, informe as leituras e as escritas por mês; em provisionada, a leitura e a escrita provisionadas. Informe também o armazenamento. Conecte a tabela aos blocos que a acessam, como Lambda ou EC2.',
+      'Escolha o modo de capacidade. Em sob demanda, informe as leituras por mês e as escritas por mês; em provisionada, a leitura provisionada e a escrita provisionada. Informe também o armazenamento. Conecte a tabela aos blocos que a acessam, como Lambda ou EC2.',
   },
   'aws.rds': {
     what: 'Banco de dados relacional gerenciado: a AWS cuida dos backups, das atualizações de software e da recuperação de falhas em mecanismos como PostgreSQL e MySQL.',
@@ -70,7 +70,7 @@ export const SERVICE_INFO: Readonly<Record<BlockType, ServiceInfo>> = {
   'aws.nat-gateway': {
     what: 'Permite que recursos em sub-redes privadas iniciem conexões com a internet, sem que a internet consiga iniciar conexões com eles.',
     howToUse:
-      'Informe os dados processados por mês. Conecte ao NAT Gateway os blocos que usam a saída por ele, como EC2 e ECS. Um cluster ECS sobre EC2 precisa de um NAT Gateway no design.',
+      'Informe os dados processados por mês. Conecte ao NAT Gateway os blocos que usam a saída por ele, como EC2 e ECS. No playground, um cluster ECS sobre EC2 precisa de um NAT Gateway no design.',
   },
   'aws.route53': {
     what: 'Serviço de DNS: traduz nomes de domínio, como exemplo.com, nos endereços dos recursos que atendem o site ou a API.',
@@ -80,7 +80,7 @@ export const SERVICE_INFO: Readonly<Record<BlockType, ServiceInfo>> = {
   'aws.waf': {
     what: 'Firewall de aplicação web: inspeciona as requisições HTTP e HTTPS e libera ou bloqueia cada uma conforme as regras que você define.',
     howToUse:
-      'Informe as ACLs web, o total de regras e as requisições por mês que ele inspeciona. Conecte o WAF ao recurso que ele protege, como CloudFront ou ALB.',
+      'Informe o número de ACLs web, o total de regras e as requisições por mês que ele inspeciona. Conecte o WAF ao recurso que ele protege, como CloudFront ou ALB.',
   },
   'aws.cognito': {
     what: 'Cadastro e login de usuários para aplicações web e móveis, com diretório próprio de usuários e emissão de tokens de acesso.',
@@ -105,7 +105,7 @@ export const SERVICE_INFO: Readonly<Record<BlockType, ServiceInfo>> = {
   'aws.cloudtrail': {
     what: 'Registra como eventos as ações feitas na conta da AWS: quem fez, o que fez, em qual recurso e quando. Serve para auditoria e para analisar a atividade da conta.',
     howToUse:
-      'Informe as trilhas e os eventos de gerenciamento e de dados por mês. A única conexão aceita é a de logs para o CloudWatch, que representa o envio dos eventos para lá.',
+      'Informe as trilhas, os eventos de gerenciamento por mês e os eventos de dados por mês. A única conexão aceita é a de logs para o CloudWatch, que representa o envio dos eventos para lá.',
   },
   'aws.cloudformation': {
     what: 'Infraestrutura como código: você descreve os recursos em um modelo e a AWS os cria, altera e remove juntos, como uma pilha.',
