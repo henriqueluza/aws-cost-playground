@@ -1,11 +1,11 @@
 ---
-name: AWS Cost Playground
+name: Cost Playground for AWS
 description: Prancha de arquitetura AWS com o custo mensal escrito no próprio desenho.
 ---
 
 <!-- SEED: definido antes da implementação (Issue #4). Quando existir código em web/, rode `impeccable document` em modo scan para levar os tokens reais ao frontmatter e gerar .impeccable/design.json. -->
 
-# Design System: AWS Cost Playground
+# Design System: Cost Playground for AWS
 
 Fonte da verdade visual do `web/`. Os blocos `css` deste arquivo são os tokens normativos: `web/src/shared/ui/tokens.css` é a cópia literal deles, sem mudar nomes nem valores; edite os dois juntos (um teste compara os dois). Os nomes seguem `assets/app.css` da skill `design-taste-frontend`, para que o CSS base dela sirva sem renomear nada. Produto, público e escopo estão em [PRODUCT.md](PRODUCT.md) e no [PRD](docs/product/aws-cost-playground/PRD.md); aqui só entra o que é visual.
 
