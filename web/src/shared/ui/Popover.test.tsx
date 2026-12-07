@@ -126,6 +126,9 @@ describe('Popover', () => {
     expect(css()['@media (prefers-reduced-motion: reduce) .panel']).toMatchObject({
       animation: 'none',
     });
+    expect(css()['.panel a']).toMatchObject({ color: 'var(--accent)' });
+    expect(css()['.panel > :first-child']).toMatchObject({ 'margin-block-start': '0' });
+    expect(css()['.panel > :last-child']).toMatchObject({ 'margin-block-end': '0' });
     for (const decls of Object.values(css())) {
       for (const value of Object.values(decls)) expect(value).not.toMatch(/#|\d\s*px\b/);
     }

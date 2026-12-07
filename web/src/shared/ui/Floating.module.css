@@ -27,6 +27,25 @@
   animation: panelIn var(--t-ui) var(--ease-out);
 }
 
+.panel > :first-child {
+  margin-block-start: 0;
+}
+
+.panel > :last-child {
+  margin-block-end: 0;
+}
+
+/* DESIGN.md, "Links": os de dentro de painéis também. */
+.panel a {
+  color: var(--accent);
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: var(--focus-offset);
+}
+
+.panel a:hover {
+  text-decoration-thickness: calc(2 * var(--border-width));
+}
+
 /* No escuro a sombra quase não aparece: o que flutua sobe de tom e ganha borda. */
 :global(:root[data-theme='dark']) .panel {
   background-color: var(--raised);
