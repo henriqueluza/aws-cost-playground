@@ -16,6 +16,8 @@ type AxeWindow = { axe?: { run: () => Promise<{ violations: Violation[] }> } };
 export async function expectNoSeriousA11yViolations(page: Page, screen: string): Promise<void> {
   if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ path: AXE_SCRIPT });
   for (const theme of THEMES) {
+    // Escolha gravada vale mais que o sistema e anularia a emulação: parte sem ela.
+    await page.evaluate(() => window.localStorage.removeItem('acp-theme'));
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const violations = await page.evaluate(async () => {

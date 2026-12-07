@@ -66,6 +66,7 @@ describe('routes', () => {
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Comparar' })).toHaveAttribute('href', '/comparar');
+    expect(screen.getByRole('button', { name: /^Usar tema (claro|escuro)$/ })).toBeInTheDocument();
     expect(auth.service.signIn).not.toHaveBeenCalled();
     expect(auth.service.getAccessToken).not.toHaveBeenCalled();
   });
