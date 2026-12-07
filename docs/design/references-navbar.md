@@ -9,3 +9,7 @@ Galeria: navbar.gallery, vista em 07/12/2026 pelo WebFetch. A galeria só expõe
 | [Velt](https://velt.dev/) (Mega Menu) | Mega menu de marketing | Não se aplica: barra de ferramenta, três itens, nada de painel largo |
 
 **Decisão:** marca à esquerda, grupo do design a seguir, ações secundárias num menu "Arquivo", um primário ("Salvar") na ponta direita; grupos por espaço, sem divisórias.
+
+## Conta (#454)
+
+Mesma limitação da galeria (só nome, URL e tipo; a home é o que o `curl` alcança, as fichas das barras não): nada estrutural foi inventado. Padrão adotado por Jakob e pelo que a galeria mostra em barras de produto: a conta é o último item antes do controle de tema, um gatilho com o nome da pessoa que abre um menu curto (Conta, Sair). Sem avatar e sem ícone: o e-mail é o identificador.

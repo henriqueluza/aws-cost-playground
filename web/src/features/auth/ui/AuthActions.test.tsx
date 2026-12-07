@@ -88,18 +88,78 @@ describe('AuthActions', () => {
     expect(auth.service.signIn).toHaveBeenCalledTimes(2);
   });
 
-  it('com sessão: o e-mail leva à conta e Sair encerra a sessão uma vez', async () => {
+  it('com sessão: o e-mail é o gatilho do menu, sem Entrar nem Sair soltos', async () => {
     const auth = fakeAuth(USER);
     const { container } = mount(auth);
     await expectNoAxeViolations(container);
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Conta de pessoa@example.com' })).toHaveAttribute(
-      'href',
-      '/conta',
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Saindo…' }));
+    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: 'Conta de pessoa@example.com' });
+    expect(trigger).toHaveTextContent('pessoa@example.com');
+    expect(trigger).toHaveAttribute('title', 'Conta de pessoa@example.com');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    await userEvent.click(trigger);
+    const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(items).toEqual(['Conta', 'Sair']);
+    await expectNoAxeViolations(container);
+  });
+
+  it('Conta navega pelo roteador, sem recarregar a página', async () => {
+    const auth = fakeAuth(USER);
+    mount(auth);
+    const marker = document.createElement('div');
+    document.body.append(marker); // sobrevive a uma navegação do roteador, não a um reload
+    await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Conta' }));
+    expect(await screen.findByRole('heading', { name: 'Conta' })).toBeInTheDocument();
+    expect(marker.isConnected).toBe(true);
+    marker.remove();
+  });
+
+  it('Sair encerra a sessão uma vez, mesmo com o segundo clique', async () => {
+    const auth = fakeAuth(USER);
+    mount(auth);
+    await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sair' }));
+    const busy = screen.getByRole('button', { name: /^Conta de/ });
+    expect(busy).toHaveTextContent('Saindo…');
+    expect(screen.getByText('Saindo da conta…')).toHaveAttribute('role', 'status');
+    await userEvent.click(busy);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sair' }));
     expect(auth.service.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('o menu abre e fecha por teclado e devolve o foco ao gatilho', async () => {
+    mount(fakeAuth(USER));
+    const trigger = screen.getByRole('button', { name: 'Conta de pessoa@example.com' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('menuitem', { name: 'Conta' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Sair' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('só sub e e-mail do snapshot chegam à UI: nenhum token, nem como atributo', async () => {
+    const leaky = {
+      status: 'authenticated',
+      user: { sub: 'sub-de-teste-123', email: 'pessoa@example.com' },
+      accessToken: 'access-token-vazado',
+      refreshToken: 'refresh-token-vazado',
+    } as unknown as typeof USER;
+    mount(fakeAuth(leaky));
+    await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
+    const html = document.body.innerHTML;
+    for (const leak of ['token-vazado', 'sub-de-teste-123']) expect(html).not.toContain(leak);
+  });
+
+  it('e-mail longo corta só no CSS: o valor completo fica no DOM e no nome acessível', () => {
+    const long = `${'a'.repeat(60)}@example.com`;
+    mount(fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: long } }));
+    const trigger = screen.getByRole('button', { name: `Conta de ${long}` });
+    expect(trigger).toHaveTextContent(long);
   });
 
   it('voltar do login pelo botão do navegador (página do cache) destrava os botões', async () => {
@@ -117,27 +177,29 @@ describe('AuthActions', () => {
     );
   });
 
-  it('se Sair falhar, o botão volta a Sair', async () => {
+  it('se Sair falhar, o gatilho volta ao e-mail e Sair pode ser tentado de novo', async () => {
     const auth = fakeAuth(USER);
     auth.service.signOut.mockRejectedValueOnce(new Error('x'));
     mount(auth);
-    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByRole('button', { name: 'Sair' })).toHaveAttribute(
-      'aria-disabled',
-      'false',
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sair' }));
+    expect(await screen.findByText('pessoa@example.com')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sair' }));
+    expect(auth.service.signOut).toHaveBeenCalledTimes(2);
   });
 
-  it('sem e-mail verificado, o link diz só "Conta"', () => {
+  it('sem e-mail verificado, o rótulo é só "Conta"', () => {
     mount(fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } }));
-    expect(screen.getByRole('link', { name: 'Conta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conta' })).toHaveTextContent('Conta');
   });
 
-  it('a sessão que aparece troca Entrar por Sair', async () => {
+  it('a sessão que aparece troca Entrar pelo menu da conta', async () => {
     const auth = fakeAuth();
     mount(auth);
     await act(async () => auth.set(USER));
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conta de pessoa@example.com' })).toBeInTheDocument();
   });
 });
 

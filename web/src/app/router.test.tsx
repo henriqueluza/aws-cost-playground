@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -107,7 +107,7 @@ describe('routes', () => {
       'com sessão',
       { status: 'authenticated', user: { sub: 'u1', email: null } } as const,
       true,
-      ['Sair'],
+      ['Conta'],
     ],
   ])(
     'a barra do editor, %s, tem os botões da conta',
@@ -132,6 +132,28 @@ describe('routes', () => {
       expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
     },
   );
+
+  it.each([
+    ['anônimo', { status: 'anonymous' } as const],
+    ['logado', { status: 'authenticated', user: { sub: 'u1', email: 'p@example.com' } } as const],
+  ])('a barra do editor, %s, tem um único botão primário: Salvar', async (_name, snapshot) => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ApiProvider api={api}>
+          <AuthProvider service={fakeAuth(snapshot).service}>
+            <RouterProvider
+              router={createMemoryRouter(routes, { initialEntries: ['/playground'] })}
+            />
+          </AuthProvider>
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: 'Arquivo' });
+    const bar = within(screen.getByRole('banner')).getAllByRole('button');
+    expect(bar.filter((b) => /primary/.test(b.className)).map((b) => b.textContent)).toEqual([
+      'Salvar',
+    ]);
+  });
 
   it('Entrar, na barra, guarda o design em edição antes de ir ao login', async () => {
     const auth = fakeAuth();

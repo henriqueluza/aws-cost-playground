@@ -45,7 +45,11 @@ function ulid(counter: number): string {
 
 const base64Url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-export async function mockBackend(page: Page, siteUrl: string): Promise<MockBackend> {
+export async function mockBackend(
+  page: Page,
+  siteUrl: string,
+  email: string = E2E_EMAIL,
+): Promise<MockBackend> {
   const siteOrigin = new URL(siteUrl).origin;
   const AUTH = loginOrigin(siteUrl);
   const AUTHORITY = authorityOf(siteUrl);
@@ -113,7 +117,7 @@ export async function mockBackend(page: Page, siteUrl: string): Promise<MockBack
           exp: Math.floor(Date.now() / 1000) + 3600,
           nonce,
           token_use: 'id',
-          email: E2E_EMAIL,
+          email,
           email_verified: true,
         }),
         'assinatura',
