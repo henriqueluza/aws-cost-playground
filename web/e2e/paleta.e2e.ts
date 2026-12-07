@@ -27,4 +27,5 @@ test('a paleta colorida passa no axe (contraste incluso), claro e escuro', async
   await page.keyboard.press('ArrowDown');
   const focused = palette.locator('button:focus-visible');
   await expect(focused).toHaveCSS('outline-style', 'solid');
+  await expect(focused).not.toHaveCSS('outline-width', '0px');
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import contract from '../../../../../contracts/blocks.json';
@@ -43,6 +43,14 @@ describe('PalettePanel', () => {
       expect(icon, type).toHaveAttribute('src', SERVICE_ICONS[type as BlockType]);
     }
   });
+
+  it.each(contract.blocks.map((b) => [b.name, b.category] as const))(
+    '%s fica no bloco da categoria %s',
+    (name, category) => {
+      render(<PalettePanel />);
+      expect(screen.getByRole('button', { name })).toHaveAttribute('data-group', category);
+    },
+  );
 
   it('filtra pela busca e mostra o estado vazio, que limpa a busca', async () => {
     const user = userEvent.setup();
@@ -112,6 +120,19 @@ describe('PalettePanel', () => {
     Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
     item.dispatchEvent(event);
     expect(data).toEqual({ [BLOCK_DRAG_MIME]: 'aws.s3' });
+  });
+
+  it('marca o item arrastado e tira a marca ao soltar ou cancelar', () => {
+    render(<PalettePanel />);
+    const item = screen.getByRole('button', { name: 'Lambda' });
+    const other = screen.getByRole('button', { name: 'S3' });
+    expect(item).not.toHaveAttribute('data-dragging');
+    const dataTransfer = { setData: () => undefined, effectAllowed: '' };
+    fireEvent.dragStart(item, { dataTransfer });
+    expect(item).toHaveAttribute('data-dragging');
+    expect(other).not.toHaveAttribute('data-dragging');
+    fireEvent.dragEnd(item);
+    expect(item).not.toHaveAttribute('data-dragging');
   });
 
   it('o soltar no canvas, com o contrato de dropBlock, adiciona o bloco na posição', () => {
