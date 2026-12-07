@@ -241,3 +241,38 @@ test('em 1440x900 a paleta abre recolhida, com o botão para mostrá-la', async 
   const show = page.getByRole('button', { name: 'Mostrar a paleta' });
   await expect(show).toHaveAttribute('aria-expanded', 'false');
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`${colorScheme}: o bloco compacto tem ícone, distingue seleção, foco e arraste e passa no axe`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/playground');
+    await boxes(page);
+    const nodes = page.locator('.react-flow__node-block');
+    const look = (i: number) =>
+      nodes.nth(i).evaluate((node) => {
+        const { outlineStyle, outlineOffset, boxShadow } = getComputedStyle(
+          node.firstElementChild!,
+        );
+        return `${outlineStyle} ${outlineOffset} ${boxShadow}`;
+      });
+    await expect(nodes.nth(0).locator('img')).toBeVisible();
+    await nodes.nth(0).click();
+    await expect(nodes.nth(0)).toHaveClass(/selected/);
+    await expect(async () => {
+      await nodes.nth(3).focus();
+      await page.keyboard.press('Shift'); // uma tecla com o nó focado liga o :focus-visible
+      await expect(nodes.nth(3)).toBeFocused({ timeout: 500 });
+    }).toPass();
+    const still = [await look(2), await look(0), await look(3)];
+    await expectNoSeriousA11yViolations(page, `blocos ${colorScheme}`);
+    const { x, y } = (await nodes.nth(2).boundingBox())!;
+    await page.mouse.move(x + 30, y + 20);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 50, { steps: 5 });
+    expect(new Set([...still, await look(2)]).size).toBe(4); // repouso, seleção, foco, arraste
+    await page.mouse.up();
+  });
+}

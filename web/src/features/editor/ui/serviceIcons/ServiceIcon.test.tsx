@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ServiceIcon } from './ServiceIcon';
-import { SERVICE_ICONS } from './serviceIcons';
+import { SERVICE_ICONS } from '../../../../shared/ui';
 
 describe('ServiceIcon', () => {
   it('mostra o ícone do serviço como imagem decorativa', () => {

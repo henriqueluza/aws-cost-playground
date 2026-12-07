@@ -119,3 +119,23 @@ test('template, arrastar um nó, baixar o JSON e o main.tf, sem violação de CS
   expect(violations, 'eventos securitypolicyviolation').toEqual([]);
   expect(consoleErrors, 'erros de CSP no console').toEqual([]);
 });
+
+test('a landing em / carrega a captura sob a CSP e o CTA abre o editor', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error('baseURL não configurada');
+  const violations = await serveUnderCsp(page, csp(baseURL));
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const capture = page.getByRole('img', { name: /^Captura do playground/ });
+  await expect(capture).toBeVisible();
+  await expect
+    .poll(() => capture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+
+  await page.getByRole('main').getByRole('link', { name: 'Abrir o playground' }).click();
+  await expect(page).toHaveURL('/playground');
+  expect(violations, 'eventos securitypolicyviolation').toEqual([]);
+});

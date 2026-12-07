@@ -3,9 +3,28 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../test/axe';
 import { parseCss, readRepoFile } from '../../test/css';
-import { Button, IconButton } from './Button';
+import { MemoryRouter } from 'react-router';
+import { Button, ButtonLink, IconButton } from './Button';
 
 const css = () => parseCss(readRepoFile('web/src/shared/ui/Button.module.css'));
+
+describe('ButtonLink', () => {
+  it('é um link (não um botão) com a cara da variante, sem violação de acessibilidade', async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ButtonLink to="/playground" variant="primary">
+          Abrir
+        </ButtonLink>
+        <ButtonLink to="/playground">Outro</ButtonLink>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'Abrir' });
+    expect(link).toHaveAttribute('href', '/playground');
+    // a variante muda a classe: o primário não é o secundário
+    expect(link.className).not.toBe(screen.getByRole('link', { name: 'Outro' }).className);
+    await expectNoAxeViolations(container);
+  });
+});
 
 describe('Button', () => {
   it('é type="button" por padrão, para não enviar formulário sem querer', () => {

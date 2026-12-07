@@ -3,19 +3,20 @@ import { memo, type ReactElement } from 'react';
 import { CATEGORY_LABELS, type BlockNodeData, type ClientNodeData } from '../model/canvasModel';
 import styles from './CanvasPanel.module.css';
 import { Icon } from './CategoryIcon';
+import { ServiceIcon } from './serviceIcons/ServiceIcon';
 
 export type BlockFlowNode = Node<BlockNodeData, 'block'>;
 export type ClientFlowNode = Node<ClientNodeData, 'client'>;
 
 /** Bloco do design (DESIGN.md, "Bloco no canvas"). Todo texto vem como filho React, nunca HTML. */
 export const BlockNode = memo(function BlockNode({ data }: NodeProps<BlockFlowNode>): ReactElement {
-  const { category, label, summary, cost, costZero, costNote } = data;
+  const { category, serviceType, colorCategory, label, summary, cost, costZero, costNote } = data;
   return (
-    <div className={styles.block} data-category={category ?? 'none'}>
+    <div className={styles.block} data-category={colorCategory ?? 'none'}>
       <Handle type="target" position={Position.Left} className={styles.handle} />
       <div className={styles.head}>
         <span className={styles.tile} title={category ? CATEGORY_LABELS[category] : undefined}>
-          {category && <Icon name={category} />}
+          {serviceType && <ServiceIcon type={serviceType} />}
         </span>
         <span className={styles.name} title={label}>
           {label}

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { build, type Rollup } from 'vite';
 import { describe, expect, it } from 'vitest';
-import origin from '../src/features/editor/ui/serviceIcons/origin.json';
+import origin from '../src/shared/ui/serviceIcons/origin.json';
 
 const isOutput = (r: unknown): r is Rollup.RollupOutput =>
   !!r && !Array.isArray(r) && 'output' in (r as object);

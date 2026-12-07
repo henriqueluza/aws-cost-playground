@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { act, useReducer } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +21,11 @@ describe('bootstrap', () => {
 
   it('config válida renderiza o app', async () => {
     await run(reply(JSON.stringify(valid)));
-    expect(container.querySelector('h1')).toHaveTextContent('Editor');
+    await waitFor(() =>
+      expect(container.querySelector('h1')).toHaveTextContent(
+        'Cada bloco AWS com o custo estimado',
+      ),
+    );
   });
 
   it.each([

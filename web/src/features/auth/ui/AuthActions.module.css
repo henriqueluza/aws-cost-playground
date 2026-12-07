@@ -23,6 +23,13 @@
   white-space: nowrap;
 }
 
+/* 1280px a 1439px: 160px de e-mail; com 200px o "Arquivo" encostava no "Refazer" (e2e a 1280px). */
+@media (max-width: 1439px) {
+  .who {
+    max-width: 160px;
+  }
+}
+
 @media (max-width: 1279px) {
   .who {
     max-width: calc(88px - 2 * var(--space-3));

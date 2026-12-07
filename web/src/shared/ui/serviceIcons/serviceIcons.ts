@@ -1,4 +1,3 @@
-import type { BlockType } from '../../../pricing';
 import lambda from './lambda.svg';
 import s3 from './s3.svg';
 import sqs from './sqs.svg';
@@ -20,8 +19,12 @@ import iam from './iam.svg';
 import cloudformation from './cloudformation.svg';
 import ecs from './ecs.svg';
 
-/** Ícone oficial de cada serviço (AWS Architecture Icons; origem em `origin.json`). */
-export const SERVICE_ICONS: Readonly<Record<BlockType, string>> = {
+/**
+ * Ícone oficial de cada serviço (AWS Architecture Icons; origem em `origin.json`). As chaves são
+ * os tipos de bloco do contrato; `shared` não importa `pricing`, então quem confere os 20 é
+ * `serviceIcons.test.ts`, no lugar da checagem de completude do compilador.
+ */
+export const SERVICE_ICONS = {
   'aws.lambda': lambda,
   'aws.s3': s3,
   'aws.sqs': sqs,
@@ -42,4 +45,4 @@ export const SERVICE_ICONS: Readonly<Record<BlockType, string>> = {
   'aws.iam': iam,
   'aws.cloudformation': cloudformation,
   'aws.ecs': ecs,
-};
+} as const satisfies Readonly<Record<string, string>>;

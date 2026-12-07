@@ -67,15 +67,12 @@ function ErrorDialog(props: {
   );
 }
 
-/**
- * Menu "Arquivo" da barra: Novo design, Abrir arquivo e Baixar JSON (F7). O arquivo só toca a store
- * depois de validado inteiro. `onNew` é do ActionBar, dono do diálogo de descarte.
- */
+/** Menu "Arquivo" (F7). O arquivo só toca a store depois de validado inteiro; `onNew` é do ActionBar. */
 export function DesignFileMenu({ onNew }: { onNew: () => void }) {
   const current = useDesignStore((s) => s.document);
   const loadDesign = useDesignStore((s) => s.loadDesign);
   const input = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLButtonElement>(null); // o gatilho do menu: o foco volta a ele
+  const opener = useRef<HTMLButtonElement>(null); // o gatilho: o foco volta a ele
   const reading = useRef(false); // uma leitura por vez
   const { download, error: downloadError, clear: clearDownload } = useDownload();
   const [openError, setOpenError] = useState<DesignFileError | null>(null);

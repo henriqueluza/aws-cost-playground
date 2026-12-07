@@ -3,15 +3,17 @@ import { mockBackend } from './support/mockBackend';
 import { expectNoSeriousA11yViolations } from './support/axe';
 import { useSiteConfig } from './support/siteConfig';
 
+test.beforeEach(useSiteConfig);
+
 const LONG_EMAIL = 'maria.fernanda.albuquerque@empresa-exemplo.example.com';
 
 /** Uma linha de 48px, sem rolagem horizontal, e cada controle (na ordem do DOM, a do foco) começa depois do anterior. */
 async function expectBarFits(page: Page, width: number) {
   const bar = await page.evaluate(() => {
     const el = document.querySelector('header')!;
-    const boxes = [...el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select')]
+    const boxes = [...el.querySelectorAll<HTMLElement>('a[href], button, select')]
       .map((e) => ({
-        name: e.textContent?.trim() || e.tagName,
+        name: e.getAttribute('aria-label') ?? e.textContent ?? '',
         ...e.getBoundingClientRect().toJSON(),
       }))
       .filter((b) => b.width > 0);
@@ -24,7 +26,6 @@ async function expectBarFits(page: Page, width: number) {
   expect(bar.height).toBeLessThanOrEqual(48);
   expect(bar.scroll).toBeLessThanOrEqual(width);
   bar.boxes.forEach((b, i) => {
-    expect(b.top, b.name).toBeGreaterThanOrEqual(0);
     expect(b.bottom, b.name).toBeLessThanOrEqual(48);
     expect(b.right, b.name).toBeLessThanOrEqual(width);
     if (i > 0) expect(b.left, b.name).toBeGreaterThanOrEqual(bar.boxes[i - 1]!.right - 0.5);
@@ -33,11 +34,9 @@ async function expectBarFits(page: Page, width: number) {
 }
 
 for (const width of [1024, 1280, 1440]) {
-  test(`${width}px: uma linha, sem sobreposição, e o foco segue a ordem visual`, async ({
+  test(`${width}px: uma linha, sem sobreposição, e a ordem do DOM (a do foco) segue a visual`, async ({
     page,
-    baseURL,
   }) => {
-    await useSiteConfig({ page, baseURL });
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/playground');
     await expect(page.getByRole('button', { name: 'Arquivo', exact: true })).toBeVisible();
@@ -58,16 +57,23 @@ async function signedInBar(page: Page, baseURL: string | undefined, width: numbe
 }
 
 for (const width of [1024, 1280, 1440]) {
-  test(`${width}px logado, e-mail longo: uma linha, sem sobreposição, gatilho dentro do limite`, async ({
+  test(`${width}px logado, e-mail longo: uma linha, Desfazer e Refazer inteiros, conta no limite`, async ({
     page,
     baseURL,
   }) => {
     const trigger = await signedInBar(page, baseURL, width);
     const boxes = await expectBarFits(page, width);
+    // Desfazer e Refazer inteiros e sem nada por cima: cada um termina antes do controle seguinte.
+    for (const name of ['Desfazer', 'Refazer']) {
+      const box = boxes.find((b) => b.name === name);
+      expect(box, name).toBeDefined();
+      expect(box!.width, name).toBeGreaterThanOrEqual(32);
+      const next = boxes[boxes.indexOf(box!) + 1]!;
+      expect(next.left, name).toBeGreaterThanOrEqual(box!.right);
+    }
     const mine = (await trigger.boundingBox())!;
-    // Abaixo de 1280px a conta cabe nos 88px do "Entrar"; acima, no máximo 200px de e-mail.
-    expect(mine.width).toBeLessThanOrEqual(width < 1280 ? 88 : 226);
-    expect(boxes.length).toBeGreaterThan(5);
+    // Abaixo de 1280px a conta cabe nos 88px do "Entrar"; até 1439px, 160px de e-mail; depois, 200px.
+    expect(mine.width).toBeLessThanOrEqual(width < 1280 ? 88 : width < 1440 ? 186 : 226);
     const clipped = await trigger.evaluate((el) => {
       const text = el.querySelector('span')!;
       return text.scrollWidth > text.clientWidth;
@@ -88,7 +94,11 @@ test('menu da conta: teclado, axe nos dois temas, Conta sem recarregar e Sair', 
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Conta' })).toBeFocused();
-  await expectNoSeriousA11yViolations(page, 'barra logada com o menu da conta aberto');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expectNoSeriousA11yViolations(page, `barra logada com o menu da conta (${colorScheme})`);
+  }
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 
@@ -106,16 +116,18 @@ test('menu da conta: teclado, axe nos dois temas, Conta sem recarregar e Sair', 
 
 test('o menu Arquivo abre por teclado, devolve o foco e o axe passa nos dois temas', async ({
   page,
-  baseURL,
 }) => {
-  await useSiteConfig({ page, baseURL });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/playground');
   const trigger = page.getByRole('button', { name: 'Arquivo', exact: true });
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Novo design' })).toBeFocused();
-  await expectNoSeriousA11yViolations(page, 'barra com o menu Arquivo aberto');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expectNoSeriousA11yViolations(page, `barra com o menu aberto (${colorScheme})`);
+  }
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -20,7 +20,7 @@ const api = createInMemoryApi({
 
 describe('routes', () => {
   it.each([
-    ['/', 'Editor'],
+    ['/', 'Cada bloco AWS com o custo estimado'],
     ['/playground', 'Editor'],
     ['/designs', 'Meus designs'],
     ['/comparar', 'Comparar designs'],
@@ -28,7 +28,7 @@ describe('routes', () => {
     ['/privacidade', 'Política de privacidade'],
     ['/termos', 'Termos de uso'],
     ['/auth/callback', 'Entrando'],
-  ])('%s mostra o h1 "%s"', (path, name) => {
+  ])('%s mostra o h1 "%s"', async (path, name) => {
     const auth = fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } });
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -39,33 +39,56 @@ describe('routes', () => {
         </ApiProvider>
       </QueryClientProvider>,
     );
-    expect(screen.getByRole('heading', { level: 1, name })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
   });
 
-  it.each(['/designs', '/conta'])('%s sem sessão leva ao login guardando o destino', (path) => {
-    const auth = fakeAuth();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <AuthProvider service={auth.service}>
-          <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
-        </AuthProvider>
-      </QueryClientProvider>,
-    );
-    expect(auth.service.signIn).toHaveBeenCalledWith({ returnTo: path });
-  });
+  it.each(['/playground', '/designs', '/comparar', '/conta'])(
+    '%s anuncia "Carregando…" enquanto o chunk baixa',
+    async (path) => {
+      const auth = fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ApiProvider api={api}>
+            <AuthProvider service={auth.service}>
+              <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+            </AuthProvider>
+          </ApiProvider>
+        </QueryClientProvider>,
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Carregando…');
+      await waitFor(() => expect(screen.queryByText('Carregando…')).not.toBeInTheDocument());
+    },
+  );
 
-  it('o editor anônimo abre sem pedir login', () => {
+  it.each(['/designs', '/conta'])(
+    '%s sem sessão leva ao login guardando o destino',
+    async (path) => {
+      const auth = fakeAuth();
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <AuthProvider service={auth.service}>
+            <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+          </AuthProvider>
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(auth.service.signIn).toHaveBeenCalledWith({ returnTo: path }));
+    },
+  );
+
+  it('o editor anônimo abre sem pedir login', async () => {
     const auth = fakeAuth();
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ApiProvider api={api}>
           <AuthProvider service={auth.service}>
-            <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />
+            <RouterProvider
+              router={createMemoryRouter(routes, { initialEntries: ['/playground'] })}
+            />
           </AuthProvider>
         </ApiProvider>
       </QueryClientProvider>,
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Comparar' })).toHaveAttribute('href', '/comparar');
     expect(screen.getByRole('button', { name: /^Usar tema (claro|escuro)$/ })).toBeInTheDocument();
     expect(auth.service.signIn).not.toHaveBeenCalled();
@@ -86,22 +109,50 @@ describe('routes', () => {
       true,
       ['Conta'],
     ],
-  ])('a barra do editor, %s, tem os botões da conta', (_name, snapshot, signUpAvailable, names) => {
-    const auth = fakeAuth(snapshot, { signUpAvailable });
+  ])(
+    'a barra do editor, %s, tem os botões da conta',
+    async (_name, snapshot, signUpAvailable, names) => {
+      const auth = fakeAuth(snapshot, { signUpAvailable });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ApiProvider api={api}>
+            <AuthProvider service={auth.service}>
+              <RouterProvider
+                router={createMemoryRouter(routes, { initialEntries: ['/playground'] })}
+              />
+            </AuthProvider>
+          </ApiProvider>
+        </QueryClientProvider>,
+      );
+      await screen.findByRole('heading', { level: 1, name: 'Editor' });
+      for (const name of names) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      if (!names.includes('Criar conta')) {
+        expect(screen.queryByRole('button', { name: 'Criar conta' })).not.toBeInTheDocument();
+      }
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['anônimo', { status: 'anonymous' } as const],
+    ['logado', { status: 'authenticated', user: { sub: 'u1', email: 'p@example.com' } } as const],
+  ])('a barra do editor, %s, tem um único botão primário: Salvar', async (_name, snapshot) => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ApiProvider api={api}>
-          <AuthProvider service={auth.service}>
-            <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />
+          <AuthProvider service={fakeAuth(snapshot).service}>
+            <RouterProvider
+              router={createMemoryRouter(routes, { initialEntries: ['/playground'] })}
+            />
           </AuthProvider>
         </ApiProvider>
       </QueryClientProvider>,
     );
-    for (const name of names) expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    if (!names.includes('Criar conta')) {
-      expect(screen.queryByRole('button', { name: 'Criar conta' })).not.toBeInTheDocument();
-    }
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Arquivo' });
+    const bar = within(screen.getByRole('banner')).getAllByRole('button');
+    expect(bar.filter((b) => /primary/.test(b.className)).map((b) => b.textContent)).toEqual([
+      'Salvar',
+    ]);
   });
 
   it('Entrar, na barra, guarda o design em edição antes de ir ao login', async () => {
@@ -116,12 +167,14 @@ describe('routes', () => {
       <QueryClientProvider client={new QueryClient()}>
         <ApiProvider api={api}>
           <AuthProvider service={auth.service}>
-            <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />
+            <RouterProvider
+              router={createMemoryRouter(routes, { initialEntries: ['/playground'] })}
+            />
           </AuthProvider>
         </ApiProvider>
       </QueryClientProvider>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }));
     expect(draftAtSignIn).toHaveLength(1);
     expect(draftAtSignIn[0]).toContain('API REST com 3 milh');
     sessionStorage.clear();

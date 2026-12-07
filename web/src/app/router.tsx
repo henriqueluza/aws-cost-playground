@@ -1,52 +1,48 @@
 import type { RouteObject } from 'react-router';
-import { AccountPage } from '../features/account';
-import { AuthActions, AuthCallbackPage, RequireAuth, SignInButton } from '../features/auth';
-import { CompareLink, ComparePage } from '../features/compare';
-import { DesignIdentity, DesignsPage, SaveControls } from '../features/designs';
-import { EditorPage, keepDesignForLogin } from '../features/editor';
-import { ThemeToggle } from '../shared/ui';
-import { WorkloadPanel } from '../features/workload';
+import { AuthActions, AuthCallbackPage, RequireAuth } from '../features/auth';
+import { LandingPage } from '../features/landing';
 import { PrivacyPage, TermsPage } from '../features/legal';
+import { RouteFallback } from './RouteFallback';
 import { EDITOR_PATH } from '../shared/lib/routes';
 
-/** O app compõe a barra do editor: nome e salvar (designs) e a conta (auth); o editor não conhece nenhum dos dois. */
-function EditorRoute() {
-  return (
-    <EditorPage
-      identity={<DesignIdentity />}
-      actions={
-        <>
-          <CompareLink />
-          <SaveControls signInAction={<SignInButton beforeSignIn={keepDesignForLogin} />} />
-          <AuthActions beforeSignIn={keepDesignForLogin} />
-          <ThemeToggle />
-        </>
-      }
-      workload={<WorkloadPanel />}
-    />
-  );
-}
+// As telas que dependem do editor chegam sob demanda: o chunk de entrada não baixa o React Flow.
+const onDemand = (lazy: NonNullable<RouteObject['lazy']>) => ({
+  lazy,
+  hydrateFallbackElement: <RouteFallback />,
+});
+
+const loadEditor = async () => ({ Component: (await import('./EditorRoute')).EditorRoute });
 
 export const routes: RouteObject[] = [
-  // O `/` ainda serve o editor; vira a landing numa próxima fatia.
-  { path: '/', Component: EditorRoute },
-  { path: EDITOR_PATH, Component: EditorRoute },
+  { path: '/', element: <LandingPage account={<AuthActions />} /> },
+  { path: EDITOR_PATH, ...onDemand(loadEditor) },
   {
     path: '/designs',
-    element: (
-      <RequireAuth>
-        <DesignsPage />
-      </RequireAuth>
-    ),
+    ...onDemand(async () => {
+      const { DesignsPage } = await import('../features/designs');
+      const element = (
+        <RequireAuth>
+          <DesignsPage />
+        </RequireAuth>
+      );
+      return { Component: () => element };
+    }),
   },
-  { path: '/comparar', Component: ComparePage },
+  {
+    path: '/comparar',
+    ...onDemand(async () => ({ Component: (await import('../features/compare')).ComparePage })),
+  },
   {
     path: '/conta',
-    element: (
-      <RequireAuth>
-        <AccountPage />
-      </RequireAuth>
-    ),
+    ...onDemand(async () => {
+      const { AccountPage } = await import('../features/account');
+      const element = (
+        <RequireAuth>
+          <AccountPage />
+        </RequireAuth>
+      );
+      return { Component: () => element };
+    }),
   },
   { path: '/privacidade', Component: PrivacyPage },
   { path: '/termos', Component: TermsPage },

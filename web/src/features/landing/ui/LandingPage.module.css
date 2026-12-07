@@ -1,0 +1,164 @@
+/* docs/design/references-landing.md, "Cabeçalho e hero". Só tokens do DESIGN.md. */
+
+.page {
+  /* página de leitura: alvos de 44px no toque (DESIGN.md, "Larguras") */
+  --page-pad: var(--space-4);
+  max-width: 1680px;
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--page-pad);
+  font-size: var(--fs-section);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--page-pad) var(--space-7);
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.title,
+.lead,
+.small {
+  margin: 0;
+  max-width: var(--measure-read);
+}
+
+.title {
+  font-size: var(--fs-read-title);
+  line-height: var(--lh-read-title);
+  font-weight: var(--fw-semibold);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+  color: var(--muted);
+}
+
+.small {
+  color: var(--muted);
+}
+
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.capture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sheet);
+  animation: enter var(--t-ui) var(--ease-out);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+
+/* A cota: linha com um tique em cada ponta, e o texto verdadeiro embaixo. */
+.dimension {
+  position: relative;
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--muted);
+  text-align: center;
+}
+
+.dimension::before,
+.dimension::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.dimension::before {
+  top: 0;
+  height: var(--space-2);
+  border-inline: var(--border-width) solid var(--text);
+}
+
+.dimension::after {
+  top: var(--space-1);
+  border-top: var(--border-width) solid var(--text);
+}
+
+@media (pointer: coarse) {
+  .page {
+    --control-height: 44px;
+  }
+}
+
+@media (min-width: 640px) {
+  .capture {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    --page-pad: var(--space-7);
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .small {
+    display: none;
+  }
+}
+
+/* a captura sangra pela direita até a borda da janela; acima da largura máxima da página (1680px)
+   a borda não encosta na janela, então ela volta inteira, com borda e raio */
+@media (min-width: 1024px) and (max-width: 1680px) {
+  .hero {
+    padding-right: 0;
+  }
+
+  .capture {
+    border-right: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .dimension {
+    margin-right: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture {
+    animation: none;
+  }
+}

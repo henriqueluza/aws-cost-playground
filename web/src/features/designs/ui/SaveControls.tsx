@@ -133,8 +133,7 @@ export function DesignIdentity() {
   );
 }
 
-/** "Meus designs" e Salvar (o único botão primário), mais os guardas e diálogos do salvamento. */
-/** `signInAction`: o botão "Entrar" do login (#52); entra no aviso de quem não está autenticado. */
+/** "Meus designs" e Salvar (o único primário), guardas e diálogos. `signInAction`: o "Entrar" do login (#52), no aviso de quem não está autenticado. */
 export function SaveControls({ signInAction }: { signInAction?: ReactNode } = {}) {
   const document = useDesignStore((s) => s.document);
   // Uma só noção de "trabalho a perder": o documento difere do último carregado ou salvo.
