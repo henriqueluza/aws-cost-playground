@@ -1,0 +1,164 @@
+/* DESIGN.md, "A casca do editor" (Paleta) e "Categorias dos blocos". Só tokens. */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.search {
+  margin-block: var(--space-1) 0;
+}
+
+.results {
+  margin-block-start: var(--space-3);
+}
+
+.group {
+  margin-block-start: var(--space-5);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-semibold);
+}
+
+.groupTitle svg {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Linha do item + botão "i". A coluna rola e recorta o que passa da borda, então o painel do
+   Popover (largo, ancorado ao "i") se ancora à linha e ocupa a largura dela. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.row > div {
+  position: static; /* raiz do Popover */
+}
+
+.row [role='dialog'] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: var(--nav-row);
+  margin: 0;
+  padding: 3px var(--space-1) 3px 3px; /* o "i" vem logo depois: a coluna do nome mais longo (CloudFormation) ainda cabe */
+  border: 1px solid var(--cat-ink);
+  border-radius: var(--radius-control);
+  background: var(--cat-tint);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-semibold);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    box-shadow var(--t-hover) var(--ease-out),
+    transform var(--t-press) var(--ease-out);
+}
+
+.item:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  /* Borda e fundo são da categoria: o hover engrossa a borda em vez de trocar a cor. */
+  .item:hover {
+    box-shadow: inset 0 0 0 1px var(--cat-ink);
+  }
+}
+
+/* Só o item que está por cima do canvas, durante o arrasto, ganha sombra. */
+.item[data-dragging] {
+  cursor: grabbing;
+  border-style: dashed;
+  box-shadow: var(--shadow-tip);
+}
+
+/* Fundo neutro sob o ícone: os de ALB e NAT Gateway são transparentes (#455). */
+.tile {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--radius-chip);
+  background-color: var(--surface);
+}
+
+.item[data-group='compute'] {
+  --cat-ink: var(--cat-compute-ink);
+  --cat-tint: var(--cat-compute-tint);
+}
+.item[data-group='storage'] {
+  --cat-ink: var(--cat-storage-ink);
+  --cat-tint: var(--cat-storage-tint);
+}
+.item[data-group='database'] {
+  --cat-ink: var(--cat-database-ink);
+  --cat-tint: var(--cat-database-tint);
+}
+.item[data-group='networking'] {
+  --cat-ink: var(--cat-networking-ink);
+  --cat-tint: var(--cat-networking-tint);
+}
+.item[data-group='integration'] {
+  --cat-ink: var(--cat-integration-ink);
+  --cat-tint: var(--cat-integration-tint);
+}
+.item[data-group='security'] {
+  --cat-ink: var(--cat-security-ink);
+  --cat-tint: var(--cat-security-tint);
+}
+.item[data-group='management'] {
+  --cat-ink: var(--cat-management-ink);
+  --cat-tint: var(--cat-management-tint);
+}
+.item[data-group='devtools'] {
+  --cat-ink: var(--cat-devtools-ink);
+  --cat-tint: var(--cat-devtools-tint);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere; /* nome longo quebra em vez de vazar da coluna de 200px */
+}
+
+.grip {
+  display: inline-flex;
+  flex: none;
+  color: var(--faint);
+}
+
+.grip svg {
+  width: var(--icon);
+  height: var(--icon);
+}

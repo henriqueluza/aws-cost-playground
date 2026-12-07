@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { designDocumentSchema, type DesignDocument } from '../design';
+import { type DesignDocument } from '../design';
 import { ApiError, type ApiErrorKind, type QuotaScope } from './errors';
 import {
-  designNameSchema,
+  createDesignInputSchema,
+  duplicateDesignInputSchema,
   estimateRequestSchema,
   estimateResponseSchema,
   type Api,
@@ -11,6 +12,7 @@ import {
   type EstimateRequest,
   type EstimateResponse,
   type Quota,
+  updateDesignInputSchema,
 } from './ports';
 
 /**
@@ -38,17 +40,6 @@ export type InMemoryApiOptions = {
    */
   estimate?: (request: EstimateRequest) => Pick<EstimateResponse, 'blocks' | 'edges'>;
 };
-
-/** A entrada chega como `unknown` em runtime: os tipos das portas não validam nada. */
-const createInputSchema = z.object({ name: designNameSchema, doc: designDocumentSchema });
-const updateInputSchema = z
-  .object({
-    expectedVersion: z.number().int().min(1),
-    name: designNameSchema.optional(),
-    doc: designDocumentSchema.optional(),
-  })
-  .refine((input) => input.name !== undefined || input.doc !== undefined);
-const duplicateInputSchema = z.object({ name: designNameSchema });
 
 const encoder = new TextEncoder();
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,8 +86,8 @@ function descending(a: string, b: string): number {
 
 function emptyEstimate(request: EstimateRequest): Pick<EstimateResponse, 'blocks' | 'edges'> {
   return {
-    blocks: request.blocks.map(({ id }) => ({ id, values: {} })),
-    edges: request.edges.map(({ id }) => ({ id, values: {} })),
+    blocks: request.blocks.map(({ id }) => ({ id, values: {}, source: 'default' as const })),
+    edges: request.edges.map(({ id }) => ({ id, values: {}, source: 'default' as const })),
   };
 }
 
@@ -156,7 +147,7 @@ export function createInMemoryApi(options: InMemoryApiOptions): Api {
       },
 
       async create(input) {
-        const { name, doc } = parse(createInputSchema, input);
+        const { name, doc } = parse(createDesignInputSchema, input);
         const derived = derive(doc);
         if (derived.sizeBytes > maxDocBytes) fail('too-large');
         if (store.size >= maxDesigns) fail('design-limit');
@@ -173,7 +164,7 @@ export function createInMemoryApi(options: InMemoryApiOptions): Api {
       },
 
       async update(id, input) {
-        const { expectedVersion, name, doc } = parse(updateInputSchema, input);
+        const { expectedVersion, name, doc } = parse(updateDesignInputSchema, input);
         const current = find(id);
         if (expectedVersion !== current.version) fail('version-conflict');
         const nextDoc = doc ?? current.doc;
@@ -190,7 +181,7 @@ export function createInMemoryApi(options: InMemoryApiOptions): Api {
       },
 
       async duplicate(id, input) {
-        const { name } = parse(duplicateInputSchema, input);
+        const { name } = parse(duplicateDesignInputSchema, input);
         const original = find(id);
         if (store.size >= maxDesigns) fail('design-limit');
         const timestamp = now().toISOString();
@@ -214,6 +205,17 @@ export function createInMemoryApi(options: InMemoryApiOptions): Api {
         const request = parse(estimateRequestSchema, input);
         if (!llmEnabled) fail('unavailable');
         const resetsAt = openQuotaWindow();
+        // Como na API: sem nada a estimar a LLM não é chamada e a quota não é gasta, só lida.
+        // Mais estreito que a API, que decide pelas chaves de uso do contrato (bloco de tipo
+        // desconhecido também não gasta lá): o fake não conhece o contrato.
+        if (request.blocks.length === 0) {
+          const response = estimateResponseSchema.safeParse({
+            ...estimate(request),
+            quota: userQuota(resetsAt),
+          });
+          if (!response.success) fail('invalid-response');
+          return response.data;
+        }
         if (usage.user >= userDailyLimit) exhausted('user', resetsAt);
         if (usage.global >= globalDailyLimit) exhausted('global', resetsAt);
         const quota = { ...userQuota(resetsAt), remaining: userDailyLimit - usage.user - 1 };

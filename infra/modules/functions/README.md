@@ -5,7 +5,7 @@ As duas funções Lambda da API, os papéis IAM e os log groups, conforme o `doc
 | Característica | Valor |
 |---|---|
 | Funções | `acp-<stg\|prod>-api` (timeout 10 s) e `acp-<stg\|prod>-llm-proxy` (timeout 29 s), do mesmo pacote zip |
-| Runtime | Python 3.13, `arm64`, 256 MB fixos |
+| Runtime | Python 3.14, `arm64`, 256 MB fixos |
 | Logs | Formato JSON; um log group por função, criado pelo Terraform, com retenção por variável (padrão 7 dias; aceita 1, 3, 5, 7, 14 ou 30) |
 | Papéis IAM | Um por função, com o mesmo nome dela, políticas inline sem curinga em ação ou recurso, limite de permissões (`acp-ci-boundary-<env>`) e `prevent_destroy` |
 | Parâmetro da chave | `/acp/<env>/anthropic-api-key`. **Fora do Terraform:** o autor o cria à mão; o módulo só usa o nome |
@@ -53,6 +53,13 @@ module "functions" {
 | `role_names` | Nome do papel de cada função. O do `llm-proxy` é o alvo da ação de corte do Budgets |
 | `api_key_parameter_name` | Nome do parâmetro da chave, que o autor cria à mão. O parâmetro e o valor ficam fora do Terraform |
 
+## Runtime e pacote
+
+O runtime (`python3.14`, Amazon Linux 2023) acompanha `api/.python-version`. O zip é montado por `scripts/build-functions.sh` para essa versão e para `aarch64-manylinux_2_28` (arm64), só com wheels binárias (`--only-binary :all:`); a glibc 2.34 do runtime aceita essas wheels. A AWS lista `python3.14` entre os runtimes que aceitam `arm64` ([Lambda runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)).
+
+- Trocar o Python da API exige trocar `api/.python-version` e o `runtime` no mesmo PR. O teste `infra/tools/tests/test_functions_runtime.py` reprova a divergência e confere os parâmetros do script de build.
+- Trocar o runtime é alteração in-place da função: ela não é recriada.
+
 ## Variáveis de ambiente das funções
 
 Nenhum segredo vai em variável de ambiente.
@@ -66,9 +73,25 @@ Nenhum segredo vai em variável de ambiente.
 
 | Papel | Permissões |
 |---|---|
-| `api` | `dynamodb:GetItem`, `PutItem`, `DeleteItem`, `Query` e `BatchWriteItem` na tabela, restritas por `dynamodb:LeadingKeys` às partições `USER#*`; `cognito-idp:AdminDeleteUser` no pool. Não lê o parâmetro |
-| `llm-proxy` | `dynamodb:GetItem` e `UpdateItem` na tabela (o `TransactWriteItems` da quota é autorizado pela ação `UpdateItem`); `ssm:GetParameter` só no parâmetro da chave |
+| `api` | `dynamodb:GetItem`, `PutItem`, `UpdateItem` (trava otimista dos designs, #54), `DeleteItem`, `Query` e `BatchWriteItem` na tabela, restritas por `dynamodb:LeadingKeys` às partições `USER#*`; `cognito-idp:AdminDeleteUser` no pool. Não lê o parâmetro |
+| `llm-proxy` | `dynamodb:GetItem` e `UpdateItem` na tabela (o `TransactWriteItems` da quota é autorizado pela ação `UpdateItem`), limitadas às partições `USER#*` e `GLOBAL` e às colunas dos contadores (ver "Condição da quota"); `ssm:GetParameter` só no parâmetro da chave |
 | Ambos | `logs:CreateLogStream` e `logs:PutLogEvents` só no próprio log group. Sem `logs:CreateLogGroup`: o Terraform já criou o grupo |
+
+## Condição da quota
+
+A declaração `Quota` do `llm-proxy` segue o exemplo 6 de [Using IAM policy conditions for fine-grained access control](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html):
+
+| Condição | Efeito |
+|---|---|
+| `ForAllValues:StringLike` em `dynamodb:LeadingKeys` = `USER#*`, `GLOBAL` | Só as partições que o proxy usa. Numa transação, o DynamoDB autoriza cada item em separado, com a ação e a chave de partição dele |
+| `Null` em `dynamodb:LeadingKeys` = `false` | A requisição precisa trazer chave de partição (`ForAllValues` vale verdadeiro quando a chave falta) |
+| `ForAllValues:StringEquals` em `dynamodb:Attributes` = `PK`, `SK`, `count`, `ttl` | Só as colunas do contador podem ser lidas, escritas ou usadas em condição. As chaves entram porque a AWS exige |
+| `StringEqualsIfExists` em `dynamodb:Select` = `SPECIFIC_ATTRIBUTES` e `dynamodb:ReturnValues` = `NONE` | Pela documentação, `Select` vale para toda operação que devolve atributos: `GetItem` sem projeção é negado. `ReturnValues` = `NONE` é a condição do exemplo 4 de [Using IAM with DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis-iam.html), que impede devolver o item quando a condição de um item da transação falha |
+
+- **O que a condição reduz.** Os designs ficam na mesma partição `USER#<sub>` dos contadores, e a política não conhece o `sub`. `LeadingKeys` sozinha, com o modelo de dados de hoje, não tira nada do papel: quem separa quota de design é a lista de colunas. Com ela, um defeito no proxy não lê nem altera `doc`, `name` nem as outras colunas de um design. Isso é o que a documentação descreve, não o que um teste local prova: `IfExists` deixa passar a requisição em que a chave de condição não vem.
+- **O que sobra.** `UpdateItem` também cria item, e a condição da expressão é da requisição, não da política. Um defeito no proxy ainda escreve as colunas `count` e `ttl`, com qualquer valor, em qualquer item de `USER#*` ou `GLOBAL`, existente ou novo: os contadores de quota inclusive. Ele não tem `Query` para descobrir chaves. Fechar isso exigiria os contadores numa partição ou tabela própria, o que muda o modelo de dados do ADR.
+- **Quem muda `api/app/quotas/repository.py` muda a lista.** Coluna nova, `GetItem` sem `ProjectionExpression` ou `ReturnValues` são negados em execução, sem erro no plano. `infra/tools/tests/test_quota_policy.py` compara os dois lados.
+- **Só o staging prova.** A documentação afirma a autorização item a item da transação para `LeadingKeys`; para `Attributes`, a referência de autorização lista a chave na ação `UpdateItem`, mas não há exemplo com transação. O primeiro deploy de staging precisa de uma estimativa (`POST /estimates`) e de um `GET /quota` com sucesso: é a prova de que a condição não nega o uso legítimo. O lado contrário (o que ela nega) fica pela documentação. Se o DynamoDB negar, o proxy responde indisponível (falha fechada: nenhuma chamada à LLM) e o log registra a quota indisponível, com `AccessDeniedException` no caso da transação. A volta é remover da declaração a linha de `dynamodb:Attributes` e a de `StringEqualsIfExists`.
 
 ## Limite de permissões
 
@@ -111,6 +134,7 @@ Os testes usam provider simulado (`mock_provider`): não precisam de credenciais
 terraform -chdir=infra/modules/functions init -backend=false
 terraform -chdir=infra/modules/functions validate
 terraform -chdir=infra/modules/functions test
+python3 -m unittest discover -s infra/tools/tests   # runtime alinhado ao Python da API
 ```
 
 O `init` cria um `.terraform.lock.hcl` na pasta do módulo. Não o versione: o lockfile fica só nos ambientes.

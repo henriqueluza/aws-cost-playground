@@ -1,0 +1,53 @@
+/* Barra de ações do editor (DESIGN.md, "A casca do editor"): controles de 32px e só tokens. */
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* a conta se separa das ações do design: --space-2 dentro do grupo, --space-4 fora (proximidade) */
+  margin-inline-start: var(--space-4);
+}
+
+/* O primeiro botão do grupo (Entrar) mantém 88px, a largura de "Abrindo…": a barra não anda quando o
+   texto troca. O gatilho da conta logada cabe nos mesmos 88px abaixo de 1280px. */
+.group > button:first-child {
+  min-width: 88px;
+}
+
+/* O e-mail corta com reticência (o valor completo é o nome acessível e a dica). A altura vem do
+   botão; 88px = borda e respiro do botão (2 × --space-3) + o texto. */
+.who {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 1280px a 1439px: 160px de e-mail; com 200px o "Arquivo" encostava no "Refazer" (e2e a 1280px). */
+@media (max-width: 1439px) {
+  .who {
+    max-width: 160px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .who {
+    max-width: calc(88px - 2 * var(--space-3));
+  }
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

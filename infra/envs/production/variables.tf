@@ -1,6 +1,6 @@
 # Variáveis do ambiente. Arquivo igual em staging e production: o que muda entre os dois
 # fica em `terraform.tfvars` (versionado, sem segredo) ou entra por `TF_VAR_*` do
-# GitHub Environment (domínio, e-mail de alarme e pacote das funções). Nenhuma tem default.
+# GitHub (domínio e e-mail de alarme no repositório; pacote das funções no Environment). Nenhuma tem default.
 
 variable "environment" {
   description = "Ambiente: staging ou production. Define o prefixo dos nomes (acp-stg, acp-prod) e o domínio do site."
@@ -13,7 +13,7 @@ variable "environment" {
 }
 
 variable "self_signup_enabled" {
-  description = "Abre o cadastro pelo login gerenciado do Cognito. Staging false; production true."
+  description = "Abre o cadastro pelo login gerenciado do Cognito e o botão \"Criar conta\" do site. False nos dois ambientes (#383)."
   type        = bool
 }
 
@@ -38,12 +38,12 @@ variable "estimates_throttle" {
 }
 
 variable "zone_name" {
-  description = "Domínio do produto: zona pública do Route 53, do autor. Vem de TF_VAR_zone_name (GitHub Environment)."
+  description = "Domínio do produto: zona pública do Route 53, do autor. Vem de TF_VAR_zone_name (variável de repositório TF_VAR_ZONE_NAME)."
   type        = string
 }
 
 variable "alarm_email" {
-  description = "E-mail que recebe os alarmes. Vem de TF_VAR_alarm_email (GitHub Environment); nunca fica no repositório."
+  description = "E-mail que recebe os alarmes. Vem de TF_VAR_alarm_email (secret de repositório TF_VAR_ALARM_EMAIL); nunca fica no repositório."
   type        = string
   sensitive   = true
 }

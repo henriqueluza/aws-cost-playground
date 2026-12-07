@@ -38,7 +38,7 @@ python3 -m unittest discover -s infra/tools/tests   # tfvars sem segredo e arqui
 |---|---|---|
 | `environment` | `staging` (prefixo `acp-stg`, site em `staging.<zona>`) | `production` (prefixo `acp-prod`, site na própria zona) |
 | `point_in_time_recovery_enabled` | `false` | `true` |
-| `self_signup_enabled` | `false` | `true`. Risco aceito pelo autor na #139 e registrado no ADR; para fechar o cadastro, troque essa linha para `false` por PR |
+| `self_signup_enabled` | `false` | `false` desde a #383 (decisão do autor de 26/11/2026; antes `true`, risco da #139). Fecha o cadastro no pool e sai no `/config.json` como `selfSignupEnabled`. Para reabrir: o passo único em [`docs/runbooks/setup-aws.md`](../docs/runbooks/setup-aws.md), "Reabrir o cadastro" |
 | `llm_enabled`, `default_throttle`, `estimates_throttle` | iguais | iguais |
 
 ## Variáveis dos ambientes
@@ -48,16 +48,16 @@ Nenhuma variável tem default: sem o valor, o `plan` falha fechado.
 | Variável | Origem |
 |---|---|
 | `environment`, `self_signup_enabled`, `point_in_time_recovery_enabled`, `llm_enabled`, `default_throttle`, `estimates_throttle` | `terraform.tfvars` do ambiente (versionado, sem segredo). `llm_enabled` fica `false` nos dois ambientes; os limites de taxa são os sugeridos no passo 2 de [`docs/runbooks/guardrails-de-custo.md`](../docs/runbooks/guardrails-de-custo.md). Todos mudam por PR |
-| `zone_name` | `TF_VAR_zone_name`, variável do GitHub Environment: domínio da zona do Route 53 |
-| `alarm_email` | `TF_VAR_alarm_email`, secret do GitHub Environment (variável sensível no Terraform) |
-| `package_bucket` | `TF_VAR_package_bucket`, variável do GitHub Environment: bucket de artefatos com o zip das funções. Ainda não existe em nenhum módulo; quem cria é decisão pendente (#22) |
-| `package_key` | `TF_VAR_package_key`, variável do GitHub Environment: montada pelo pipeline com o SHA |
+| `zone_name` | `TF_VAR_zone_name`, que o pipeline lê da variável de repositório `TF_VAR_ZONE_NAME` (a mesma do job `plan`): domínio da zona do Route 53 |
+| `alarm_email` | `TF_VAR_alarm_email`, que o pipeline lê do secret de repositório `TF_VAR_ALARM_EMAIL` (o mesmo do job `plan`; variável sensível no Terraform) |
+| `package_bucket` | `TF_VAR_package_bucket`, variável do GitHub Environment: bucket de artefatos com o zip das funções. Um por ambiente (`acp-artifacts-<stg\|prod>-<id da conta>`), criado no bootstrap (#209) e lido pelo pipeline em `TF_VAR_PACKAGE_BUCKET` |
+| `package_key` | `TF_VAR_package_key`, montada pelo pipeline com o SHA no formato `functions/<sha>.zip` (nada a cadastrar) |
 
-Esses são os valores do deploy (#22). O job `plan` do `terraform.yml` não lê GitHub Environment: ver a seção seguinte.
+Esses são os valores do deploy (#22; ver [`docs/infra.md`](../docs/infra.md)). O job `plan` do `terraform.yml` não lê GitHub Environment: ver a seção seguinte.
 
 ## Variáveis do job plan
 
-O job `plan` roda em `pull_request` e sem `environment:` (o trust do papel `plan` exige `sub = repo:<dono>/<repo>:pull_request`, ver `bootstrap/README.md`). Por isso ele lê os valores no nível do **repositório**, e o autor os cadastra uma vez para os dois ambientes:
+O job `plan` roda em `pull_request` e sem `environment:` (o trust do papel `plan` exige `sub = repo:<dono>@<id>/<repo>@<id>:pull_request`, ver `bootstrap/README.md`). Por isso ele lê os valores no nível do **repositório**, e o autor os cadastra uma vez para os dois ambientes:
 
 | Nome no GitHub | Tipo | Vira | Para quê |
 |---|---|---|---|
@@ -83,12 +83,13 @@ gh secret set TF_VAR_ALARM_EMAIL --repo henriqueluza/aws-cost-playground   # ped
 | `site_distribution_id` | Distribuição CloudFront a invalidar |
 | `function_names` | Funções Lambda a atualizar |
 | `site_config` | Conteúdo do `/config.json` |
+| `site_url` | `https://<host>` do site, sem barra final; usada no smoke |
 
 ```bash
 terraform output -json site_config > config.json
 ```
 
-Chaves: `apiBaseUrl`, `cognitoAuthority`, `cognitoClientId`, iguais ao schema de `web/src/shared/config/runtimeConfig.ts`.
+Chaves: `apiBaseUrl`, `cognitoAuthority`, `cognitoClientId` e `selfSignupEnabled` (booleano, da variável `self_signup_enabled`; ausente, o site trata como fechado), iguais ao schema de `web/src/shared/config/runtimeConfig.ts`.
 
 ## Saídas para os runbooks
 
@@ -101,7 +102,7 @@ Chaves: `apiBaseUrl`, `cognitoAuthority`, `cognitoClientId`, iguais ao schema de
 
 ## Primeiro apply (feito pelo autor)
 
-- O zip das funções precisa existir no bucket de artefatos antes.
+- O workflow `deploy-staging.yml` faz a primeira aplicação de staging sozinho: o passo `package` sobe o zip para `functions/<sha>.zip` e o passo `terraform` aplica. Não ponha o zip à mão: uma chave já existente com outro conteúdo faz a publicação desse commit falhar fechada. O workflow só dispara por `push` em `main`; para a primeira publicação sem esperar um merge, reexecute a última execução. O bucket de artefatos (bootstrap) e as variáveis do GitHub precisam existir antes.
 - A validação do ACM e o domínio do Cognito podem levar até ~1 h; se falhar por tempo, rode o plan de novo.
 - O parâmetro do SSM com a chave da Claude API **não é criado pelo Terraform**. O autor o cria à mão, com o nome da saída `llm_api_key_parameter_name` (ver `modules/functions/README.md`), e só então muda `llm_enabled` para `true` por PR. Até lá fica `false`, nos dois ambientes.
 - O e-mail de `alarm_email` recebe uma confirmação de assinatura do SNS, que precisa ser aceita; sem ela nenhum alarme chega (ver `modules/alarms/README.md` e `docs/runbooks/alarmes.md`).
@@ -123,7 +124,7 @@ No CI, o papel de leitura vem de `AWS_PLAN_ROLE_ARN` (workflow `terraform.yml`).
 
 ## plan-guard
 
-Reprova planos que apagam, substituem ou esquecem recursos.
+Reprova planos que apagam, substituem, esquecem ou importam recursos.
 
 ```bash
 terraform show -json plano > plan.json && python3 infra/tools/plan_guard.py plan.json
@@ -132,10 +133,10 @@ terraform show -json plano > plan.json && python3 infra/tools/plan_guard.py plan
 | Saída | Significado |
 |---|---|
 | 0 | Nenhuma ação destrutiva |
-| 1 | Há `delete`, `replace` ou `forget`; uma linha por recurso na stdout |
-| 2 | Entrada inválida, inclusive ação que o guard não conhece (falha fechada); mensagem na stderr |
+| 1 | Há `delete`, `replace`, `forget` ou `import`; uma linha por recurso na stdout |
+| 2 | Entrada inválida, inclusive ação que o guard não conhece e plano com `errored: true` (falha fechada); mensagem na stderr |
 
-Formato da linha: `<kind>\t<address>\t<ação1,ação2>`, só endereço e ações, nunca valores do plano. `forget` (bloco `removed` com `destroy = false`) também bloqueia, pois equivale a um `state rm`.
+Formato da linha: `<kind>\t<address>\t<ação1,ação2>`, só endereço e ações, nunca valores do plano. `forget` (bloco `removed` com `destroy = false`) também bloqueia, pois equivale a um `state rm`. `import` é o recurso com `change.importing` (bloco `import`), qualquer que seja a ação: importar sem mudar nada sai como `no-op`. Agentes não importam recursos; em PR, só o autor libera, com a mesma label `infra:destroy-approved`. Um plano com `errored: true` é parcial (as mudanças listadas não são o plano inteiro) e por isso não é avaliado.
 
 Liberação só pela label `infra:destroy-approved`, aplicada pelo autor.
 

@@ -1,0 +1,24 @@
+/* DESIGN.md, "Marca": tinta sobre a superfície, nos dois temas. A marca mede 1,5em. */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+.mark {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  fill: currentColor;
+}
+
+.suffix {
+  color: var(--muted);
+  font-weight: var(--fw-regular);
+}

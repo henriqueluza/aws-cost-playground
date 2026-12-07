@@ -15,12 +15,19 @@ output "function_names" {
   value       = module.functions.function_names
 }
 
+output "site_url" {
+  description = "Origem do site (https://<host>, sem barra final), para o smoke test do deploy."
+  value       = local.site_origin
+}
+
 output "site_config" {
   description = "Conteúdo do /config.json do site: terraform output -json site_config > config.json."
   value = {
     apiBaseUrl       = "https://${module.dns.domain_names.api}"
     cognitoAuthority = module.auth.issuer
     cognitoClientId  = module.auth.client_id
+    # Mesma variável que fecha o cadastro no pool: o site só oferece "Criar conta" se o pool aceita.
+    selfSignupEnabled = var.self_signup_enabled
   }
 }
 

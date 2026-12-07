@@ -1,11 +1,11 @@
 ---
-name: AWS Cost Playground
+name: Cost Playground for AWS
 description: Prancha de arquitetura AWS com o custo mensal escrito no próprio desenho.
 ---
 
 <!-- SEED: definido antes da implementação (Issue #4). Quando existir código em web/, rode `impeccable document` em modo scan para levar os tokens reais ao frontmatter e gerar .impeccable/design.json. -->
 
-# Design System: AWS Cost Playground
+# Design System: Cost Playground for AWS
 
 Fonte da verdade visual do `web/`. Os blocos `css` deste arquivo são os tokens normativos: `web/src/shared/ui/tokens.css` é a cópia literal deles, sem mudar nomes nem valores; edite os dois juntos (um teste compara os dois). Os nomes seguem `assets/app.css` da skill `design-taste-frontend`, para que o CSS base dela sirva sem renomear nada. Produto, público e escopo estão em [PRODUCT.md](PRODUCT.md) e no [PRD](docs/product/aws-cost-playground/PRD.md); aqui só entra o que é visual.
 
@@ -17,7 +17,7 @@ Origem: `ui-ux-pro-max` (estilo Minimalism & Swiss, IBM Plex Sans, densidade alt
 
 O design é um desenho técnico. Na prancha de engenharia, cada peça tem sua cota escrita ao lado e o canto inferior direito guarda o carimbo com o que importa: nome, escala, data, responsável. Aqui o canvas é a prancha, cada bloco e cada aresta cobrada levam a cota de custo mensal, e o carimbo, fixo no canto, mostra o total, o fixo, o variável, a região e a data do catálogo. O usuário lê o preço onde ele nasce, sem trocar de tela.
 
-O mundo da prancha entra com só quatro coisas: o tipo (IBM Plex, família de origem industrial com números tabulares de verdade), a paleta (moldura cor de papel vegetal, tinta quase preta, cinco tintas de categoria), a densidade (média para alta, de ferramenta de trabalho) e uma assinatura visual (cotas e carimbo). Navegação, abas, campos e botões são os padrões da web. Ninguém precisa aprender a interface antes de usá-la.
+O mundo da prancha entra com só quatro coisas: o tipo (IBM Plex, família de origem industrial com números tabulares de verdade), a paleta (moldura cor de papel vegetal, tinta quase preta, oito cores de categoria), a densidade (média para alta, de ferramenta de trabalho) e uma assinatura visual (cotas e carimbo). Navegação, abas, campos e botões são os padrões da web. Ninguém precisa aprender a interface antes de usá-la.
 
 A tela é clara por padrão, com tema escuro completo. É uma ferramenta de sessão longa em desktop, lida como documento de orçamento, e o estilo sorteado (`framed-sheet`) é claro. O escuro existe para quem trabalha à noite e segue `prefers-color-scheme` até o usuário escolher.
 
@@ -30,7 +30,7 @@ A tela é clara por padrão, com tema escuro completo. É uma ferramenta de sess
 
 ## Colors
 
-Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, dinheiro, seleção e foco, duas cores de estado e cinco tintas de categoria. As categorias valem como identidade do bloco, não como dado.
+Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, dinheiro, seleção e foco, duas cores de estado e oito cores de categoria. As categorias valem como identidade do bloco, não como dado.
 
 ### Neutros, ação e estado
 
@@ -129,63 +129,83 @@ Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, 
 }
 ```
 
-**Como o tema é escolhido.** O escuro é declarado uma vez só, no seletor `[data-theme="dark"]`. Um script clássico, `web/public/theme.js` (copiado para `dist/` sem hash e sem passar pelo bundler), carregado no `<head>` sem `defer` e nunca inline (a CSP não ganha `unsafe-inline`), grava `data-theme` no `<html>` antes da primeira pintura. Ele usa a escolha salva em `localStorage` (chave `acp-theme`) ou, se não houver, `prefers-color-scheme`, e acompanha a mudança do sistema enquanto o usuário não escolher.
+**Como o tema é escolhido.** O escuro é declarado uma vez só, no seletor `[data-theme="dark"]`. Um script clássico, `web/public/theme.js` (copiado para `dist/` sem hash e sem passar pelo bundler), carregado no `<head>` sem `defer` e nunca inline (a CSP não ganha `unsafe-inline`), grava `data-theme` no `<html>` antes da primeira pintura. Ele usa a escolha salva em `localStorage` (chave `acp-theme`) ou, se não houver, `prefers-color-scheme`, e acompanha a mudança do sistema enquanto o usuário não escolher. O `ThemeToggle` (`shared/ui`) grava a escolha em `localStorage` e o `data-theme` juntos e ouve o evento `storage` para sincronizar abas; com o storage bloqueado, a troca vale só na sessão. Depois de uma escolha, o sistema deixa de mandar.
 
 ### Categorias dos blocos
 
-Cada categoria tem duas tintas: `ink` (ícone, texto e borda da categoria) e `tint` (fundo do ladrilho de tipo). O canal principal é o ícone: a categoria nunca é dita só pela cor. O ladrilho sempre leva o ícone da categoria e o bloco leva o nome do serviço (WCAG 1.4.1).
+Cada uma das oito categorias do contrato (`category` em `block-contract.md`) tem duas cores: `ink`, a cor forte (borda do bloco e ícone de categoria; nunca texto), e `tint`, o fundo colorido do bloco e do ladrilho (texto em `--text`, `--muted` ou `--faint`). A categoria nunca é dita só pela cor: o ladrilho leva um ícone e o bloco leva o nome do serviço (WCAG 1.4.1).
 
-| Categoria | Blocos | Ícone (Lucide) | Tokens |
-|---|---|---|---|
-| Computação | EC2, ECS, Lambda | `cpu` | `--cat-compute-ink` · `--cat-compute-tint` |
-| Dados | RDS, DynamoDB, ElastiCache, S3, SQS | `database` | `--cat-data-ink` · `--cat-data-tint` |
-| Rede | Route 53, CloudFront, ALB, NAT Gateway | `network` | `--cat-network-ink` · `--cat-network-tint` |
-| Segurança | WAF, Cognito, IAM, Secrets Manager | `shield` | `--cat-security-ink` · `--cat-security-tint` |
-| Operação | CloudWatch, CloudTrail, CodePipeline, CloudFormation | `activity` | `--cat-ops-ink` · `--cat-ops-tint` |
+Os tokens abaixo já valem. A paleta usa as oito categorias e o ícone oficial (#457), assim como o bloco do canvas (#458); o nome acessível do nó e a dica do ladrilho seguem com os cinco grupos (computação, dados, rede, segurança, operação).
+
+| Categoria | Blocos | Ícone (Lucide) | Cor no pacote oficial | Tokens |
+|---|---|---|---|---|
+| Computação | EC2, ECS, Lambda | `cpu` | laranja `#ed7100` | `--cat-compute-ink` · `--cat-compute-tint` |
+| Armazenamento | S3 | `hard-drive` | verde `#7aa116` | `--cat-storage-ink` · `--cat-storage-tint` |
+| Banco de dados | RDS, DynamoDB, ElastiCache | `database` | magenta `#c925d1` | `--cat-database-ink` · `--cat-database-tint` |
+| Rede | Route 53, CloudFront, ALB, NAT Gateway | `network` | violeta `#8c4fff` | `--cat-networking-ink` · `--cat-networking-tint` |
+| Integração | SQS | `workflow` | rosa `#e7157b` | `--cat-integration-ink` · `--cat-integration-tint` |
+| Segurança | WAF, Cognito, IAM, Secrets Manager | `shield` | vermelho `#dd344c` | `--cat-security-ink` · `--cat-security-tint` |
+| Gerenciamento | CloudWatch, CloudTrail, CloudFormation | `activity` | rosa `#e7157b` | `--cat-management-ink` · `--cat-management-tint` |
+| Ferramentas de desenvolvimento | CodePipeline | `git-branch` | magenta `#c925d1` | `--cat-devtools-ink` · `--cat-devtools-tint` |
 
 O nó fixo `client` (Internet) não tem categoria: ladrilho `--raised`, ícone `globe` em `--text`.
 
 **Onde o ladrilho colorido aparece.** Só no bloco do canvas e no item da paleta, porque ali ele é o tipo do nó de um builder, igual nos dois lugares (`app-screens.md` §13, exceção de ladrilho de tipo; no `inspect.mjs --app`, passe `--allow icon-chips` com esse motivo). Nas listas (painel de custo, comparação), a categoria vira o ícone de 16px em `--muted`, sem ladrilho e sem cor.
 
-**Como os matizes foram escolhidos.** Em OKLCH, as categorias ficam a 95° (oliva), 150° (verde), 200° (petróleo), 258° (azul) e 352° (magenta). Ficam longe do vermelho de erro (~27°), do âmbar de aviso (~50° no claro; laranja a ~62° no escuro) e do violeta, que a casa veta (~280° a 315°). Luminosidade, croma e matiz saíram de uma busca por script que maximiza a menor diferença perceptual (ΔE em OKLab ×100) com contraste AA como restrição:
+**Como as cores foram escolhidas.** Decisão do autor de 07/12/2026 (#450 e #456): a cor da categoria é a do ícone oficial do serviço (pacote `Icon-package_07312026`). Isso emenda as duas regras antigas deste documento, o veto ao violeta e a distância mínima do vermelho e do laranja: violeta, vermelho e laranja entram **como cor de categoria, e só como ela**. Continuam fora da identidade do produto, dos botões, da seleção, do foco e da moldura. Como no pacote, integração e gerenciamento têm o mesmo rosa, e banco de dados e ferramentas de desenvolvimento o mesmo magenta; quem separa os pares é o rótulo do grupo, o ícone e o nome do serviço.
 
-| Distância mínima entre inks | Claro | Escuro |
+O `ink` é o hex oficial, com a luminosidade (OKLCH) ajustada só onde não chegava a 3:1 sobre `tint`, `surface`, `ground` e `active` (computação e armazenamento no claro; banco de dados, rede, integração, segurança, gerenciamento e ferramentas no escuro). O `tint` mantém o matiz, com o máximo de cor que ainda deixa `--faint` acima de 4,5:1.
+
+| Distância mínima entre inks (ΔE em OKLab ×100) | Claro | Escuro |
 |---|---|---|
-| Categoria × categoria | 10,0 (dados × rede) | 9,0 (dados × operação) |
-| Categoria × estado | 10,7 (operação × aviso) | 10,1 (operação × aviso) |
+| Categoria × categoria, fora os dois pares iguais | 7,9 (integração × segurança) | 7,7 (integração × segurança) |
+| Categoria × estado | 6,6 (segurança × erro) | 9,0 (segurança × erro) |
 | Referência: aviso × erro | 10,7 | 14,2 |
 
-Com deuteranopia e protanopia simuladas (Machado 2009), alguns pares se aproximam: verde × magenta, petróleo × magenta e, no pior caso, oliva de operação × aviso em protanopia no tema claro. Nenhuma paleta de sete matizes evita isso. Por isso o ícone é o canal principal da categoria e o texto é o canal principal do estado: o ladrilho de operação sempre tem o ícone `activity`, e o aviso nunca aparece sem palavra (pílula ou frase). A cor é reforço nos dois casos.
+**A regra do estado sem cor.** Segurança fica perto do erro, e computação perto do aviso: a cor sozinha não separa estado de categoria. Por isso:
+- Erro e aviso sempre levam ícone próprio (de alerta) **e** palavra, em pílula ou frase. Nunca são só uma cor, uma borda ou um fundo.
+- Borda e fundo do bloco e do item da paleta pertencem à categoria. Nenhum estado os pinta de `--negative` ou `--warning`.
+- Dentro do bloco, o estado vai numa pílula (`--pill-*`, com fundo próprio), nunca em texto colorido direto sobre o `tint`.
 
 ```css
 :root {
-  --cat-compute-ink: #265496;  --cat-compute-tint: #dcf0ff;
-  --cat-data-ink: #09672e;     --cat-data-tint: #daf8df;
-  --cat-network-ink: #0e6e72;  --cat-network-tint: #ccf8fa;
-  --cat-security-ink: #8b2b5d; --cat-security-tint: #ffe4f1;
-  --cat-ops-ink: #5c4c02;      --cat-ops-tint: #f8efcd;
+  --cat-compute-ink: #d26301; --cat-compute-tint: #fee2d2;
+  --cat-storage-ink: #6b8f00; --cat-storage-tint: #d1f399;
+  --cat-database-ink: #c925d1; --cat-database-tint: #ffddff;
+  --cat-networking-ink: #8c4fff; --cat-networking-tint: #e8e4fe;
+  --cat-integration-ink: #e7157b; --cat-integration-tint: #ffdfe8;
+  --cat-security-ink: #dd344c; --cat-security-tint: #fee0df;
+  --cat-management-ink: #e7157b; --cat-management-tint: #ffdfe8;
+  --cat-devtools-ink: #c925d1; --cat-devtools-tint: #ffddff;
 }
 :root[data-theme="dark"] {
-  --cat-compute-ink: #8fb9f7;  --cat-compute-tint: #1b2c44;
-  --cat-data-ink: #76cf8a;     --cat-data-tint: #17321e;
-  --cat-network-ink: #71d0d5;  --cat-network-tint: #073234;
-  --cat-security-ink: #f297bf; --cat-security-tint: #3e202e;
-  --cat-ops-ink: #c4c375;      --cat-ops-tint: #2d2d11;
+  --cat-compute-ink: #ed7100; --cat-compute-tint: #572501;
+  --cat-storage-ink: #7aa116; --cat-storage-tint: #283800;
+  --cat-database-ink: #d131d9; --cat-database-tint: #4d234f;
+  --cat-networking-ink: #915cfe; --cat-networking-tint: #392a5f;
+  --cat-integration-ink: #ed207f; --cat-integration-tint: #5a1e34;
+  --cat-security-ink: #e53c52; --cat-security-tint: #5c1e23;
+  --cat-management-ink: #ed207f; --cat-management-tint: #5a1e34;
+  --cat-devtools-ink: #d131d9; --cat-devtools-tint: #4d234f;
 }
 ```
 
 ### Contraste verificado
 
-Razões de contraste WCAG 2.x calculadas sobre os valores acima. O piso é 4,5:1 para texto e ícone e 3:1 para borda de controle, traço de aresta e anel de foco.
+Razões de contraste WCAG 2.x calculadas sobre os valores acima. O piso é 4,5:1 para texto e 3:1 para ícone, borda (de controle e de categoria), traço de aresta e anel de foco.
 
 | Par | Claro | Escuro |
 |---|---|---|
-| Computação: ink sobre tint · surface · ground · active | 6,43 · 7,52 · 6,86 · 6,43 | 7,01 · 8,93 · 9,62 · 7,36 |
-| Dados: ink sobre tint · surface · ground · active | 6,18 · 7,02 · 6,40 · 6,00 | 7,32 · 9,46 · 10,18 · 7,79 |
-| Rede: ink sobre tint · surface · ground · active | 5,26 · 6,01 · 5,48 · 5,14 | 7,71 · 9,99 · 10,75 · 8,23 |
-| Segurança: ink sobre tint · surface · ground · active | 6,77 · 8,07 · 7,36 · 6,90 | 6,86 · 8,51 · 9,16 · 7,01 |
-| Operação: ink sobre tint · surface · ground · active | 7,32 · 8,43 · 7,69 · 7,21 | 7,63 · 9,75 · 10,50 · 8,04 |
-| `--text` sobre qualquer tint de categoria (mínimo) | 15,46 | 12,48 |
+| Computação: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,08 · 3,80 · 3,46 · 3,25 | 4,17 · 5,95 · 6,41 · 4,91 |
+| Armazenamento: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,06 · 3,78 · 3,44 · 3,23 | 4,19 · 5,93 · 6,38 · 4,89 |
+| Banco de dados e ferramentas: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,65 · 4,50 · 4,10 · 3,84 | 3,09 · 4,40 · 4,74 · 3,63 |
+| Rede: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,63 · 4,49 · 4,09 · 3,84 | 3,09 · 4,42 · 4,75 · 3,64 |
+| Integração e gerenciamento: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,54 · 4,38 · 3,99 · 3,75 | 3,06 · 4,37 · 4,71 · 3,60 |
+| Segurança: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,63 · 4,50 · 4,10 · 3,84 | 3,06 · 4,36 · 4,69 · 3,59 |
+| `--text` sobre o `tint` de qualquer categoria (mínimo) | 14,87 | 11,32 |
+| `--muted` sobre o `tint` de qualquer categoria (mínimo) | 5,69 | 6,24 |
+| `--faint` sobre o `tint` de qualquer categoria (mínimo) | 4,60 | 4,60 |
+| Desenho branco dentro do ícone oficial (mínimo, computação) | 3,02 | 3,02 |
 | `--text` (também `--accent` e `--focus`) sobre surface · ground · active | 18,43 · 16,79 · 15,75 | 16,16 · 17,39 · 13,32 |
 | `--muted` sobre surface · ground · active | 7,05 · 6,42 · 6,02 | 8,91 · 9,59 · 7,34 |
 | `--faint` sobre surface · ground · raised · active | 5,70 · 5,20 · 5,26 · 4,87 | 6,58 · 7,08 · 5,99 · 5,42 |
@@ -257,6 +277,7 @@ Grade de 4px. Um valor de espaçamento por contexto, repetido na horizontal e na
   /* casca do editor (1440 × 900 é a tela de referência) */
   --topbar-height: 48px;
   --sidebar-width: 232px;     /* paleta; 200px entre 1024 e 1279px */
+  --sidebar-collapsed: 48px;  /* paleta recolhida: só o botão que a mostra */
   --rail-width: 360px;        /* coluna direita: custo, bloco, carga; 320px entre 1024 e 1279px */
   --sheet-inset: 8px;         /* folha recuada da borda de baixo (e da direita quando não há coluna) */
   --panel-gap: 12px;          /* entre paleta, folha e coluna direita */
@@ -276,6 +297,9 @@ Grade de 4px. Um valor de espaçamento por contexto, repetido na horizontal e na
 
   /* peças de tamanho fixo */
   --node-width: 216px;        /* todos os blocos têm a mesma largura */
+  --node-height: 94px;        /* e a mesma altura, nos dois modos (completo e compacto) */
+  --lh-node: 1.15;            /* entrelinha do texto do bloco compacto (corpo ampliado) */
+  --node-pad-compact: 6px;    /* padding do bloco compacto: o texto ampliado ocupa a altura toda */
   --tile-node: 24px;          /* ladrilho de categoria no bloco e na paleta */
   --icon: 16px;               /* ícone de interface e de lista */
   --icon-inline: 14px;        /* ícone dentro de linha de texto */
@@ -288,8 +312,8 @@ Grade de 4px. Um valor de espaçamento por contexto, repetido na horizontal e na
 
 ### A casca do editor
 
-- **Barra superior** (48px, sobre `--ground`, sem régua): marca e nome do produto, nome do design (editável) com a pílula de estado (salvo, não salvo), região, desfazer e refazer, as ações secundárias e um único botão primário.
-- **Paleta** (`--sidebar-width`, sobre `--ground`): cinco grupos na ordem computação, dados, rede, segurança, operação. Cada grupo tem título Section e itens num passo de 40px: ladrilho de categoria, nome do serviço e alça de arraste.
+- **Barra superior** (48px, sobre `--ground`, sem régua e sem divisória): três grupos separados só por espaço (`--space-6`; `--space-5` abaixo de 1280px). À esquerda, a marca com o nome, um link para `/`. Em seguida o **grupo do design**: nome (quando salvo) com a pílula de estado, região e desfazer/refazer, a `--space-3` entre si. À direita: o menu **Arquivo** (Novo design, Abrir arquivo, Baixar JSON), os links "Comparar" e "Meus designs" e um único botão primário, "Salvar"; depois a conta e o tema. A **conta**: anônimo vê um só "Entrar" (secundário, 88px; "Criar conta" só com o cadastro aberto); logado vê um único botão com o e-mail, cortado com reticência (valor completo no nome acessível e na dica), que abre o menu **Conta** / **Sair**. Abaixo de 1280px o botão tem no máximo 88px, a largura do "Entrar", para o grupo do design caber; de 1280px em diante, até 160px de e-mail até 1439px e 200px a partir daí. A ordem de foco é a ordem visual. Entre 1024px e 1279px a marca perde o "for AWS" e o rótulo "Região" fica só como nome acessível do campo, para a barra caber numa linha.
+- **Paleta** (`--sidebar-width`, sobre `--ground`): um grupo por categoria, na ordem da tabela de "Categorias dos blocos". Cada grupo tem título Section com o ícone da categoria (16px, `--muted`) e itens num passo de 40px. O item é um bloco com fundo `tint` e borda `ink` de 1px: ícone oficial do serviço (24px, sobre `--surface`, por causa dos ícones transparentes de ALB e NAT Gateway), nome do serviço e alça de arraste. Hover engrossa a borda, o arrasto a deixa tracejada com `--shadow-tip` e o foco é o anel padrão. Um botão no título recolhe a paleta num trilho de `--sidebar-collapsed`, que só guarda o botão para mostrá-la (aberta por padrão a partir de 1200px, recolhida abaixo disso).
 - **Folha** (o canvas): `--surface`, borda `--border` de 1px, cantos `--radius-sheet`. No editor a moldura forma um U (barra superior, paleta e coluna direita): a folha fica a `--panel-gap` da paleta e da coluna e recuada `--sheet-inset` da borda de baixo da janela. Sem grade de pontos; o encaixe invisível é de 8px. O carimbo fica preso 16px dentro do canto inferior direito; zoom e minimapa, 16px dentro do canto inferior esquerdo.
 - **Coluna direita** (`--rail-width`, sobre `--ground`): abas no topo com sublinhado de 2px. Painel de custo, inspetor e carga ficam aqui; a composição exata das abas é decisão da Issue do editor.
 - Telas que não são o editor (lista de designs, comparação, conta) usam a moldura em L do `framed-sheet` (barra superior e navegação à esquerda). A folha fica recuada `--sheet-inset` da direita e de baixo, com `--pad` de padding.
@@ -305,7 +329,7 @@ Densidade é três ajustes movidos juntos: passo da linha, padding e tamanho do 
 | Inspetor (atributos e uso) | 32px por linha chave-valor; campos de 32px | Rótulo em 12px/500 `--muted` acima do campo, 4px de distância | 16px; 12px entre campos | Unidade dentro do campo, à direita, em `--faint`. Um grupo por assunto (SKU, uso), separado por 24px. |
 | Carimbo | 32px por linha | KPI de 28px para o total; o resto em 12px a 14px | 12px | Células separadas por régua `--rule` de 1px, como o carimbo de uma prancha. |
 | Tabela de comparação | 40px; cabeçalho de 36px | 14px; cabeçalho em 12px `--muted`, sem caixa alta | Laterais de 16px | Coluna de identidade com 40% da largura. Números à direita, mono, colunas A, B e Diferença. Totais (total, fixo, variável) numa faixa dividida acima da tabela, não numa linha de rodapé. |
-| Lista de designs | 40px | 14px; data em mono 12px | Laterais de 16px | Até 50 itens (limite da API) sem paginação: total no topo e cabeçalho fixo na rolagem. |
+| Lista de designs | 40px | 14px; data em mono 12px | Laterais de 16px | Até 10 itens (limite da API) sem paginação: total no topo e cabeçalho fixo na rolagem. |
 
 - Sem zebra, sem faixa no cabeçalho, sem caixa alta espaçada. Réguas de 1px em `--rule`, ou só espaço.
 - Uma borda direita por linha: todos os valores de uma lista terminam na mesma linha de padding.
@@ -315,7 +339,8 @@ Densidade é três ajustes movidos juntos: passo da linha, padding e tamanho do 
 ### Larguras
 
 - **1280px ou mais:** casca completa.
-- **De 1024px a 1279px:** paleta com 200px e coluna direita com 320px. A folha fica com cerca de 470px, então o carimbo começa recolhido em uma linha.
+- **De 1200px a 1279px:** paleta com 200px e coluna direita com 320px.
+- **De 1024px a 1199px:** a paleta abre recolhida num trilho de `--sidebar-collapsed` (48px) com um só botão, "Mostrar a paleta" (`aria-expanded`), e a coluna direita tem 320px. A folha passa de ~480px para ~630px, o que sustenta o texto de 10,5px dos blocos (ver "Bloco no canvas"). Quem mostra a paleta ganha os 200px de volta e o canvas reajusta; a escolha vale até a página recarregar. Em qualquer largura a paleta também se recolhe pelo botão do próprio título.
 - **Abaixo de 1024px** (inclusive em zoom de 200% numa tela de 1440px): o canvas não abre. É conteúdo bidimensional, uma exceção da WCAG 1.4.10. No lugar dele vem uma folha de leitura: uma frase dizendo que a edição precisa de pelo menos 1024px de largura, o resumo de custo do design em uma coluna (total, fixo, variável, lista por bloco e por aresta, aviso e data do catálogo) e os links para baixar o JSON e para a lista de designs. O custo continua acessível em qualquer zoom.
 - As páginas de texto funcionam a partir de 320px, com margens de 16px e alvos de pelo menos 44px.
 
@@ -367,7 +392,54 @@ Raio justo, em degraus que diminuem para dentro: folha 16, cartão e bloco 8, co
 
 - **Arestas:** traço de 1,5px em `--edge` com ponta de seta. O tipo se lê pelo traçado, não pela cor: `data` contínua, `runs-on` tracejada (6 4), `logs` pontilhada (1,5 4, ponta redonda). Cantos ortogonais com raio de 6px.
 - **Hachura do variável:** linhas a 45°, 1px de `--text` a cada 4px, com contorno de 1px em `--text`. O fixo é `--text` sólido. A hachura só aparece em barra de `--split-bar` ou mais (carimbo, topo do painel, comparação); as barras finas de 2px mostram só a proporção do total. É desenhada como `<pattern>` num SVG inline do componente, nunca como `url("data:…")` no CSS, para a CSP não precisar de `img-src data:`.
-- **Ícones:** Lucide, como componentes que viram SVG inline (sem CDN, sem URI `data:`), traço de 1,5px, `--icon` na interface e `--icon-inline` em linha de texto, sempre em `--muted` ou na tinta da categoria. Não usamos os ícones oficiais da AWS: o produto não é da AWS e não deve parecer.
+- **Ícones:** Lucide, como componentes que viram SVG inline (sem CDN, sem URI `data:`), traço de 1,5px, `--icon` na interface e `--icon-inline` em linha de texto, sempre em `--muted` ou na tinta da categoria. Isto vale para os ícones de interface; os ícones de serviço seguem a regra abaixo.
+
+### Marca
+
+A escada de custo: três blocos ligados por arestas retas que sobem em degraus, porque cada serviço acrescenta custo ao total (decisão do autor de 07/12/2026, escolhida entre seis opções, #508). Substitui o bloco com a cota. É própria do produto: não usa o laranja da AWS, o "smile" nem ícone oficial da AWS. O componente é o `BrandMark` de `shared/ui`; o favicon é `web/public/favicon.svg`.
+
+- **Construção** (grade de 16, uma cor, `fill-rule="evenodd"`): três blocos de 4 × 4 (cantos superiores esquerdos em (1, 11), (6, 6) e (11, 1)) ligados por arestas de 1px: uma barra de 4 × 1 e uma haste de 1 × 3 entre o 1º e o 2º, uma barra de 4 × 1 e uma haste de 1 × 3 entre o 2º e o 3º. As peças só se tocam pela borda, sem sobrepor: com `evenodd` uma sobreposição abriria um furo na junção. O desenho é `M1 11h4v4H1zM5 13h4v1H5zM8 10h1v3H8zM6 6h4v4H6zM10 8h4v1h-4zM13 5h1v3h-1zM11 1h4v4h-4z`, o mesmo no componente, no favicon e na OG.
+- **Cor:** só tinta (`--text`), que inverte com o tema. Não leva cor de categoria nem de estado, nem fundo de botão primário.
+- **Nome:** "Cost Playground" em 600 e "for AWS" em 400 `--muted`, para a marca da AWS não pesar mais que a do produto. Texto Section, na mesma linha, sem quebrar. A marca mede 1,5 × o corpo do texto (24px) e fica a `--space-2` do nome.
+- **Variantes:** marca + nome (padrão) e só a marca, que então leva o nome completo como texto acessível.
+- **Área de respiro:** pelo menos um quarto do lado da marca livre em volta, nas duas variantes (6px a 24px).
+- **Tamanho mínimo:** 16px para a marca; marca + nome só com o texto em 16px ou mais.
+- **Favicon:** ladrilho de tinta (`--text` do tema claro, `rx="3"`) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Mesmo desenho, em pixels inteiros. Na barra de abas escura o ladrilho quase some contra o fundo; a marca clara continua legível, e é por isso que ela fica em `--ground`. A imagem Open Graph (`web/public/og.png`, 1200 × 630) leva a mesma marca ao lado do nome.
+
+### Ícones oficiais da AWS e aviso de não afiliação
+
+Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/4.md` ("sem os ícones oficiais"): cada serviço é representado pelo ícone dele no pacote oficial AWS Architecture Icons.
+
+**O que a AWS diz** (consulta em 07/12/2026):
+
+- [aws.amazon.com/architecture/icons](https://aws.amazon.com/architecture/icons/): "We allow customers and partners to use these toolkits and assets to create architecture diagrams." O pacote (`Icon-package_07312026`) não traz arquivo de licença; o termo é esta frase da página.
+- [aws.amazon.com/trademark-guidelines](https://aws.amazon.com/trademark-guidelines/) (atualizadas em 05/11/2026): "You will not alter the logo images in any manner." (seção 9); "You will not display the AWS Marks in any manner that implies sponsorship or endorsement by AWS." (seção 5); "Fair use does not permit you to state or imply affiliation, sponsorship, or endorsement by AWS." (seção 13).
+
+**Permitido:**
+
+- O ícone oficial de um serviço para representar esse serviço: no item da paleta, no bloco do canvas e na lista de serviços cobertos da landing.
+- O arquivo SVG do pacote como veio: sem redesenhar, recolorir, cortar, girar nem combinar com outro desenho. Só o tamanho muda.
+
+**Não permitido:**
+
+- Ícone, logotipo, "smile" ou laranja da AWS na identidade do produto: logo, favicon, imagem Open Graph, cor de acento, botões.
+- Ícone oficial para algo que não seja o serviço correspondente (categoria, decoração, estado).
+- Texto ou composição que sugira que o produto é da AWS, ou patrocinado ou endossado por ela.
+
+**Como convive com as categorias.** Vale no bloco do canvas desde a #458; o item da paleta entra com a #457.
+
+**ALB e NAT Gateway** não têm ícone de serviço próprio no pacote: usam o ícone de recurso (`Resource-Icons`), que é um desenho roxo em fundo transparente, não um quadrado colorido (#455).
+
+- **Ladrilho do bloco e do item da paleta:** leva o ícone oficial do serviço, como arquivo do pacote, nas cores dele. O ícone oficial já é um quadrado colorido; nada é pintado por cima nem por baixo que o altere, e `--cat-*-ink` não se aplica a ele.
+- **Cor da categoria (`--cat-*`):** vai para o bloco em volta do ícone (fundo `tint`, borda `ink`), nunca para o SVG. Valores e contraste em "Categorias dos blocos" e "Contraste verificado".
+- **Ícone de categoria:** continua sendo o Lucide da tabela de "Categorias dos blocos", em 16px `--muted`, nos lugares em que a categoria é dita sem o serviço: cabeçalho de grupo da paleta e listas do painel de custo e da comparação. Ícone oficial nunca representa categoria.
+- **Nó `client` (Internet):** não é serviço da AWS; fica com o `globe` e sem cor.
+
+**Aviso de não afiliação.** Texto fixo, em `--muted`, no rodapé da landing e nas páginas de termos e de privacidade:
+
+> Cost Playground for AWS é um projeto independente: não é afiliado, patrocinado nem endossado pela Amazon Web Services. Amazon Web Services, AWS e os nomes e ícones dos serviços são marcas da Amazon.com, Inc. ou de suas afiliadas.
+
+O aviso anda junto com o de estimativa ("o valor é uma estimativa, não uma cotação oficial"), que continua em toda tela com custo e em todo export.
 
 ## Components
 
@@ -375,13 +447,14 @@ Os componentes ainda não existem. Esta seção fixa a anatomia e os estados que
 
 ### Bloco no canvas (assinatura)
 - **Forma:** `--node-width`, `--radius-card`, fundo `--surface`, borda `--border`, padding de 12px.
-- **Anatomia fixa:** a mesma em todos os blocos, para que o olho ache cada coisa no mesmo lugar. Linha 1: ladrilho de `--tile-node` (`--cat-*-tint`, ícone de 16px em `--cat-*-ink`, `--radius-chip`) e nome do serviço em 14px/600. Linha 2: resumo do SKU em 12px mono `--muted` (`t4g.small · 2 AZ`). Linha 3: a cota, com `por mês` à esquerda em `--muted` e o valor em mono 14px à direita.
+- **Anatomia fixa:** a mesma em todos os blocos, para que o olho ache cada coisa no mesmo lugar. O bloco tem fundo `--cat-*-tint` e borda `--cat-*-ink`. Linha 1: ladrilho de `--tile-node` com o ícone oficial do serviço (fundo `--surface`, que só aparece sob os ícones transparentes de ALB e NAT Gateway, `--radius-chip`) e nome do serviço em 14px/600. Linha 2: resumo do SKU em 12px mono `--muted` (`t4g.small · 2 AZ`). Linha 3: a cota, com `por mês` à esquerda em `--muted` e o valor em mono 14px à direita.
+- **Modo compacto (zoom semântico):** com o diagrama inteiro na tela o zoom é baixo (0,35 a 0,6) e o texto de 14px não se leria. Abaixo de zoom 0,74 todos os blocos passam ao modo compacto, que volta ao completo acima de 0,82 (histerese: entre os dois vale o modo anterior, sem pisca-pisca). No compacto o bloco mostra só o nome (600, até duas linhas) e o valor mensal (mono), mais o ladrilho do serviço: o resumo do SKU e "por mês" somem da tela, mas o nome acessível do nó os mantém e o inspetor os mostra; ao aproximar (zoom acima de 0,82) o bloco completo volta. O corpo do nome e do valor é ampliado na razão inversa do zoom (`--node-scale`, de `semanticZoom.ts`, de 1 a 2) para que o texto na tela fique em 10,5px; nunca abaixo de 14px no canvas. O bloco mantém `--node-width` x `--node-height` (padding de `--node-pad-compact`, entrelinha de `--lh-node`) e as arestas não se movem. Nada anima na troca. Corpo na tela: 10,5px a 11,5px de 1024 a 1920px de largura.
 - **Texto longo:** nome e resumo do SKU ficam numa linha, com reticências e o texto completo em tooltip e no `aria-label`. O valor da cota nunca é cortado. Se não couber, `por mês` some primeiro e o valor ocupa a linha (até `US$ 9.999.999,99` cabe nos 192px internos).
 - **Selecionado:** borda de 2px em `--accent`, desenhada como `outline` para o bloco não mudar de tamanho.
 - **Foco (teclado):** anel `--focus` de 2px a `--focus-offset-node` do bloco, fora da borda de seleção. Os 3px entre o anel e o bloco ficam sempre em `--surface`, então um bloco selecionado e focado mostra duas linhas de tinta separadas por uma faixa da folha. A Issue do editor confere isso na tela renderizada, com zoom de 200%.
 - **Em arraste:** `--shadow-float`, sem mudar de escala.
 - **Custo zero (IAM, CloudFormation, ECS):** a cota mostra `US$ 0,00` em `--muted`. No ECS vem `custo no EC2` como meta.
-- **Teclado:** Tab percorre os blocos na ordem de leitura; setas movem 8px (Shift + setas, 40px); Enter abre o inspetor; Delete apaga; Ctrl/Cmd+Z desfaz e Shift+Ctrl/Cmd+Z refaz. Seleção múltipla, foco em aresta e os demais atalhos ficam para a Issue do editor, que deve cumprir a WCAG 2.1.1.
+- **Teclado:** Tab percorre os blocos na ordem do design (a do documento, que não muda quando um bloco é movido); setas movem 8px, uma célula da grade (Shift + setas, 32px, quatro células: o passo do React Flow, sempre sobre a grade); Enter ou Espaço seleciona o bloco e o inspetor mostra o que está selecionado; Esc limpa a seleção; Delete apaga; Ctrl/Cmd+Z desfaz e Shift+Ctrl/Cmd+Z refaz. Seleção múltipla, foco em aresta e os demais atalhos ficam para a Issue do editor, que deve cumprir a WCAG 2.1.1.
 
 ### Arestas e cotas
 - A cota de aresta é uma etiqueta no meio do traço: mono 12px/500, fundo `--surface`, borda `--border`, `--radius-chip`, padding de 2px por 6px.
@@ -430,6 +503,7 @@ Cada valor de uso no inspetor (e na aresta) diz de onde veio, por forma e não s
 ### Abas e navegação
 - Abas de 14px/500; a ativa em 600 e com sublinhado de 2px em `--accent`, que passa 8px de cada lado do rótulo, sobre uma régua `--rule` de 1px. Seguem o padrão de abas da WAI-ARIA: setas trocam de aba e Tab entra no painel.
 - Item ativo de lista ou menu: fundo `--active`, sem barra lateral colorida.
+- **Menu** (`Menu`, `role=menu`): painel flutuante (`--shadow-float`, `--radius-card`, 4px de respiro); itens de `--nav-row` de altura, 14px/500, `--text`, sem sublinhado nem ícone obrigatório. Hover e item em foco: fundo `--active` em `--t-hover`; o anel de foco fica por dentro do item. Abre no primeiro item (ArrowUp no gatilho: no último); setas circulares, Home/End, Enter/Espaço ativam e fecham, Esc devolve o foco ao gatilho. Link de menu só aceita http(s) ou caminho relativo.
 - **Links:** todo link fora de botão, aba ou item de menu é `--accent` com sublinhado permanente de 1px (`text-underline-offset: 2px`), que engrossa para 2px no hover. Nunca um link só com cor ou só com sublinhado no hover (WCAG 1.4.1). Vale para as páginas de texto e para os links dentro de painéis e mensagens.
 
 ### Estados
@@ -444,8 +518,8 @@ Cada valor de uso no inspetor (e na aresta) diz de onde veio, por forma e não s
 | Vazio | O quadro e o título ficam; uma frase e a próxima ação dentro de um contorno tracejado de 1px em `--control`. Canvas vazio: "Arraste um bloco da paleta ou abra o template". |
 | Erro | Dentro do bloco que falhou, nunca em banner de tela cheia: uma frase com o que falhou, a última vez que deu certo e `Tentar de novo`. O vermelho fica só no ícone ou na pílula. Catálogo de preços que não carregou para a região: o carimbo e o painel mostram `—` no lugar dos valores, a frase "Sem preços de sa-east-1 neste momento" e `Tentar de novo`. |
 | Desatualizado | Pílula de aviso `Estimativa desatualizada` ao lado de `Re-estimar carga`. |
-| Quota do usuário | Linha de capacidade `Restam 12 de 20 hoje` com barra de 4px na proporção real (`--text` sobre `--rule`). Em zero, o botão fica desabilitado e diz quando a quota volta. |
-| Limite global | Quando as 300 estimativas do dia acabam para todos, o botão fica desabilitado com a frase "O limite diário do serviço acabou; volta amanhã" e a linha de capacidade do usuário continua mostrando o que ele ainda teria. |
+| Quota do usuário | Linha de capacidade `Restam 3 de 5 hoje` com barra de 4px na proporção real (`--text` sobre `--rule`). Em zero, o botão fica desabilitado e diz quando a quota volta. |
+| Limite global | Quando as 30 estimativas do dia acabam para todos, o botão fica desabilitado com a frase "O limite diário do serviço acabou; volta amanhã" e a linha de capacidade do usuário continua mostrando o que ele ainda teria. |
 | Salvo | Carimbo de tempo discreto `Salvo há 2 min` em 12px `--muted` na barra superior. |
 
 ### Movimento
@@ -482,10 +556,10 @@ Transições curtas em CSS, só de cor, opacidade e `transform`. Números nunca 
 - **Don't** deixar link ou botão terciário sem sublinhado permanente; em tinta, o sublinhado é o que diz que o texto clica.
 - **Don't** criar um verde de sucesso; o sucesso se diz em texto.
 - **Don't** usar ladrilho colorido fora do bloco do canvas e da paleta.
-- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade.
+- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade do produto. O laranja de computação é cor de categoria, não de marca. Os ícones oficiais só representam o serviço correspondente (ver "Ícones oficiais da AWS e aviso de não afiliação").
 - **Don't** usar gradiente, brilho, vidro, desfoque de fundo ou sombra em repouso.
 - **Don't** pôr ícone em quadrado colorido nos KPIs, sparkline em total, zebra em tabela ou cabeçalho em caixa alta.
-- **Don't** usar violeta ou índigo, nem fundo escuro azul-marinho ou ardósia.
+- **Don't** usar violeta ou índigo fora da categoria de rede, nem fundo escuro azul-marinho ou ardósia (emenda da decisão de marca de 07/12/2026, #456).
 - **Don't** usar texto abaixo de 12px, título acima de 28px ou número de 48px ou mais.
 - **Don't** criar um segundo botão primário na mesma tela.
 - **Don't** mostrar texto livre vindo da LLM; a interface só exibe números validados e rótulos próprios.

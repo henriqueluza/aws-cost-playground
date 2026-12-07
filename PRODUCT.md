@@ -34,13 +34,15 @@ O cálculo é determinístico e roda no navegador a partir de um catálogo está
 - Editor só em desktop; em tela pequena ele avisa que precisa de tela maior. Páginas de texto (privacidade, termos) funcionam no celular.
 - Aviso permanente de que o valor é estimativa, não cotação oficial, com a data do catálogo.
 - Nenhum texto livre da LLM é exibido; só números validados.
-- Quota de estimativas por LLM: 20 por dia por usuário, com contador do que resta.
+- Quota de estimativas por LLM: 5 por dia por usuário, com contador do que resta.
 - Hospedagem estática (S3 + CloudFront) com CSP; nenhum custo fixo novo.
 
 ## Brand Commitments
 
-- Nome: AWS Cost Playground. Não há logo, marca ou paleta definida antes desta Issue.
-- O produto não é da AWS e não deve parecer oficial da AWS (inferido: não usar o laranja da marca AWS, o "smile" nem os ícones oficiais como identidade).
+- Nome: Cost Playground for AWS (decisão do autor de 07/12/2026, #472). Não há logo, marca ou paleta definida antes da Issue #4.
+- O produto não é da AWS e não deve parecer oficial da AWS: a identidade (logo, favicon, cor de acento) é própria, sem o laranja da marca AWS nem o "smile".
+- Decisão do autor de 07/12/2026 (#450): os ícones oficiais do AWS Architecture Icons representam os serviços nos blocos (paleta, canvas) e na lista de serviços da landing, e só isso. As regras e o aviso de não afiliação estão no `DESIGN.md`, em "Ícones oficiais da AWS e aviso de não afiliação".
+- Motivo do formato do nome: As diretrizes de marca da AWS (seção 7) dizem "You will not incorporate AWS Marks into the names of your organization, products, or services" e sugerem o formato "[sua marca] for [marca AWS]". Os identificadores internos (repositório, pacotes, chaves de storage, nomes de recursos) continuam com `aws-cost-playground`.
 
 ## Evidence on Hand
 

@@ -16,7 +16,7 @@ O User Pool do Cognito, o cliente público do site e o login gerenciado em domí
 | Atributos do cliente | Lê `email` e `email_verified`; grava só `email` |
 | Tokens | Access e id token de 15 minutos; refresh de 1 dia, com revogação ligada e sem rotação |
 | Enumeração de usuários | `prevent_user_existence_errors = "ENABLED"` |
-| Login gerenciado | `managed_login_version = 2`, estilo padrão do Cognito (`aws_cognito_managed_login_branding`; sem ele o login não atende um cliente criado por API), no domínio `domain_name` |
+| Login gerenciado | `managed_login_version = 2`, com o estilo da plataforma (`aws_cognito_managed_login_branding`; sem um estilo o login não atende um cliente criado por API), no domínio `domain_name`. Ver "Marca no login gerenciado" |
 | Proteção contra exclusão | `deletion_protection = "ACTIVE"` mais `lifecycle { prevent_destroy = true }` no pool |
 
 As tags vêm do `default_tags` do provider de cada ambiente.
@@ -32,13 +32,13 @@ module "auth" {
   acm_certificate_arn = module.dns.certificate_arns["auth"]
   callback_urls       = ["https://${module.dns.domain_names["site"]}/auth/callback"]
   logout_urls         = ["https://${module.dns.domain_names["site"]}/"]
-  self_signup_enabled = false # produção: true
+  self_signup_enabled = false # os dois ambientes, desde a #383
 }
 ```
 
-O exemplo descreve a composição da #21 e depende da #121: hoje o módulo `dns` só expõe `zone_id`, `domain_names` e `certificate_arns`. A saída `auth_domain` (que espera o registro A do site) e as variáveis `site_alias`, `api_alias` e `auth_alias` chegam com a #121. Até lá, `module.dns.domain_names["auth"]` dá o mesmo nome, mas não garante a ordem: o Cognito exige o registro A do domínio pai antes de criar o domínio.
+O exemplo descreve a composição da #21, como `infra/envs/staging/main.tf` a usa: o módulo `dns` expõe `auth_domain` (que só sai depois do registro A do site, e o Cognito exige esse registro antes de criar o domínio), `zone_id`, `domain_names` e `certificate_arns`, e aceita os alias `site_alias`, `api_alias` e `auth_alias` (#121).
 
-O caminho de volta é no módulo `dns` (variável `auth_alias`, da #121), que cria o registro do login:
+O caminho de volta é no módulo `dns` (variável `auth_alias`), que cria o registro do login:
 
 ```hcl
 auth_alias = {
@@ -51,6 +51,27 @@ Avisos de composição (ambiente, #21):
 
 - Nunca use `depends_on = [module.dns]` no `auth`: fecha ciclo, porque o `dns` já depende do `auth` pelo alias. A ordem já vem de `module.dns.auth_domain`.
 - Não use `module.auth.domain_name` na CSP (`connect_src_origins` do módulo `site`) nem nas `callback_urls`: use `module.dns.domain_names[...]`, senão fecha o ciclo site, dns, auth. `module.auth.domain_name` serve só ao `/config.json`.
+
+## Marca no login gerenciado (#464)
+
+O estilo do cliente `web` usa as cores e a logo da plataforma no lugar do padrão do Cognito. Tudo fica em `branding.tf`; as logos em `assets/`.
+
+- **Cores:** os tokens do `DESIGN.md` (claro e escuro) em `rrggbbaa`: fundo `--ground`, formulário `--surface` com borda `--border`, texto `--text`/`--muted`, botão primário `--primary`, link e foco em tinta, campos com borda `--control`. Raio 16 no formulário e 6 em botões e campos. Se um token do `DESIGN.md` mudar, mude `local.branding_colors` junto.
+- **Tema:** `categories.global.colorSchemeMode = "DYNAMIC"`, que segue o tema do navegador, como o site.
+- **Logo:** `FORM_LOGO` em SVG, uma para o claro e outra para o escuro: a marca do `BrandMark` (#451) com o nome. Texto com `textLength`, para caber mesmo sem a IBM Plex instalada.
+- **Custo:** nenhum. O editor de marca do login gerenciado faz parte do tier Essentials, que o pool já usa, sem cobrança à parte (tabela de planos do Cognito e página de preços).
+- **Cada componente vai inteiro** (todas as chaves do exemplo da API), para não depender de como o Cognito mescla um objeto parcial.
+
+### O que o autor aplica
+
+Nada é aplicado pelo agente. No `plan` de cada ambiente, o esperado é:
+
+- `aws_cognito_managed_login_branding.web`: **substituição** (`-/+`). O provider substitui o recurso sempre que o bloco `asset` muda, e a logo é um `asset`. O recurso é só o estilo: não guarda dado nem identidade. O plan-guard reprova e a liberação é a label `infra:destroy-approved`.
+- Nada em `aws_cognito_user_pool.this`, `aws_cognito_user_pool_client.web` nem `aws_cognito_user_pool_domain.this`. Se algum deles aparecer com mudança, pare.
+
+Entre a remoção do estilo antigo e a criação do novo (segundos), o login gerenciado não atende o cliente. Aplique fora de horário de uso, primeiro em staging.
+
+Conferir no primeiro apply de staging: a página de login em claro e em escuro (tema do sistema), a logo dentro do formulário e o botão em tinta. Se o Cognito recusar `DYNAMIC`, troque por `LIGHT` (mudança só em `settings`, in-place). Trocar cor é in-place; trocar logo substitui o estilo de novo.
 
 ## Pré-requisitos do domínio próprio
 
@@ -67,7 +88,7 @@ Avisos de composição (ambiente, #21):
 | `acm_certificate_arn` | `string` | obrigatório | Certificado ACM em us-east-1 que cobre `domain_name`. Outra região é recusada |
 | `callback_urls` | `list(string)` | obrigatório | URLs de retorno do login. Ao menos uma; cada uma `https://<host>[/caminho]`, sem curinga, porta, query, fragmento, `//` nem segmento de caminho iniciado por ponto. Idênticas ao `redirect_uri` do site |
 | `logout_urls` | `list(string)` | obrigatório | URLs de retorno do logout, mesmas regras de `callback_urls`. Idênticas ao `logout_uri` do site |
-| `self_signup_enabled` | `bool` | `false` | Abre o cadastro pelo login gerenciado. Produção passa `true`; staging mantém `false` |
+| `self_signup_enabled` | `bool` | `false` | Abre o cadastro pelo login gerenciado. Os dois ambientes passam `false` desde a #383 |
 
 ## Saídas
 
@@ -104,6 +125,7 @@ Não dá para validar sem apply: se a página do login gerenciado oferece usuár
 - Listas de senhas comuns ou vazadas (ASVS 6.2.4 e 6.2.12) só existem no tier Plus, que o projeto não usa.
 - Sem WAF no domínio (risco aceito no ADR).
 - O remetente padrão do Cognito envia no máximo 50 e-mails por dia por conta AWS; a cota não é ajustável e volta às 09:00 UTC. Com `self_signup_enabled = true`, qualquer pessoa com o `client_id` (público) pode esgotá-la por `SignUp`, `ResendConfirmationCode` e `ForgotPassword`; até a cota voltar, ninguém recebe código de verificação nem de recuperação. A saída é o SES, fora de escopo. Decisão do autor na #139.
+- Com o cadastro fechado (`allow_admin_create_user_only = true`, os dois ambientes desde a #383), a conta nasce por `AdminCreateUser` com senha temporária de 3 dias e status `FORCE_CHANGE_PASSWORD`; o login gerenciado pede a senha definitiva no primeiro acesso (desafio `NEW_PASSWORD_REQUIRED`). A recuperação de senha ("Esqueci a senha") só funciona depois disso, com a conta `CONFIRMED` e o e-mail verificado. Mudar `admin_create_user_config` é atualização in-place do pool (`UpdateUserPool`): no provider, só `alias_attributes`, `username_attributes` e `username_configuration.case_sensitive` forçam substituição.
 - Com o cadastro aberto, o `SignUp` responde `UsernameExistsException` para um e-mail já cadastrado: `prevent_user_existence_errors` não cobre o cadastro. Também na #139.
 - Depois do primeiro apply, por causa do `prevent_destroy`, não mudam sem substituir o pool: `name_prefix` (o nome do pool), login por e-mail, `case_sensitive = false` e a ausência de `schema`. Mudar `generate_secret` substituiria o cliente e trocaria o `client_id`; o plan-guard barra.
 

@@ -1,10 +1,25 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { Field, fieldBoxClass, useFieldControl, type FieldBaseProps } from './Field';
+import {
+  Field,
+  fieldBoxClass,
+  useFieldControl,
+  type FieldBaseProps,
+  type RawHtmlProp,
+} from './Field';
 import styles from './Field.module.css';
 
 type NativeSelectProps = Omit<
   ComponentPropsWithRef<'select'>,
-  'className' | 'style' | 'id' | 'size' | 'multiple' | 'aria-invalid' | 'aria-describedby'
+  | 'className'
+  | 'style'
+  | 'id'
+  | 'size'
+  | 'multiple'
+  | RawHtmlProp
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'aria-invalid'
+  | 'aria-describedby'
 >;
 
 /** As opções vêm como filhos `<option>` (e `<optgroup>`). */

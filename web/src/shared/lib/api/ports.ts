@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   DESIGN_LIMITS,
+  USAGE_SOURCES,
   blockSchema,
   designDocumentSchema,
   edgeSchema,
@@ -18,6 +19,9 @@ import {
 export const designIdSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 /** Nome do design: 1 a 80 caracteres sem espaço nas pontas. */
 export const designNameSchema = z.string().trim().min(1).max(DESIGN_LIMITS.maxLabelLength);
+
+/** Designs por conta: o `MAX_DESIGNS` da API (ADR-0001, #277). Ponto de verdade do `web/`. */
+export const MAX_DESIGNS = 10;
 
 /** Item da listagem: a projeção do ADR, sem `doc`. */
 export const designSummarySchema = z.object({
@@ -53,13 +57,17 @@ export const estimateRequestSchema = z.object({
   edges: z.array(edgeSchema.omit({ usage: true, overrides: true })).max(DESIGN_LIMITS.maxEdges),
 });
 
-/** Saída da estimativa: só ids e números (T2), mais a quota restante. */
+/**
+ * Saída da estimativa: só ids, números e a origem (`source`, enum calculado na API: `default`
+ * quando nenhum valor veio da LLM para o item), mais a quota restante. Sem `source`: `invalid-response`.
+ */
+const estimatedItem = { values: usageValuesSchema, source: z.enum(USAGE_SOURCES) };
 export const estimateResponseSchema = z.object({
   blocks: z
-    .array(z.object({ id: blockSchema.shape.id, values: usageValuesSchema }))
+    .array(z.object({ id: blockSchema.shape.id, ...estimatedItem }))
     .max(DESIGN_LIMITS.maxBlocks),
   edges: z
-    .array(z.object({ id: edgeSchema.shape.id, values: usageValuesSchema }))
+    .array(z.object({ id: edgeSchema.shape.id, ...estimatedItem }))
     .max(DESIGN_LIMITS.maxEdges),
   quota: quotaSchema,
 });
@@ -69,6 +77,25 @@ export type Design = z.infer<typeof designSchema>;
 export type Quota = z.infer<typeof quotaSchema>;
 export type EstimateRequest = z.infer<typeof estimateRequestSchema>;
 export type EstimateResponse = z.infer<typeof estimateResponseSchema>;
+
+/**
+ * Schemas de entrada das portas de designs. A entrada chega como `unknown` em runtime (os tipos
+ * não validam nada): o fake e o adaptador HTTP validam com eles antes de gravar ou de enviar.
+ */
+export const createDesignInputSchema = z.object({
+  name: designNameSchema,
+  doc: designDocumentSchema,
+});
+/** Teto de `expectedVersion`, o mesmo de `MAX_VERSION` na API: o maior inteiro exato do JS. */
+export const MAX_DESIGN_VERSION = Number.MAX_SAFE_INTEGER;
+export const updateDesignInputSchema = z
+  .object({
+    expectedVersion: z.number().int().min(1).max(MAX_DESIGN_VERSION),
+    name: designNameSchema.optional(),
+    doc: designDocumentSchema.optional(),
+  })
+  .refine((input) => input.name !== undefined || input.doc !== undefined);
+export const duplicateDesignInputSchema = z.object({ name: designNameSchema });
 
 export type CreateDesignInput = { name: string; doc: DesignDocument };
 /** Ao menos um de `name` e `doc`: renomear é um `update` só com `name`. */

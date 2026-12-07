@@ -1,0 +1,7 @@
+/* Só o tamanho muda: o desenho e as cores são os do pacote oficial (DESIGN.md). */
+.icon {
+  display: block;
+  flex: none;
+  width: var(--tile-node);
+  height: var(--tile-node);
+}

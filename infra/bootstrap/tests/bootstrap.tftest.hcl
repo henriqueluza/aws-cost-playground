@@ -2,6 +2,11 @@
 # o simulado, para os ARNs existirem e as políticas poderem ser lidas como JSON.
 mock_provider "aws" {}
 
+# O domínio só importa para a política de `by_id.tf`; aqui vale qualquer nome válido.
+variables {
+  zone_name = "example.com"
+}
+
 override_data {
   target = data.aws_caller_identity.current
   values = {
@@ -73,7 +78,7 @@ run "trust_do_papel_plan" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:henriqueluza/aws-cost-playground:pull_request"
+          "token.actions.githubusercontent.com:sub" = "repo:henriqueluza@60079862/aws-cost-playground@1463554125:pull_request"
         }
       }
     }]
@@ -121,9 +126,10 @@ run "papel_plan_somente_leitura" {
   assert {
     condition = output.github_variables == {
       AWS_PLAN_ROLE_ARN          = aws_iam_role.plan.arn
+      AWS_PRICES_ROLE_ARN        = aws_iam_role.prices.arn
       TF_STATE_BUCKET_STAGING    = "acp-stg-tfstate-123456789012"
       TF_STATE_BUCKET_PRODUCTION = "acp-prod-tfstate-123456789012"
     }
-    error_message = "As saídas têm os nomes das variáveis que o terraform.yml lê."
+    error_message = "As saídas têm os nomes das variáveis que o terraform.yml e o workflow de preços leem."
   }
 }
