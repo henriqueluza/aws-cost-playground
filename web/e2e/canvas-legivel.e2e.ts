@@ -91,7 +91,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/playground');
     await expectLegible(page);
   });
 }
@@ -105,7 +105,7 @@ for (const [width, height, minimum] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/playground');
     await boxes(page);
     const { bodies } = await nameBodies(page);
     expect(Math.min(...bodies)).toBeGreaterThanOrEqual(minimum);
@@ -120,7 +120,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/playground');
     await boxes(page);
     await expect(page.locator('[data-detail]').first()).toHaveAttribute('data-detail', 'compact');
     await expectNoSeriousA11yViolations(page, `editor ${width}x${height}`);
@@ -131,7 +131,7 @@ test('em 1024 a paleta abre recolhida e, expandida, o diagrama continua inteiro 
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/');
+  await page.goto('/playground');
   await expectLegible(page);
   await expect(page.getByRole('heading', { name: 'Paleta' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mostrar a paleta' }).click();
@@ -146,7 +146,7 @@ test('ao aproximar o zoom o bloco volta ao completo, com o SKU e "por mês", e o
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/playground');
   await boxes(page);
   const canvas = page.locator('[data-detail]').first();
   const label = await page.locator('.react-flow__node[data-id]').nth(1).getAttribute('aria-label');
@@ -165,7 +165,7 @@ test('ao redimensionar a janela de 1440 para 1024 o diagrama continua inteiro', 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/playground');
   await expectLegible(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await expectLegible(page);
@@ -183,7 +183,7 @@ for (const theme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto('/');
+    await page.goto('/playground');
     await expectLegible(page);
     for (const [name, count] of SCENARIOS) {
       await page.locator('input[type="file"]').setInputFiles({
@@ -216,7 +216,7 @@ test('arquivos sem posições abrem com o layout compacto: zoom mínimo em 1440x
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/playground');
   await expectLegible(page);
   // zoom mínimo de cada cenário, com a paleta recolhida em 1440 px
   const minimum = { 'api-serverless': 0.9, 'app-classico': 0.65, 'pipeline-de-filas': 0.65 };
@@ -235,7 +235,7 @@ test('arquivos sem posições abrem com o layout compacto: zoom mínimo em 1440x
 
 test('em 1440x900 a paleta abre recolhida, com o botão para mostrá-la', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/playground');
   await expect(page.getByRole('heading', { name: 'Paleta' })).toHaveCount(0);
   const show = page.getByRole('button', { name: 'Mostrar a paleta' });
   await expect(show).toHaveAttribute('aria-expanded', 'false');

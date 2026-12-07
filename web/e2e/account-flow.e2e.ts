@@ -12,7 +12,7 @@ const blocksOf = (page: Page) => diagramOf(page).getByRole('group', { name: /por
 async function signedIn(page: Page, baseURL: string | undefined): Promise<MockBackend> {
   if (baseURL === undefined) throw new Error('baseURL não configurada');
   const backend = await mockBackend(page, baseURL);
-  await page.goto('/');
+  await page.goto('/playground');
   await page.getByRole('button', { name: 'Entrar', exact: true }).first().click();
   await expect(page.getByRole('link', { name: `Conta de ${E2E_EMAIL}` })).toBeVisible();
   return backend;
@@ -65,7 +65,7 @@ test('entrar, salvar, listar, reabrir e apagar um design', async ({ page, baseUR
   await expect(row).toContainText(`${total} blocos`);
 
   await row.getByRole('button', { name: 'Abrir Design E2E' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/playground');
   await expect(blocksOf(page)).toHaveCount(total);
 
   await page.getByRole('link', { name: 'Meus designs' }).click();

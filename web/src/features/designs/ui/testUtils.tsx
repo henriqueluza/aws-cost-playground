@@ -23,12 +23,13 @@ export const failingApi = (kind: ApiErrorKind, base = newApi()): Api => {
   };
 };
 
-/** Monta `ui` em `/` e uma página marcada em `/designs`, com a API dada. */
+/** Monta `ui` em `/`, uma página marcada em `/designs` e o editor em `/playground`, com a API dada. */
 export function renderWithApp(api: Api, ui: ReactNode, other: ReactNode = <p>Outra página</p>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(
     [
       { path: '/', element: ui },
+      { path: '/playground', element: <p>Editor</p> },
       { path: '/designs', element: other },
       { path: '/comparar', element: <p>Comparar</p> },
     ],

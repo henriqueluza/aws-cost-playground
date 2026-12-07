@@ -22,7 +22,7 @@ function mount(auth: ReturnType<typeof fakeAuth>, path = '/designs?x=1', strict 
           </RequireAuth>
         ),
       },
-      { path: '/', element: <h1>Editor</h1> },
+      { path: '/playground', element: <h1>Editor</h1> },
     ],
     { initialEntries: [path] },
   );
@@ -64,7 +64,10 @@ describe('RequireAuth', () => {
     auth.service.signIn.mockRejectedValueOnce(new AuthError('network'));
     const { container } = mount(auth);
     expect(await screen.findByRole('alert')).toHaveTextContent('Verifique a conexão');
-    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute(
+      'href',
+      '/playground',
+    );
     await expectNoAxeViolations(container);
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(auth.service.signIn).toHaveBeenCalledTimes(2);

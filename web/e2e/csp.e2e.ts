@@ -82,7 +82,7 @@ test('template, arrastar um nó, baixar o JSON e o main.tf, sem violação de CS
     if (/content security policy/i.test(message.text())) consoleErrors.push(message.text());
   });
 
-  await page.goto('/');
+  await page.goto('/playground');
   const diagram = page.getByRole('application', { name: 'Diagrama da arquitetura' });
   const blocks = diagram.getByRole('group', { name: /por mês/ });
   await expect(blocks.first()).toBeVisible();

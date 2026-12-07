@@ -5,6 +5,7 @@ import type { AuthService } from '../application/ports';
 import { authErrorKind, authMessage } from '../model/authMessages';
 import type { AuthErrorKind } from '../model/authError';
 import { AuthScreen } from './AuthScreen';
+import { EDITOR_PATH } from '../../../shared/lib/routes';
 import styles from './AuthScreen.module.css';
 import { useAuth } from './AuthProvider';
 
@@ -41,7 +42,7 @@ export function AuthCallbackPage() {
   function retry() {
     if (retrying) return;
     setRetrying(true);
-    service.signIn({ returnTo: '/' }).catch((error: unknown) => {
+    service.signIn({ returnTo: EDITOR_PATH }).catch((error: unknown) => {
       setFailure(authErrorKind(error));
       setRetrying(false);
     });
@@ -62,7 +63,7 @@ export function AuthCallbackPage() {
         <Button variant="primary" onClick={retry} aria-disabled={retrying} aria-busy={retrying}>
           {retrying ? 'Abrindo o login…' : 'Tentar de novo'}
         </Button>
-        <Link to="/" className={styles.link}>
+        <Link to={EDITOR_PATH} className={styles.link}>
           Voltar ao editor
         </Link>
       </div>
