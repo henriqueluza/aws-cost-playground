@@ -7,28 +7,26 @@
   margin-inline-start: var(--space-4);
 }
 
-/* O primeiro botão do grupo (Entrar) mantém a largura de "Abrindo…": a barra não anda quando o texto troca */
+/* O primeiro botão do grupo (Entrar) mantém 88px, a largura de "Abrindo…": a barra não anda quando o
+   texto troca. O gatilho da conta logada cabe nos mesmos 88px abaixo de 1280px. */
 .group > button:first-child {
   min-width: 88px;
 }
 
+/* O e-mail corta com reticência (o valor completo é o nome acessível e a dica). A altura vem do
+   botão; 88px = borda e respiro do botão (2 × --space-3) + o texto. */
 .who {
   display: block;
   max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text);
-  font-size: var(--fs-body);
-  /* a altura do alvo (--hit-min) vem da linha, porque a reticência só funciona em bloco */
-  line-height: var(--hit-min);
-  text-decoration: underline;
-  text-decoration-thickness: var(--border-width);
-  text-underline-offset: var(--focus-offset);
 }
 
-.who:hover {
-  text-decoration-thickness: var(--focus-width);
+@media (max-width: 1279px) {
+  .who {
+    max-width: calc(88px - 2 * var(--space-3));
+  }
 }
 
 .dialogActions {

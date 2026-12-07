@@ -84,7 +84,7 @@ describe('routes', () => {
       'com sessão',
       { status: 'authenticated', user: { sub: 'u1', email: null } } as const,
       true,
-      ['Sair'],
+      ['Conta'],
     ],
   ])('a barra do editor, %s, tem os botões da conta', (_name, snapshot, signUpAvailable, names) => {
     const auth = fakeAuth(snapshot, { signUpAvailable });
