@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
-import { Button, Dialog, Notice } from '../../../shared/ui';
+import { useLocation, useNavigate } from 'react-router';
+import { Button, Dialog, Menu, MenuItem, Notice } from '../../../shared/ui';
 import type { AuthScreen } from '../application/ports';
 import type { AuthErrorKind } from '../model/authError';
+import { accountLabel } from '../model/accountLabel';
 import { authErrorKind, authMessage } from '../model/authMessages';
 import styles from './AuthActions.module.css';
 import { useAuth } from './AuthProvider';
@@ -81,38 +82,38 @@ export function SignInButton({ beforeSignIn }: { beforeSignIn?: () => void }) {
 
 /**
  * Conta na barra de ações do editor. Anônimo: Entrar e, só com o cadastro aberto no provedor, Criar
- * conta (a recuperação de senha está na tela do login gerenciado). Com sessão: o e-mail leva à conta e Sair encerra a sessão.
+ * conta (a recuperação de senha está na tela do login gerenciado). Com sessão: um só gatilho, o
+ * e-mail, abre o menu com Conta e Sair. A UI só lê `sub`/e-mail do snapshot; token nunca chega aqui.
  */
 export function AuthActions({ beforeSignIn }: { beforeSignIn?: () => void }) {
   const { service, snapshot } = useAuth();
   const { go, busy, dialog } = useSignIn(beforeSignIn);
+  const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
   usePageRestored(() => setLeaving(false));
 
   if (snapshot.status === 'authenticated') {
-    const { email } = snapshot.user;
+    const label = accountLabel(snapshot.user);
+    const signOut = () => {
+      if (leaving) return;
+      setLeaving(true);
+      // `signOut` não rejeita; se rejeitasse, o menu não pode ficar preso em "Saindo…".
+      service.signOut().catch(() => setLeaving(false));
+    };
     return (
       <div className={styles.group}>
-        <Link
-          to="/conta"
-          className={styles.who}
-          title={email ?? undefined}
-          aria-label={email === null ? 'Conta' : `Conta de ${email}`}
+        <Menu
+          label="Conta"
+          align="end"
+          trigger={(props) => (
+            <Button {...props} aria-label={label.name} title={label.name}>
+              <span className={styles.who}>{leaving ? 'Saindo…' : label.text}</span>
+            </Button>
+          )}
         >
-          {email ?? 'Conta'}
-        </Link>
-        <Button
-          variant="tertiary"
-          aria-disabled={leaving}
-          onClick={() => {
-            if (leaving) return;
-            setLeaving(true);
-            // `signOut` não rejeita; se rejeitasse, o botão não pode ficar preso em "Saindo…".
-            service.signOut().catch(() => setLeaving(false));
-          }}
-        >
-          {leaving ? 'Saindo…' : 'Sair'}
-        </Button>
+          <MenuItem onClick={() => void navigate('/conta')}>Conta</MenuItem>
+          <MenuItem onClick={signOut}>Sair</MenuItem>
+        </Menu>
         <span role="status" className={styles.hidden}>
           {leaving ? 'Saindo da conta…' : ''}
         </span>
