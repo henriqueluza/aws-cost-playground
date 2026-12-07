@@ -71,8 +71,7 @@
   }
 }
 
-/* Menu: itens de largura total encostam no painel; o respiro vem do espaço entre eles. */
-.panel[data-role='menu'] {
+/* Menu: itens de largura total encostam no painel, com 4px de respiro nas bordas. */
+.panel[role='menu'] {
   padding: var(--space-1);
-  min-inline-size: calc(var(--nav-row) * 5);
 }

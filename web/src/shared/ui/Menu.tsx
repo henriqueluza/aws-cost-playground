@@ -35,17 +35,15 @@ export function MenuItem({ children, onClick }: MenuItemProps) {
   );
 }
 
-/** Só http(s) absoluto ou caminho relativo. Recusa outros esquemas (`javascript:`, `data:`…),
- *  `//host` e `\\host` (outro site) e caracteres de controle (`java\tscript:`). */
+/** Só http(s) absoluto (sem credenciais) ou caminho começando em `/` ou `#`. Recusa outros
+ *  esquemas, `//host`, `\\host`, espaço e controle em qualquer posição (`java\tscript:`). */
 export function isSafeHref(href: string): boolean {
-  // eslint-disable-next-line no-control-regex
-  if (href === '' || /[\u0000-\u001f\u007f]/.test(href) || href !== href.trim()) return false;
-  if (/^[/\\]{2}/.test(href) || /^\/\\/.test(href)) return false;
-  const base = 'https://base.invalid';
+  if (/[\p{Cc}\s]/u.test(href)) return false;
+  if (/^\/(?![/\\])|^#/.test(href)) return true;
+  if (!/^https?:\/\/[^/\\]/i.test(href)) return false;
   try {
-    const url = new URL(href, base);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-    return url.origin === base || /^https?:\/\/[^/\\]/i.test(href);
+    const { username, password } = new URL(href);
+    return username === '' && password === '';
   } catch {
     return false;
   }
@@ -73,7 +71,7 @@ export function MenuLink({ children, href }: MenuLinkProps) {
       onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => {
         if (event.key === ' ') {
           event.preventDefault();
-          event.currentTarget.click();
+          if (!event.repeat) event.currentTarget.click();
         }
       }}
     >

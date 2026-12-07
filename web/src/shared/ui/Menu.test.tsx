@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../test/axe';
@@ -36,14 +36,15 @@ function setup() {
 }
 
 describe('Menu', () => {
-  it('é um role=menu com itens menuitem, e o gatilho o anuncia', async () => {
+  it('é um role=menu anunciado pelo gatilho e sem violações de axe', async () => {
     const { user } = setup();
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
     await user.click(trigger());
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(trigger()).toHaveAttribute('aria-controls', menu()?.id);
     expect(screen.getAllByRole('menuitem')).toHaveLength(3);
-    expect(screen.getByRole('menuitem', { name: 'Conta' })).toHaveAttribute('href', '/conta');
+    expect(item('Conta')).toHaveAttribute('href', '/conta');
+    await expectNoAxeViolations(document.body);
   });
 
   it('abre no primeiro item (clique, Enter, Espaço, ArrowDown) ou no último (ArrowUp)', async () => {
@@ -73,14 +74,20 @@ describe('Menu', () => {
     expect(item('Conta')).toHaveFocus();
   });
 
-  it('clique, Enter e Espaço ativam o item, fecham o menu e devolvem o foco ao gatilho', async () => {
+  it('clique, Enter e Espaço ativam o item-botão, fecham o menu e devolvem o foco', async () => {
     const { user, onNew, onOpen } = setup();
     await user.click(trigger());
-    await user.click(item('Novo design'));
+    await user.keyboard('{Enter}'); // o foco abriu no primeiro item
     expect(onNew).toHaveBeenCalledOnce();
-    await user.keyboard('{Enter}{ArrowDown} ');
-    expect(onOpen).toHaveBeenCalledOnce();
-    // Link: o jsdom não navega; afirma-se que o menu fecha com Enter e com Espaço.
+    expect(menu()).toBeNull();
+    expect(trigger()).toHaveFocus();
+    await user.click(trigger());
+    await user.click(item('Abrir arquivo'));
+    await user.click(trigger());
+    await user.keyboard('{ArrowDown} ');
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(menu()).toBeNull();
+    expect(trigger()).toHaveFocus();
     for (const key of ['{Enter}', ' ']) {
       await user.click(trigger());
       await user.keyboard('{End}');
@@ -100,6 +107,10 @@ describe('Menu', () => {
     await user.tab({ shift: true });
     expect(menu()).toBeNull();
     expect(screen.getByRole('button', { name: 'Fora' })).toHaveFocus();
+    await user.click(trigger());
+    fireEvent.keyDown(item('Novo design'), { key: 'Tab' });
+    expect(menu()).toBeNull();
+    expect(trigger()).toHaveFocus();
   });
 
   it('as teclas tratadas, Backspace e Delete não chegam ao canvas', async () => {
@@ -114,26 +125,16 @@ describe('Menu', () => {
     atDocument.mockClear();
     await user.keyboard('{ArrowDown}{ArrowUp}{End}{Home}{Backspace}{Delete}');
     expect(item('Novo design')).toHaveFocus();
-    expect(menu()).not.toBeNull();
     expect(onKeyDown).not.toHaveBeenCalled();
     expect(atDocument).not.toHaveBeenCalled();
-
-    // O Esc tratado também fica no menu.
-    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}'); // o Esc tratado também fica no menu
     expect(menu()).toBeNull();
     expect(atDocument).not.toHaveBeenCalled();
-
     // Controle positivo: as mesmas teclas no gatilho, com o menu fechado, chegam aos dois.
     expect(trigger()).toHaveFocus();
     await user.keyboard('{Backspace}');
     expect(onKeyDown).toHaveBeenCalledOnce();
     expect(atDocument).toHaveBeenCalledOnce();
-  });
-
-  it('não tem violações de axe, aberto', async () => {
-    const { user } = setup();
-    await user.click(trigger());
-    await expectNoAxeViolations(document.body);
   });
 
   it('itens sem sublinhado, só tokens e reduced-motion', () => {
@@ -149,19 +150,23 @@ describe('Menu', () => {
 });
 
 describe('MenuLink e isSafeHref', () => {
-  const ok =
-    '/conta conta ./conta ../conta #topo ?a=1 /conta?a=1#x https://example.com/a http://example.com HTTPS://example.com';
-  it.each(ok.split(' '))('aceita %s', (href) => expect(isSafeHref(href)).toBe(true));
-
-  // Espaço separa os casos; \t e \n entram por escape, e `_` vira espaço.
-  const bad =
-    'javascript:alert(1) JavaScript:alert(1) _javascript:alert(1) java\tscript:alert(1) java\nscript:alert(1) \u0001javascript:alert(1) data:text/html,<script>alert(1)</script> vbscript:msgbox(1) file:///etc/passwd blob:https://example.com/x ftp://example.com mailto:a@b.c //evil.example \\\\evil.example /\\evil.example ///evil.example https:// http:///x _';
-  it.each(bad.split(' '))('recusa %j', (raw) =>
-    expect(isSafeHref(raw.replace(/^_$/, ' ').replace(/^_/, ' '))).toBe(false),
-  );
+  // prettier-ignore
+  const accepted = [
+    '/conta', '/conta?a=1#x', '/', '#topo', '/%2f/evil', 'https://example.com/a', 'http://example.com', 'HTTPS://example.com',
+  ];
+  // prettier-ignore
+  const refused = [
+    '', ' ', ' /conta', '/conta ', 'conta', './conta', '?a=1', ' javascript:alert(1)', 'javascript:alert(1)',
+    'JavaScript:alert(1)', 'java\tscript:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)', 'file:///etc/passwd', 'blob:https://example.com/x',
+    'ftp://example.com', 'mailto:a@b.c', '//evil.example', '\\\\evil.example', '/\\evil.example', '///evil.example',
+    'https://', 'http:///x', 'https:evil.com', 'https:/evil.com', 'https:\\\\evil.com', 'HTTP:\\\\evil',
+    'https://user@host', 'https://user:pw@host',
+  ];
+  it.each(accepted)('aceita %j', (href) => expect(isSafeHref(href)).toBe(true));
+  it.each(refused)('recusa %j', (href) => expect(isSafeHref(href)).toBe(false));
 
   it('não renderiza o item quando o href é recusado', async () => {
-    expect(isSafeHref('')).toBe(false);
     render(
       <Menu label="Conta" trigger={(props) => <Button {...props}>Conta</Button>}>
         <MenuLink href="javascript:alert(1)">Sair</MenuLink>
@@ -170,7 +175,6 @@ describe('MenuLink e isSafeHref', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Conta' }));
     expect(screen.queryByText('Sair')).toBeNull();
-    expect(document.querySelector('[href^="javascript"]')).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Conta' })).toHaveAttribute('href', '/conta');
   });
 });

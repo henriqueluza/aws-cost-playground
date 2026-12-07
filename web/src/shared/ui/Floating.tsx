@@ -189,7 +189,6 @@ export function Floating({
           aria-label={label}
           tabIndex={-1}
           className={styles.panel}
-          data-role={role}
           data-side={placement?.side ?? 'bottom'}
           data-align={placement?.align ?? align}
         >
