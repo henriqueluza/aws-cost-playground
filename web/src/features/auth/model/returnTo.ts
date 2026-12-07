@@ -32,7 +32,8 @@ export function safeReturnTo(raw: unknown): string {
   } catch {
     return EDITOR_PATH;
   }
-  if (url.origin !== BASE || url.pathname.startsWith('//') || isAuthPath(url.pathname)) return EDITOR_PATH;
+  if (url.origin !== BASE || url.pathname.startsWith('//') || isAuthPath(url.pathname))
+    return EDITOR_PATH;
   const path = url.pathname === '/' ? EDITOR_PATH : url.pathname;
   return `${path}${url.search}${url.hash}`;
 }

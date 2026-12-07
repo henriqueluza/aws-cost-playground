@@ -20,7 +20,7 @@ function mount(auth = fakeAuth(), strict = false) {
     [
       { path: '/auth/callback', Component: AuthCallbackPage },
       { path: '/designs', element: <h1>Destino</h1> },
-      { path: '/', element: <h1>Editor</h1> },
+      { path: '/playground', element: <h1>Editor</h1> },
     ],
     { initialEntries: ['/auth/callback'] },
   );
@@ -61,7 +61,7 @@ describe('AuthCallbackPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Entrando' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Confirmando seu login');
     await expectNoAxeViolations(container);
-    await act(async () => finish('/'));
+    await act(async () => finish('/playground'));
     expect(await screen.findByRole('heading', { name: 'Editor' })).toBeInTheDocument();
   });
 
@@ -86,7 +86,10 @@ describe('AuthCallbackPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Não foi possível entrar');
     expect(document.body).not.toHaveTextContent('SECRETO');
-    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Voltar ao editor' })).toHaveAttribute(
+      'href',
+      '/playground',
+    );
     await expectNoAxeViolations(container);
   });
 
@@ -105,7 +108,7 @@ describe('AuthCallbackPage', () => {
     auth.service.signIn.mockReturnValue(new Promise((_, reject) => (fail = reject)));
     mount(auth);
     await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
-    expect(auth.service.signIn).toHaveBeenCalledWith({ returnTo: '/' });
+    expect(auth.service.signIn).toHaveBeenCalledWith({ returnTo: '/playground' });
     const busy = screen.getByRole('button', { name: 'Abrindo o login…' });
     expect(busy).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(busy);

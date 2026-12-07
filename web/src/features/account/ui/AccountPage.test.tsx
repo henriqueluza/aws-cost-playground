@@ -45,7 +45,7 @@ function mount(api: Api = newApi()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(
     [
-      { path: '/', element: <h1>Editor anônimo</h1> },
+      { path: '/playground', element: <h1>Editor anônimo</h1> },
       {
         path: '/conta',
         element: (
@@ -150,7 +150,7 @@ describe('AccountPage', () => {
 
       expect(await screen.findByRole('heading', { name: 'Editor anônimo' })).toBeInTheDocument();
       await waitFor(() => expect(auth.service.signOut).toHaveBeenCalledTimes(1));
-      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.pathname).toBe('/playground');
       expect(auth.service.signIn).not.toHaveBeenCalled();
       expect(await api.designs.list()).toEqual([]);
       expect(client.getQueryData(['designs', 'list'])).toBeUndefined();

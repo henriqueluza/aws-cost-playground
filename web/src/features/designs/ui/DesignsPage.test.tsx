@@ -57,7 +57,7 @@ describe('DesignsPage', () => {
     const user = userEvent.setup();
     const { router } = renderWithApp(api, <DesignsPage />);
     await user.click(await screen.findByRole('button', { name: 'Abrir Loja v1' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/playground'));
     expect(designStore.getState().document.blocks).toHaveLength(2);
     expect(savedDesignStore.getState().saved).toMatchObject({ name: 'Loja v1', version: 1 });
   });
@@ -68,7 +68,7 @@ describe('DesignsPage', () => {
     const user = userEvent.setup();
     const { router } = renderWithApp(api, <DesignsPage />);
     await user.click(await screen.findByRole('button', { name: 'Abrir Loja v1' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/playground'));
     expect(designStore.getState().document.blocks).toHaveLength(2);
     expect(designStore.getState().undo()).toBe('replace-design');
     expect(designStore.getState().document).toEqual(EMPTY_STATE.document);
@@ -100,7 +100,7 @@ describe('DesignsPage', () => {
     expect(savedDesignStore.getState().saved).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Abrir Loja v1' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sem salvar' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/playground'));
     expect(savedDesignStore.getState().saved).not.toBeNull();
   });
 

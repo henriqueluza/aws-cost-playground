@@ -36,7 +36,7 @@ export function fakeAuth(
       return () => void listeners.delete(listener);
     },
     signIn: vi.fn<AuthService['signIn']>(() => Promise.resolve()),
-    completeSignIn: vi.fn<AuthService['completeSignIn']>(() => Promise.resolve('/')),
+    completeSignIn: vi.fn<AuthService['completeSignIn']>(() => Promise.resolve('/playground')),
     signOut: vi.fn<AuthService['signOut']>(() => Promise.resolve()),
     getAccessToken: vi.fn<AuthService['getAccessToken']>(() => Promise.resolve(null)),
   } satisfies AuthService;
