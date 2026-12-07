@@ -1,5 +1,12 @@
 import type { Page, Route } from '@playwright/test';
-import { API, authorityOf, CLIENT_ID, loginOrigin, serveSiteConfig } from './siteConfig';
+import {
+  API,
+  authorityOf,
+  CLIENT_ID,
+  loginOrigin,
+  serveSiteConfig,
+  type SiteConfigOptions,
+} from './siteConfig';
 
 /**
  * Login e API simulados para os fluxos de conta. Nada sai da máquina: o `/config.json` aponta para
@@ -32,6 +39,8 @@ export type MockBackend = {
   readonly estimateBodies: EstimateBody[];
   readonly accountDeleted: () => boolean;
   readonly revoked: () => number;
+  /** Telas do login gerenciado abertas, na ordem: `/oauth2/authorize` (entrar) ou `/signup`. */
+  readonly loginScreens: string[];
   /** O teste simula outro dispositivo gravando o design: a versão do servidor sobe. */
   bumpVersion(id: string): void;
   /** Daqui em diante `POST /estimates` responde 429 de quota do escopo dado. */
@@ -49,6 +58,7 @@ export async function mockBackend(
   page: Page,
   siteUrl: string,
   email: string = E2E_EMAIL,
+  config: SiteConfigOptions = {},
 ): Promise<MockBackend> {
   const siteOrigin = new URL(siteUrl).origin;
   const AUTH = loginOrigin(siteUrl);
@@ -60,6 +70,7 @@ export async function mockBackend(
   };
   const designs: StoredDesign[] = [];
   const estimateBodies: EstimateBody[] = [];
+  const loginScreens: string[] = [];
   let counter = 0;
   let deleted = false;
   let revoked = 0;
@@ -82,7 +93,7 @@ export async function mockBackend(
     sizeBytes: JSON.stringify(doc).length,
   });
 
-  await serveSiteConfig(page, siteUrl);
+  await serveSiteConfig(page, siteUrl, config);
 
   await page.route(`${AUTH}/**`, async (route) => {
     const request = route.request();
@@ -98,7 +109,9 @@ export async function mockBackend(
         code_challenge_methods_supported: ['S256'],
       });
     }
-    if (url.pathname === '/oauth2/authorize') {
+    // O cadastro simulado conclui na hora e volta pelo mesmo callback do login.
+    if (url.pathname === '/oauth2/authorize' || url.pathname === '/signup') {
+      loginScreens.push(url.pathname);
       nonce = url.searchParams.get('nonce') ?? '';
       const callback = new URL('/auth/callback', siteOrigin);
       callback.search = new URLSearchParams({
@@ -241,6 +254,7 @@ export async function mockBackend(
   return {
     designs,
     estimateBodies,
+    loginScreens,
     accountDeleted: () => deleted,
     revoked: () => revoked,
     bumpVersion(designId) {
