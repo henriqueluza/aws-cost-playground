@@ -13,4 +13,6 @@ export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ToastProvider, useToast } from './Toast';
 export type { ToastApi, ToastProviderProps } from './Toast';
 export { Dialog, type DialogProps } from './Dialog';
+export { Popover, type PopoverProps } from './Popover';
+export type { FloatingTriggerProps } from './Floating';
 export { ThemeToggle } from './ThemeToggle';
