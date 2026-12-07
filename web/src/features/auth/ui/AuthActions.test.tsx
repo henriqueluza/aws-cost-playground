@@ -145,14 +145,14 @@ describe('AuthActions', () => {
   it('só sub e e-mail do snapshot chegam à UI: nenhum token, nem como atributo', async () => {
     const leaky = {
       status: 'authenticated',
-      user: { sub: 'sub-secreto-123', email: 'pessoa@example.com' },
+      user: { sub: 'sub-de-teste-123', email: 'pessoa@example.com' },
       accessToken: 'access-token-vazado',
       refreshToken: 'refresh-token-vazado',
     } as unknown as typeof USER;
     mount(fakeAuth(leaky));
     await userEvent.click(screen.getByRole('button', { name: 'Conta de pessoa@example.com' }));
     const html = document.body.innerHTML;
-    for (const secret of ['token-vazado', 'sub-secreto-123']) expect(html).not.toContain(secret);
+    for (const leak of ['token-vazado', 'sub-de-teste-123']) expect(html).not.toContain(leak);
   });
 
   it('e-mail longo corta só no CSS: o valor completo fica no DOM e no nome acessível', () => {
