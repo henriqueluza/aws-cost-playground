@@ -14,5 +14,10 @@ export default defineConfig(({ mode }) => ({
   ],
   // Sem URI `data:` no bundle: a CSP não libera `data:` (font-src e img-src só 'self').
   build: { assetsInlineLimit: 0 },
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'] },
+  // `VITE_LOCAL_API` do shell ou de um `.env.local` de quem usa a API local não muda os testes.
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    env: { VITE_LOCAL_API: '' },
+  },
 }));

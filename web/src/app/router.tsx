@@ -4,6 +4,7 @@ import { AuthActions, AuthCallbackPage, RequireAuth, SignInButton } from '../fea
 import { CompareLink, ComparePage } from '../features/compare';
 import { DesignsPage, SaveControls } from '../features/designs';
 import { EditorPage, keepDesignForLogin } from '../features/editor';
+import { ThemeToggle } from '../shared/ui';
 import { WorkloadPanel } from '../features/workload';
 import { PrivacyPage, TermsPage } from '../features/legal';
 import { EDITOR_PATH } from '../shared/lib/routes';
@@ -17,6 +18,7 @@ function EditorRoute() {
           <CompareLink />
           <SaveControls signInAction={<SignInButton beforeSignIn={keepDesignForLogin} />} />
           <AuthActions beforeSignIn={keepDesignForLogin} />
+          <ThemeToggle />
         </>
       }
       workload={<WorkloadPanel />}
