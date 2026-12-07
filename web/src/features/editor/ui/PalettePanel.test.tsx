@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import contract from '../../../../../contracts/blocks.json';
 import { expectNoAxeViolations } from '../../../test/axe';
+import type { BlockType } from '../../pricing';
 import { designStore } from '../hooks/designStore';
 import { EMPTY_STATE } from '../model/editorState';
 import { BLOCK_DRAG_MIME, dropBlock } from '../model/palette';
 import { PalettePanel } from './PalettePanel';
+import { SERVICE_ICONS } from './serviceIcons/serviceIcons';
 
 afterEach(() => designStore.setState(EMPTY_STATE));
 
@@ -32,6 +34,14 @@ describe('PalettePanel', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['EC2', 'ECS', 'Lambda']);
+  });
+
+  it('cada item leva o ícone oficial do próprio serviço', () => {
+    render(<PalettePanel />);
+    for (const { type, name } of contract.blocks) {
+      const icon = screen.getByRole('button', { name }).querySelector('img');
+      expect(icon, type).toHaveAttribute('src', SERVICE_ICONS[type as BlockType]);
+    }
   });
 
   it('filtra pela busca e mostra o estado vazio, que limpa a busca', async () => {
