@@ -21,8 +21,11 @@ describe('bootstrap', () => {
 
   it('config válida renderiza o app', async () => {
     await run(reply(JSON.stringify(valid)));
-    // a rota do editor chega sob demanda
-    await waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('Editor'));
+    await waitFor(() =>
+      expect(container.querySelector('h1')).toHaveTextContent(
+        'Cada bloco AWS com o custo estimado',
+      ),
+    );
   });
 
   it.each([

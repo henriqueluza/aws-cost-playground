@@ -1,5 +1,5 @@
 export { ConfigErrorScreen } from './ConfigErrorScreen';
-export { Button, IconButton } from './Button';
+export { Button, ButtonLink, IconButton } from './Button';
 export type { ButtonProps, ButtonVariant, IconButtonProps } from './Button';
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
@@ -23,5 +23,5 @@ export {
   type MenuLinkProps,
 } from './Menu';
 export type { FloatingTriggerProps } from './Floating';
-export { ThemeToggle } from './ThemeToggle';
+export { ThemeToggle, useTheme } from './ThemeToggle';
 export { BrandMark, type BrandMarkProps } from './BrandMark';

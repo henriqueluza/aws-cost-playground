@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
-import { AuthCallbackPage, RequireAuth } from '../features/auth';
+import { AuthActions, AuthCallbackPage, RequireAuth } from '../features/auth';
+import { LandingPage } from '../features/landing';
 import { PrivacyPage, TermsPage } from '../features/legal';
 import { RouteFallback } from './RouteFallback';
 import { EDITOR_PATH } from '../shared/lib/routes';
@@ -13,8 +14,7 @@ const onDemand = (lazy: NonNullable<RouteObject['lazy']>) => ({
 const loadEditor = async () => ({ Component: (await import('./EditorRoute')).EditorRoute });
 
 export const routes: RouteObject[] = [
-  // O `/` ainda serve o editor; vira a landing na #468.
-  { path: '/', ...onDemand(loadEditor) },
+  { path: '/', element: <LandingPage account={<AuthActions />} /> },
   { path: EDITOR_PATH, ...onDemand(loadEditor) },
   {
     path: '/designs',

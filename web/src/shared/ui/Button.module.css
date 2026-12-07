@@ -18,6 +18,7 @@
   line-height: var(--lh-body);
   font-weight: var(--fw-medium);
   white-space: nowrap;
+  text-decoration: none; /* o `ButtonLink`; o terciário sublinha abaixo */
   cursor: pointer;
   transition:
     background-color var(--t-hover) var(--ease-out),

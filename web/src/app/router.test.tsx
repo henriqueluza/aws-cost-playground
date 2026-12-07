@@ -20,7 +20,7 @@ const api = createInMemoryApi({
 
 describe('routes', () => {
   it.each([
-    ['/', 'Editor'],
+    ['/', 'Cada bloco AWS com o custo estimado'],
     ['/playground', 'Editor'],
     ['/designs', 'Meus designs'],
     ['/comparar', 'Comparar designs'],
@@ -42,7 +42,7 @@ describe('routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
   });
 
-  it.each(['/', '/playground', '/designs', '/comparar', '/conta'])(
+  it.each(['/playground', '/designs', '/comparar', '/conta'])(
     '%s anuncia "Carregando…" enquanto o chunk baixa',
     async (path) => {
       const auth = fakeAuth({ status: 'authenticated', user: { sub: 'u1', email: null } });
