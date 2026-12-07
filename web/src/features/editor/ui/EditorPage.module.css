@@ -127,8 +127,29 @@
   line-height: var(--lh-read);
 }
 
-/* Ações da barra superior, à direita; cada feature põe os seus botões dentro dela. */
+.bar,
+.designGroup {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.bar {
+  flex: 1;
+  gap: var(--space-6);
+}
+
+.brand {
+  flex: none;
+  text-decoration: none;
+}
+
+.designGroup {
+  gap: var(--space-3);
+}
+
 .history {
+  flex: none;
   display: flex;
   gap: var(--space-1);
 }
@@ -137,12 +158,21 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-/* Com o link "Comparar" a barra passaria de 1024px por 8px: o vão entre os controles encolhe. */
+/* 1024px a 1279px: vãos menores e marca sem o "for AWS" (DESIGN.md). */
 @media (max-width: 1279px) {
+  .bar {
+    gap: var(--space-5);
+  }
+
+  .designGroup,
   .actions {
-    gap: var(--space-1);
+    gap: var(--space-2);
+  }
+
+  .brand span span span {
+    display: none;
   }
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoSeriousA11yViolations } from './support/axe';
 import { useSiteConfig } from './support/siteConfig';
+import { chooseFileItem } from './support/fileMenu';
 
 test.beforeEach(useSiteConfig);
 
@@ -200,7 +201,7 @@ for (const theme of ['light', 'dark'] as const) {
       const right = canvas.x + canvas.width - Math.max(...nodes.map((n) => n.x + n.width));
       expect(Math.abs(left - right)).toBeLessThanOrEqual(4);
     }
-    await page.getByRole('button', { name: 'Novo design' }).click();
+    await chooseFileItem(page, 'Novo design');
     await expectLegible(page);
   });
 }

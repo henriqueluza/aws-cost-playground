@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { designDocumentSchema } from '../../../shared/lib/design';
 import { expectNoAxeViolations } from '../../../test/axe';
@@ -12,6 +13,7 @@ import { DESIGN_FILE_NAME, parseDesignFile } from '../model/designFile';
 import { EMPTY_STATE } from '../model/editorState';
 import { hasUnsavedChanges } from '../model/unsaved';
 import { ActionBar } from './ActionBar';
+import { chooseFileItem } from '../../../test/fileMenu';
 
 const contracts = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../contracts');
 const scenario = readFileSync(resolve(contracts, 'scenarios/app-classico.json'), 'utf8');
@@ -23,9 +25,11 @@ const upload = (file: File) => userEvent.upload(picker(), file, { applyAccept: f
 
 const renderBar = () =>
   render(
-    <header>
-      <ActionBar />
-    </header>,
+    <MemoryRouter>
+      <header>
+        <ActionBar />
+      </header>
+    </MemoryRouter>,
   );
 
 let blobs: Blob[];
@@ -61,8 +65,8 @@ describe('Abrir arquivo', () => {
   it('oferece só JSON no seletor e tem nomes acessíveis', async () => {
     renderBar();
     expect(picker()).toHaveAttribute('accept', '.json,application/json');
-    expect(screen.getByRole('button', { name: 'Abrir arquivo' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Baixar JSON' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    expect(screen.getByRole('menuitem', { name: 'Baixar JSON' })).toBeEnabled();
     await expectNoAxeViolations(document.body);
   });
 
@@ -141,7 +145,7 @@ describe('Abrir arquivo', () => {
       await expectNoAxeViolations(document.body);
       await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Abrir arquivo' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Arquivo' })).toHaveFocus();
     },
   );
 
@@ -169,7 +173,7 @@ describe('Baixar JSON', () => {
   it('baixa o documento com nome fixo, application/json e revoga a URL', async () => {
     designStore.setState({ ...EMPTY_STATE, document: adr });
     renderBar();
-    await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    await chooseFileItem('Baixar JSON');
     expect(clicked).toEqual([{ download: DESIGN_FILE_NAME, href: 'blob:test/1' }]);
     expect(blobs[0]?.type).toBe('application/json');
     const text = await blobs[0]?.text();
@@ -182,7 +186,7 @@ describe('Baixar JSON', () => {
   it('sem vínculo com o servidor (anônimo), baixar zera o aviso de alteração não salva', async () => {
     designStore.setState({ ...CLEAN_EMPTY, document: adr });
     renderBar();
-    await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    await chooseFileItem('Baixar JSON');
     const { document: doc, baseline } = designStore.getState();
     expect(hasUnsavedChanges(doc, baseline)).toBe(false);
   });
@@ -190,7 +194,7 @@ describe('Baixar JSON', () => {
   it('com design vinculado ao servidor, baixar mantém o aviso de alteração não salva', async () => {
     designStore.setState({ ...CLEAN_EMPTY, document: adr, serverLinked: true });
     renderBar();
-    await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    await chooseFileItem('Baixar JSON');
     const { document: doc, baseline } = designStore.getState();
     expect(hasUnsavedChanges(doc, baseline)).toBe(true);
   });
@@ -198,7 +202,7 @@ describe('Baixar JSON', () => {
   it('ida e volta: o que foi baixado abre como o mesmo design', async () => {
     designStore.setState({ ...EMPTY_STATE, document: adr });
     renderBar();
-    await userEvent.click(screen.getByRole('button', { name: 'Baixar JSON' }));
+    await chooseFileItem('Baixar JSON');
     const text = (await blobs[0]?.text()) ?? '';
     designStore.setState(CLEAN_EMPTY);
     await upload(json(text));
