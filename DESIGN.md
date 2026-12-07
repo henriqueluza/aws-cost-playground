@@ -507,6 +507,7 @@ Cada valor de uso no inspetor (e na aresta) diz de onde veio, por forma e não s
 ### Abas e navegação
 - Abas de 14px/500; a ativa em 600 e com sublinhado de 2px em `--accent`, que passa 8px de cada lado do rótulo, sobre uma régua `--rule` de 1px. Seguem o padrão de abas da WAI-ARIA: setas trocam de aba e Tab entra no painel.
 - Item ativo de lista ou menu: fundo `--active`, sem barra lateral colorida.
+- **Menu** (`Menu`, `role=menu`): painel flutuante (`--shadow-float`, `--radius-card`, 4px de respiro); itens de `--nav-row` de altura, 14px/500, `--text`, sem sublinhado nem ícone obrigatório. Hover e item em foco: fundo `--active` em `--t-hover`; o anel de foco fica por dentro do item. Abre no primeiro item (ArrowUp no gatilho: no último); setas circulares, Home/End, Enter/Espaço ativam e fecham, Esc devolve o foco ao gatilho. Link de menu só aceita http(s) ou caminho relativo.
 - **Links:** todo link fora de botão, aba ou item de menu é `--accent` com sublinhado permanente de 1px (`text-underline-offset: 2px`), que engrossa para 2px no hover. Nunca um link só com cor ou só com sublinhado no hover (WCAG 1.4.1). Vale para as páginas de texto e para os links dentro de painéis e mensagens.
 
 ### Estados
