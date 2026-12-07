@@ -5,7 +5,7 @@ import narrowDark from './captures/narrow-dark.webp';
 import narrowLight from './captures/narrow-light.webp';
 import wideDark from './captures/wide-dark.webp';
 import wideLight from './captures/wide-light.webp';
-import { ServicesCovered } from './Sections';
+import { EstimateNotes, HowItWorks, ServicesCovered } from './Sections';
 import styles from './LandingPage.module.css';
 
 /** Capturas reais do `/playground` (template de 20 blocos), uma por tema e por largura. */
@@ -66,7 +66,9 @@ export function LandingPage({ account }: LandingPageProps) {
             </figcaption>
           </figure>
         </section>
+        <HowItWorks />
         <ServicesCovered />
+        <EstimateNotes />
       </main>
     </div>
   );
