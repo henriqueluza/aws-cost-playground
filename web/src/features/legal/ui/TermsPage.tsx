@@ -1,6 +1,6 @@
-import { pendingDocument } from '../model/pending';
+import { termsOfUse } from '../model/terms';
 import { LegalPage } from './LegalPage';
 
 export function TermsPage() {
-  return <LegalPage doc={pendingDocument('Termos de uso')} />;
+  return <LegalPage doc={termsOfUse} />;
 }
