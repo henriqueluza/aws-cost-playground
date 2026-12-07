@@ -27,7 +27,6 @@ for (const width of [1024, 1280, 1440]) {
     });
     expect(bar.height).toBeLessThanOrEqual(48);
     expect(bar.scroll).toBeLessThanOrEqual(width);
-    // Na ordem do DOM (a do foco), cada controle começa depois do fim do anterior, dentro dos 48px.
     bar.boxes.forEach((b, i) => {
       expect(b.top, b.name).toBeGreaterThanOrEqual(0);
       expect(b.bottom, b.name).toBeLessThanOrEqual(48);
