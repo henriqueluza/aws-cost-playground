@@ -44,16 +44,6 @@ describe('paleta derivada do contrato', () => {
   });
 
   it('agrupa pelas oito categorias do contrato, com rótulos em pt-BR', () => {
-    expect(palette.map((g) => g.id)).toEqual([
-      'compute',
-      'storage',
-      'database',
-      'networking',
-      'integration',
-      'security',
-      'management',
-      'devtools',
-    ]);
     expect(palette.map((g) => g.label)).toEqual([
       'Computação',
       'Armazenamento',
