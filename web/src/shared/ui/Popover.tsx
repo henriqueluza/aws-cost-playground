@@ -15,5 +15,5 @@ export type PopoverProps = {
 /** Painel não modal ao lado do gatilho: abre por clique, Enter e Espaço; fecha por Esc, clique
  *  fora e perda de foco (Esc devolve o foco ao gatilho). Sem estado externo. */
 export function Popover(props: PopoverProps) {
-  return <Floating role="dialog" {...props} />;
+  return <Floating {...props} />;
 }
