@@ -76,6 +76,13 @@ describe('/termos', () => {
     );
   });
 
+  it('diz que a IA está desligada e que nenhum dado vai a provedor de IA', () => {
+    const { container } = renderTerms();
+    const ia = section(container, 'descricao-de-carga');
+    expect(ia).toHaveTextContent('está desligada: nenhum dado é enviado a provedor de IA');
+    expect(ia).not.toHaveTextContent('envia à Anthropic');
+  });
+
   it('não tem marcador entre colchetes nem rascunho, e usa o nome do produto', async () => {
     const { container } = renderTerms();
     expect(container.textContent).not.toMatch(/\[[^\]]*\]|rascunho/i);

@@ -76,11 +76,11 @@ export const termsOfUse: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Para gerar os números de uso, o serviço envia à Anthropic o texto da descrição de carga e a estrutura do diagrama (tipos de bloco, algumas opções e as ligações entre eles). Não inclua dado pessoal na descrição.',
+          text: 'Hoje a estimativa de carga por inteligência artificial está desligada: nenhum dado é enviado a provedor de IA, e os números de uso vêm dos valores padrão ou do que você alterar à mão. Estes termos e a política de privacidade serão atualizados antes de o recurso ser ativado.',
         },
         {
           kind: 'p',
-          text: 'O modelo pode errar. Cada valor mostra a origem (estimado pela IA, padrão ou alterado à mão), e o que você alterar à mão prevalece sobre a IA. Revise os números antes de confiar neles.',
+          text: 'Quando estiver ativa, a estimativa pode errar. Cada valor mostra a origem (estimado pela IA, padrão ou alterado à mão), e o que você alterar à mão prevalece sobre a IA. Revise os números antes de confiar neles.',
         },
       ],
     },
