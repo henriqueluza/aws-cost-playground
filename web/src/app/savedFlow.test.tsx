@@ -70,6 +70,15 @@ afterEach(() => {
   forgetSavedDesign();
 });
 
+it('a barra do editor tem um único botão primário: Salvar', async () => {
+  mount();
+  await editorReady();
+  const buttons = within(screen.getByRole('banner')).getAllByRole('button');
+  expect(buttons.filter((b) => /primary/.test(b.className)).map((b) => b.textContent)).toEqual([
+    'Salvar',
+  ]);
+});
+
 describe('depois de salvar, o editor considera o documento salvo', () => {
   it('"Novo design" cria direto e a aba fecha sem aviso', async () => {
     const { user } = mount();

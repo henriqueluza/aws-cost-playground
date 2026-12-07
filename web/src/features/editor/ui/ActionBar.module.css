@@ -18,7 +18,6 @@
   white-space: nowrap;
 }
 
-/* 1024px a 1279px: o rótulo "Região" fica só como nome acessível (DESIGN.md). */
 @media (max-width: 1279px) {
   .region label {
     position: absolute;

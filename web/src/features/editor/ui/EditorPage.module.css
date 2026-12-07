@@ -127,7 +127,6 @@
   line-height: var(--lh-read);
 }
 
-/* Barra superior (DESIGN.md, "A casca do editor"): grupos separados por espaço, só tokens. */
 .bar,
 .designGroup {
   display: flex;
@@ -142,7 +141,6 @@
 
 .brand {
   flex: none;
-  display: inline-flex;
   text-decoration: none;
 }
 

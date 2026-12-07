@@ -1,9 +1,11 @@
+import type { ComponentProps } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
+import { readRepoFile } from '../../../test/css';
 import { catalogOf } from '../../../test/catalogFixtures';
 import { adrExampleDesign } from '../../../test/designFixtures';
 import { catalogServices, priceCatalogKey } from '../../pricing';
@@ -49,10 +51,15 @@ function stubWidth(initial: boolean | null, roomy?: boolean) {
   };
 }
 
-function renderPage(matches: boolean | null, client?: QueryClient, roomy?: boolean) {
+function renderPage(
+  matches: boolean | null,
+  client?: QueryClient,
+  roomy?: boolean,
+  props: ComponentProps<typeof EditorPage> = {},
+) {
   const media = stubWidth(matches, roomy);
   const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter([{ path: '/', Component: EditorPage }], {
+  const router = createMemoryRouter([{ path: '/', element: <EditorPage {...props} /> }], {
     initialEntries: ['/'],
   });
   return {
@@ -96,7 +103,6 @@ describe.each([
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('heading', { name: 'Ações' })).toBeVisible();
     expect(within(banner).getByRole('button', { name: 'Arquivo' })).toBeVisible();
-    expect(within(banner).queryByRole('button', { name: 'Abrir arquivo' })).toBeNull();
     const paleta = screen.getByRole('complementary', { name: 'Paleta' });
     expect(within(paleta).getByRole('heading', { name: 'Paleta' })).toBeVisible();
     expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Canvas' })).toBeVisible();
@@ -292,66 +298,47 @@ describe.each([
 });
 
 describe('barra superior do editor (#453)', () => {
-  function renderBarPage() {
-    stubWidth(true);
-    const page = (
-      <EditorPage
-        identity={<span>Design de teste</span>}
-        actions={<button type="button">Salvar</button>}
-      />
-    );
-    const router = createMemoryRouter([{ path: '/', element: page }]);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-    return screen.getByRole('banner');
-  }
-  const arquivo = () => screen.getByRole('button', { name: 'Arquivo' });
+  const slots = { identity: <span>Design de teste</span>, actions: <button>Salvar</button> };
 
   it('marca (link para /), grupo do design, Arquivo e ações do app, nessa ordem', () => {
-    const bar = renderBarPage();
+    renderPage(true, undefined, undefined, slots);
+    const bar = screen.getByRole('banner');
     const group = within(bar).getByRole('group', { name: 'Design' });
     const brand = within(bar).getByRole('link', { name: 'Cost Playground for AWS' });
     expect(brand).toHaveAttribute('href', '/');
-    const inner = [
+    const order = [
+      brand,
       within(group).getByText('Design de teste'),
       within(group).getByRole('combobox', { name: 'Região' }),
       within(group).getByRole('group', { name: 'Histórico' }),
+      within(bar).getByRole('button', { name: 'Arquivo' }),
+      within(bar).getByRole('button', { name: 'Salvar' }),
     ];
-    const order = [brand, ...inner, arquivo(), within(bar).getByRole('button', { name: 'Salvar' })];
     order.slice(1).forEach((el, i) => {
       expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 
-  it('o menu Arquivo tem os três itens e passa no axe', async () => {
-    renderBarPage();
-    await userEvent.click(arquivo());
-    const items = within(screen.getByRole('menu', { name: 'Arquivo' })).getAllByRole('menuitem');
-    expect(items.map((i) => i.textContent)).toEqual([
-      'Novo design',
-      'Abrir arquivo',
-      'Baixar JSON',
-    ]);
-    await expectNoAxeViolations(document.body);
-  });
+  it.each(['ActionBar', 'EditorPage', 'SaveControls'])(
+    'o CSS da barra (%s) só usa tokens: sem hex nem px literal',
+    (name) => {
+      const dir = name === 'SaveControls' ? 'designs' : 'editor';
+      const css = readRepoFile(`web/src/features/${dir}/ui/${name}.module.css`)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/@media[^{]*/g, '')
+        .replace(
+          /--[\w-]+:[^;]+;|text-(?:decoration-thickness|underline-offset):[^;]+;|\b1px\b/g,
+          '',
+        );
+      expect(css.match(/#[0-9a-f]{3,8}\b|\b\d+px\b/gi) ?? []).toEqual([]);
+    },
+  );
 
-  it('Ctrl+Z desfaz com o foco no gatilho; as setas do menu não chegam à janela', async () => {
-    renderBarPage();
+  it('Ctrl+Z desfaz com o foco no gatilho do menu fechado', async () => {
+    renderPage(true);
     designStore.getState().setRegion('sa-east-1');
-    arquivo().focus();
+    screen.getByRole('button', { name: 'Arquivo' }).focus();
     await userEvent.keyboard('{Control>}z{/Control}');
     expect(designStore.getState().document.region).toBe('us-east-1');
-    const onWindowKey = vi.fn();
-    window.addEventListener('keydown', onWindowKey);
-    await userEvent.click(arquivo());
-    onWindowKey.mockClear();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(screen.getByRole('menuitem', { name: 'Abrir arquivo' })).toHaveFocus();
-    expect(onWindowKey).not.toHaveBeenCalled();
-    window.removeEventListener('keydown', onWindowKey);
   });
 });

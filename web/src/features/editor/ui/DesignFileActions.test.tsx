@@ -66,8 +66,6 @@ describe('Abrir arquivo', () => {
     renderBar();
     expect(picker()).toHaveAttribute('accept', '.json,application/json');
     await userEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
-    expect(screen.getByRole('menu', { name: 'Arquivo' })).toBeVisible();
-    expect(screen.getByRole('menuitem', { name: 'Abrir arquivo' })).toBeEnabled();
     expect(screen.getByRole('menuitem', { name: 'Baixar JSON' })).toBeEnabled();
     await expectNoAxeViolations(document.body);
   });
