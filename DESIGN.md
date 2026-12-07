@@ -408,7 +408,7 @@ Um bloco com a sua cota embaixo: a assinatura da prancha reduzida a duas formas.
 - **Variantes:** marca + nome (padrão) e só a marca, que então leva o nome completo como texto acessível.
 - **Área de respiro:** pelo menos um quarto do lado da marca livre em volta, nas duas variantes (6px a 24px).
 - **Tamanho mínimo:** 16px para a marca; marca + nome só com o texto em 16px ou mais.
-- **Favicon:** ladrilho de tinta (`--text` do tema claro) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Redesenhado em pixels inteiros: bloco de 10 × 7, 1 de vão, cota de 10 × 2 com tiques de 2 × 4.
+- **Favicon:** ladrilho de tinta (`--text` do tema claro) com a marca em `--ground`, igual nos dois temas, para aparecer em qualquer barra de abas. Redesenhado em pixels inteiros: bloco de 12 × 7 a 2 das bordas, 1 de vão, cota de 12 × 2 com tiques de 2 × 4. Na barra de abas escura o ladrilho quase some contra o fundo; a marca clara continua legível, e é por isso que ela fica em `--ground`.
 
 ### Ícones oficiais da AWS e aviso de não afiliação
 
