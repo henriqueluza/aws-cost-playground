@@ -11,14 +11,14 @@ export interface PageMeta {
  */
 export const PAGE_META: Readonly<Record<string, PageMeta>> = {
   '/privacidade': {
-    title: 'Política de privacidade | AWS Cost Playground',
+    title: 'Política de privacidade | Cost Playground for AWS',
     description:
-      'Política de privacidade do AWS Cost Playground: quais dados pessoais são tratados, com que finalidade, por quanto tempo e como exercer seus direitos pela LGPD.',
+      'Política de privacidade do Cost Playground for AWS: quais dados pessoais são tratados, com que finalidade, por quanto tempo e como exercer seus direitos pela LGPD.',
   },
   '/termos': {
-    title: 'Termos de uso | AWS Cost Playground',
+    title: 'Termos de uso | Cost Playground for AWS',
     description:
-      'Termos de uso do AWS Cost Playground: condições para usar o serviço, limites das estimativas de custo e responsabilidades de cada parte.',
+      'Termos de uso do Cost Playground for AWS: condições para usar o serviço, limites das estimativas de custo e responsabilidades de cada parte.',
   },
 };
 

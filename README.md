@@ -1,4 +1,8 @@
-# project-template — AI Software House
+# Cost Playground for AWS
+
+Editor visual de arquiteturas AWS com estimativa de custo mensal. Produto em [PRODUCT.md](PRODUCT.md), escopo no [PRD](docs/product/aws-cost-playground/PRD.md) e stack no [ADR-0001](docs/architecture/aws-cost-playground/ADR-0001-stack.md). Projeto independente, sem afiliação com a Amazon Web Services.
+
+## Base: project-template — AI Software House
 
 Template de todo projeto novo. `scripts/setup-project.sh <nome>` (no repositório ai-software-house) cria o repositório a partir daqui e configura labels, Dependabot e o ruleset `protect-main`.
 
