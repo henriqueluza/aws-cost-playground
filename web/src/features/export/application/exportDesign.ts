@@ -23,7 +23,7 @@ export const TERRAFORM_VERSION = '~> 1.16.0';
 export const AWS_PROVIDER_VERSION = '~> 6.73';
 
 const HEADER = [
-  'Gerado pelo AWS Cost Playground a partir de um design.',
+  'Gerado pelo Cost Playground for AWS a partir de um design.',
   'É um ponto de partida, sem garantia: revise cada recurso antes de aplicar na sua conta.',
   'Os custos mostrados no produto são estimativa, não cotação oficial da AWS.',
   'Este arquivo não contém credenciais nem senhas; não as escreva aqui.',

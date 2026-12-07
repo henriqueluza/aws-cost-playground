@@ -1,11 +1,11 @@
 ---
-name: AWS Cost Playground
+name: Cost Playground for AWS
 description: Prancha de arquitetura AWS com o custo mensal escrito no próprio desenho.
 ---
 
 <!-- SEED: definido antes da implementação (Issue #4). Quando existir código em web/, rode `impeccable document` em modo scan para levar os tokens reais ao frontmatter e gerar .impeccable/design.json. -->
 
-# Design System: AWS Cost Playground
+# Design System: Cost Playground for AWS
 
 Fonte da verdade visual do `web/`. Os blocos `css` deste arquivo são os tokens normativos: `web/src/shared/ui/tokens.css` é a cópia literal deles, sem mudar nomes nem valores; edite os dois juntos (um teste compara os dois). Os nomes seguem `assets/app.css` da skill `design-taste-frontend`, para que o CSS base dela sirva sem renomear nada. Produto, público e escopo estão em [PRODUCT.md](PRODUCT.md) e no [PRD](docs/product/aws-cost-playground/PRD.md); aqui só entra o que é visual.
 
@@ -17,7 +17,7 @@ Origem: `ui-ux-pro-max` (estilo Minimalism & Swiss, IBM Plex Sans, densidade alt
 
 O design é um desenho técnico. Na prancha de engenharia, cada peça tem sua cota escrita ao lado e o canto inferior direito guarda o carimbo com o que importa: nome, escala, data, responsável. Aqui o canvas é a prancha, cada bloco e cada aresta cobrada levam a cota de custo mensal, e o carimbo, fixo no canto, mostra o total, o fixo, o variável, a região e a data do catálogo. O usuário lê o preço onde ele nasce, sem trocar de tela.
 
-O mundo da prancha entra com só quatro coisas: o tipo (IBM Plex, família de origem industrial com números tabulares de verdade), a paleta (moldura cor de papel vegetal, tinta quase preta, cinco tintas de categoria), a densidade (média para alta, de ferramenta de trabalho) e uma assinatura visual (cotas e carimbo). Navegação, abas, campos e botões são os padrões da web. Ninguém precisa aprender a interface antes de usá-la.
+O mundo da prancha entra com só quatro coisas: o tipo (IBM Plex, família de origem industrial com números tabulares de verdade), a paleta (moldura cor de papel vegetal, tinta quase preta, oito cores de categoria), a densidade (média para alta, de ferramenta de trabalho) e uma assinatura visual (cotas e carimbo). Navegação, abas, campos e botões são os padrões da web. Ninguém precisa aprender a interface antes de usá-la.
 
 A tela é clara por padrão, com tema escuro completo. É uma ferramenta de sessão longa em desktop, lida como documento de orçamento, e o estilo sorteado (`framed-sheet`) é claro. O escuro existe para quem trabalha à noite e segue `prefers-color-scheme` até o usuário escolher.
 
@@ -30,7 +30,7 @@ A tela é clara por padrão, com tema escuro completo. É uma ferramenta de sess
 
 ## Colors
 
-Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, dinheiro, seleção e foco, duas cores de estado e cinco tintas de categoria. As categorias valem como identidade do bloco, não como dado.
+Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, dinheiro, seleção e foco, duas cores de estado e oito cores de categoria. As categorias valem como identidade do bloco, não como dado.
 
 ### Neutros, ação e estado
 
@@ -133,61 +133,83 @@ Estratégia contida: neutros tingidos da moldura, tinta quase preta para texto, 
 
 ### Categorias dos blocos
 
-Cada categoria tem duas tintas: `ink` (ícone, texto e borda da categoria) e `tint` (fundo do ladrilho de tipo). O canal principal é o ícone: a categoria nunca é dita só pela cor. O ladrilho sempre leva o ícone da categoria e o bloco leva o nome do serviço (WCAG 1.4.1).
+Cada uma das oito categorias do contrato (`category` em `block-contract.md`) tem duas cores: `ink`, a cor forte (borda do bloco e ícone de categoria; nunca texto), e `tint`, o fundo colorido do bloco e do ladrilho (texto em `--text`, `--muted` ou `--faint`). A categoria nunca é dita só pela cor: o ladrilho leva um ícone e o bloco leva o nome do serviço (WCAG 1.4.1).
 
-Esta seção descreve o que está implementado hoje. A decisão de 07/12/2026 (#450) muda o ícone do ladrilho para o oficial do serviço; a regra nova e a convivência com as categorias estão em "Ícones oficiais da AWS e aviso de não afiliação", e esta seção é reescrita quando a mudança entrar (#456, #457, #458).
+Os tokens abaixo já valem. A paleta e o canvas ainda agrupam em cinco (computação, dados, rede, segurança, operação) e usam o ícone Lucide no ladrilho; a aplicação das oito categorias e do ícone oficial entra com #457 e #458. Até lá, `--cat-data-*`, `--cat-network-*` e `--cat-ops-*` são apelidos de `database`, `networking` e `management`, e quem remover o último uso apaga o apelido.
 
-| Categoria | Blocos | Ícone (Lucide) | Tokens |
-|---|---|---|---|
-| Computação | EC2, ECS, Lambda | `cpu` | `--cat-compute-ink` · `--cat-compute-tint` |
-| Dados | RDS, DynamoDB, ElastiCache, S3, SQS | `database` | `--cat-data-ink` · `--cat-data-tint` |
-| Rede | Route 53, CloudFront, ALB, NAT Gateway | `network` | `--cat-network-ink` · `--cat-network-tint` |
-| Segurança | WAF, Cognito, IAM, Secrets Manager | `shield` | `--cat-security-ink` · `--cat-security-tint` |
-| Operação | CloudWatch, CloudTrail, CodePipeline, CloudFormation | `activity` | `--cat-ops-ink` · `--cat-ops-tint` |
+| Categoria | Blocos | Ícone (Lucide) | Cor no pacote oficial | Tokens |
+|---|---|---|---|---|
+| Computação | EC2, ECS, Lambda | `cpu` | laranja `#ed7100` | `--cat-compute-ink` · `--cat-compute-tint` |
+| Armazenamento | S3 | `hard-drive` | verde `#7aa116` | `--cat-storage-ink` · `--cat-storage-tint` |
+| Banco de dados | RDS, DynamoDB, ElastiCache | `database` | magenta `#c925d1` | `--cat-database-ink` · `--cat-database-tint` |
+| Rede | Route 53, CloudFront, ALB, NAT Gateway | `network` | violeta `#8c4fff` | `--cat-networking-ink` · `--cat-networking-tint` |
+| Integração | SQS | `workflow` | rosa `#e7157b` | `--cat-integration-ink` · `--cat-integration-tint` |
+| Segurança | WAF, Cognito, IAM, Secrets Manager | `shield` | vermelho `#dd344c` | `--cat-security-ink` · `--cat-security-tint` |
+| Gerenciamento | CloudWatch, CloudTrail, CloudFormation | `activity` | rosa `#e7157b` | `--cat-management-ink` · `--cat-management-tint` |
+| Ferramentas de desenvolvimento | CodePipeline | `git-branch` | magenta `#c925d1` | `--cat-devtools-ink` · `--cat-devtools-tint` |
 
 O nó fixo `client` (Internet) não tem categoria: ladrilho `--raised`, ícone `globe` em `--text`.
 
 **Onde o ladrilho colorido aparece.** Só no bloco do canvas e no item da paleta, porque ali ele é o tipo do nó de um builder, igual nos dois lugares (`app-screens.md` §13, exceção de ladrilho de tipo; no `inspect.mjs --app`, passe `--allow icon-chips` com esse motivo). Nas listas (painel de custo, comparação), a categoria vira o ícone de 16px em `--muted`, sem ladrilho e sem cor.
 
-**Como os matizes foram escolhidos.** Em OKLCH, as categorias ficam a 95° (oliva), 150° (verde), 200° (petróleo), 258° (azul) e 352° (magenta). Ficam longe do vermelho de erro (~27°), do âmbar de aviso (~50° no claro; laranja a ~62° no escuro) e do violeta, que a casa veta (~280° a 315°). Luminosidade, croma e matiz saíram de uma busca por script que maximiza a menor diferença perceptual (ΔE em OKLab ×100) com contraste AA como restrição:
+**Como as cores foram escolhidas.** Decisão do autor de 07/12/2026 (#450 e #456): a cor da categoria é a do ícone oficial do serviço (pacote `Icon-package_07312026`). Isso emenda as duas regras antigas deste documento, o veto ao violeta e a distância mínima do vermelho e do laranja: violeta, vermelho e laranja entram **como cor de categoria, e só como ela**. Continuam fora da identidade do produto, dos botões, da seleção, do foco e da moldura. Como no pacote, integração e gerenciamento têm o mesmo rosa, e banco de dados e ferramentas de desenvolvimento o mesmo magenta; quem separa os pares é o rótulo do grupo, o ícone e o nome do serviço.
 
-| Distância mínima entre inks | Claro | Escuro |
+O `ink` é o hex oficial, com a luminosidade (OKLCH) ajustada só onde não chegava a 3:1 sobre `tint`, `surface`, `ground` e `active` (computação e armazenamento no claro; banco de dados, rede, integração, segurança, gerenciamento e ferramentas no escuro). O `tint` mantém o matiz, com o máximo de cor que ainda deixa `--faint` acima de 4,5:1.
+
+| Distância mínima entre inks (ΔE em OKLab ×100) | Claro | Escuro |
 |---|---|---|
-| Categoria × categoria | 10,0 (dados × rede) | 9,0 (dados × operação) |
-| Categoria × estado | 10,7 (operação × aviso) | 10,1 (operação × aviso) |
+| Categoria × categoria, fora os dois pares iguais | 7,9 (integração × segurança) | 7,7 (integração × segurança) |
+| Categoria × estado | 6,6 (segurança × erro) | 9,0 (segurança × erro) |
 | Referência: aviso × erro | 10,7 | 14,2 |
 
-Com deuteranopia e protanopia simuladas (Machado 2009), alguns pares se aproximam: verde × magenta, petróleo × magenta e, no pior caso, oliva de operação × aviso em protanopia no tema claro. Nenhuma paleta de sete matizes evita isso. Por isso o ícone é o canal principal da categoria e o texto é o canal principal do estado: o ladrilho de operação sempre tem o ícone `activity`, e o aviso nunca aparece sem palavra (pílula ou frase). A cor é reforço nos dois casos.
+**A regra do estado sem cor.** Segurança fica perto do erro, e computação perto do aviso: a cor sozinha não separa estado de categoria. Por isso:
+- Erro e aviso sempre levam ícone próprio (de alerta) **e** palavra, em pílula ou frase. Nunca são só uma cor, uma borda ou um fundo.
+- Borda e fundo do bloco e do item da paleta pertencem à categoria. Nenhum estado os pinta de `--negative` ou `--warning`.
+- Dentro do bloco, o estado vai numa pílula (`--pill-*`, com fundo próprio), nunca em texto colorido direto sobre o `tint`.
 
 ```css
 :root {
-  --cat-compute-ink: #265496;  --cat-compute-tint: #dcf0ff;
-  --cat-data-ink: #09672e;     --cat-data-tint: #daf8df;
-  --cat-network-ink: #0e6e72;  --cat-network-tint: #ccf8fa;
-  --cat-security-ink: #8b2b5d; --cat-security-tint: #ffe4f1;
-  --cat-ops-ink: #5c4c02;      --cat-ops-tint: #f8efcd;
+  --cat-compute-ink: #d26301; --cat-compute-tint: #fee2d2;
+  --cat-storage-ink: #6b8f00; --cat-storage-tint: #d1f399;
+  --cat-database-ink: #c925d1; --cat-database-tint: #ffddff;
+  --cat-networking-ink: #8c4fff; --cat-networking-tint: #e8e4fe;
+  --cat-integration-ink: #e7157b; --cat-integration-tint: #ffdfe8;
+  --cat-security-ink: #dd344c; --cat-security-tint: #fee0df;
+  --cat-management-ink: #e7157b; --cat-management-tint: #ffdfe8;
+  --cat-devtools-ink: #c925d1; --cat-devtools-tint: #ffddff;
+  /* apelidos dos cinco grupos antigos; saem com #457 e #458 */
+  --cat-data-ink: var(--cat-database-ink); --cat-data-tint: var(--cat-database-tint);
+  --cat-network-ink: var(--cat-networking-ink); --cat-network-tint: var(--cat-networking-tint);
+  --cat-ops-ink: var(--cat-management-ink); --cat-ops-tint: var(--cat-management-tint);
 }
 :root[data-theme="dark"] {
-  --cat-compute-ink: #8fb9f7;  --cat-compute-tint: #1b2c44;
-  --cat-data-ink: #76cf8a;     --cat-data-tint: #17321e;
-  --cat-network-ink: #71d0d5;  --cat-network-tint: #073234;
-  --cat-security-ink: #f297bf; --cat-security-tint: #3e202e;
-  --cat-ops-ink: #c4c375;      --cat-ops-tint: #2d2d11;
+  --cat-compute-ink: #ed7100; --cat-compute-tint: #572501;
+  --cat-storage-ink: #7aa116; --cat-storage-tint: #283800;
+  --cat-database-ink: #d131d9; --cat-database-tint: #4d234f;
+  --cat-networking-ink: #915cfe; --cat-networking-tint: #392a5f;
+  --cat-integration-ink: #ed207f; --cat-integration-tint: #5a1e34;
+  --cat-security-ink: #e53c52; --cat-security-tint: #5c1e23;
+  --cat-management-ink: #ed207f; --cat-management-tint: #5a1e34;
+  --cat-devtools-ink: #d131d9; --cat-devtools-tint: #4d234f;
 }
 ```
 
 ### Contraste verificado
 
-Razões de contraste WCAG 2.x calculadas sobre os valores acima. O piso é 4,5:1 para texto e ícone e 3:1 para borda de controle, traço de aresta e anel de foco.
+Razões de contraste WCAG 2.x calculadas sobre os valores acima. O piso é 4,5:1 para texto e 3:1 para ícone, borda (de controle e de categoria), traço de aresta e anel de foco.
 
 | Par | Claro | Escuro |
 |---|---|---|
-| Computação: ink sobre tint · surface · ground · active | 6,43 · 7,52 · 6,86 · 6,43 | 7,01 · 8,93 · 9,62 · 7,36 |
-| Dados: ink sobre tint · surface · ground · active | 6,18 · 7,02 · 6,40 · 6,00 | 7,32 · 9,46 · 10,18 · 7,79 |
-| Rede: ink sobre tint · surface · ground · active | 5,26 · 6,01 · 5,48 · 5,14 | 7,71 · 9,99 · 10,75 · 8,23 |
-| Segurança: ink sobre tint · surface · ground · active | 6,77 · 8,07 · 7,36 · 6,90 | 6,86 · 8,51 · 9,16 · 7,01 |
-| Operação: ink sobre tint · surface · ground · active | 7,32 · 8,43 · 7,69 · 7,21 | 7,63 · 9,75 · 10,50 · 8,04 |
-| `--text` sobre qualquer tint de categoria (mínimo) | 15,46 | 12,48 |
+| Computação: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,08 · 3,80 · 3,46 · 3,25 | 4,17 · 5,95 · 6,41 · 4,91 |
+| Armazenamento: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,06 · 3,78 · 3,44 · 3,23 | 4,19 · 5,93 · 6,38 · 4,89 |
+| Banco de dados e ferramentas: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,65 · 4,50 · 4,10 · 3,84 | 3,09 · 4,40 · 4,74 · 3,63 |
+| Rede: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,63 · 4,49 · 4,09 · 3,84 | 3,09 · 4,42 · 4,75 · 3,64 |
+| Integração e gerenciamento: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,54 · 4,38 · 3,99 · 3,75 | 3,06 · 4,37 · 4,71 · 3,60 |
+| Segurança: `ink` (borda, ícone) sobre tint · surface · ground · active | 3,63 · 4,50 · 4,10 · 3,84 | 3,06 · 4,36 · 4,69 · 3,59 |
+| `--text` sobre o `tint` de qualquer categoria (mínimo) | 14,87 | 11,32 |
+| `--muted` sobre o `tint` de qualquer categoria (mínimo) | 5,69 | 6,24 |
+| `--faint` sobre o `tint` de qualquer categoria (mínimo) | 4,60 | 4,60 |
+| Desenho branco dentro do ícone oficial (mínimo, computação) | 3,02 | 3,02 |
 | `--text` (também `--accent` e `--focus`) sobre surface · ground · active | 18,43 · 16,79 · 15,75 | 16,16 · 17,39 · 13,32 |
 | `--muted` sobre surface · ground · active | 7,05 · 6,42 · 6,02 | 8,91 · 9,59 · 7,34 |
 | `--faint` sobre surface · ground · raised · active | 5,70 · 5,20 · 5,26 · 4,87 | 6,58 · 7,08 · 5,99 · 5,42 |
@@ -398,8 +420,10 @@ Decisão do autor de 07/12/2026 (#450), que substitui o item 7 de `docs/handoff/
 
 **Como convive com as categorias.** Vale a partir das Issues #455 a #458; até lá, "Categorias dos blocos" e a anatomia do bloco descrevem o que está no ar.
 
+**ALB e NAT Gateway** não têm ícone de serviço próprio no pacote: usam o ícone de recurso (`Resource-Icons`), que é um desenho roxo em fundo transparente, não um quadrado colorido (#455).
+
 - **Ladrilho do bloco e do item da paleta:** leva o ícone oficial do serviço, como arquivo do pacote, nas cores dele. O ícone oficial já é um quadrado colorido; nada é pintado por cima nem por baixo que o altere, e `--cat-*-ink` não se aplica a ele.
-- **Cor da categoria (`--cat-*`):** vai para o bloco em volta do ícone (fundo ou borda), nunca para o SVG. Os valores e as oito categorias são definidos na #456, com a tabela de contraste.
+- **Cor da categoria (`--cat-*`):** vai para o bloco em volta do ícone (fundo `tint`, borda `ink`), nunca para o SVG. Valores e contraste em "Categorias dos blocos" e "Contraste verificado".
 - **Ícone de categoria:** continua sendo o Lucide da tabela de "Categorias dos blocos", em 16px `--muted`, nos lugares em que a categoria é dita sem o serviço: cabeçalho de grupo da paleta e listas do painel de custo e da comparação. Ícone oficial nunca representa categoria.
 - **Nó `client` (Internet):** não é serviço da AWS; fica com o `globe` e sem cor.
 
@@ -523,10 +547,10 @@ Transições curtas em CSS, só de cor, opacidade e `transform`. Números nunca 
 - **Don't** deixar link ou botão terciário sem sublinhado permanente; em tinta, o sublinhado é o que diz que o texto clica.
 - **Don't** criar um verde de sucesso; o sucesso se diz em texto.
 - **Don't** usar ladrilho colorido fora do bloco do canvas e da paleta.
-- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade do produto. Os ícones oficiais só representam o serviço correspondente (ver "Ícones oficiais da AWS e aviso de não afiliação").
+- **Don't** usar o laranja da marca AWS, o logotipo da AWS ou os ícones oficiais de arquitetura como identidade do produto. O laranja de computação é cor de categoria, não de marca. Os ícones oficiais só representam o serviço correspondente (ver "Ícones oficiais da AWS e aviso de não afiliação").
 - **Don't** usar gradiente, brilho, vidro, desfoque de fundo ou sombra em repouso.
 - **Don't** pôr ícone em quadrado colorido nos KPIs, sparkline em total, zebra em tabela ou cabeçalho em caixa alta.
-- **Don't** usar violeta ou índigo, nem fundo escuro azul-marinho ou ardósia.
+- **Don't** usar violeta ou índigo fora da categoria de rede, nem fundo escuro azul-marinho ou ardósia (emenda da decisão de marca de 07/12/2026, #456).
 - **Don't** usar texto abaixo de 12px, título acima de 28px ou número de 48px ou mais.
 - **Don't** criar um segundo botão primário na mesma tela.
 - **Don't** mostrar texto livre vindo da LLM; a interface só exibe números validados e rótulos próprios.
