@@ -38,7 +38,7 @@ python3 -m unittest discover -s infra/tools/tests   # tfvars sem segredo e arqui
 |---|---|---|
 | `environment` | `staging` (prefixo `acp-stg`, site em `staging.<zona>`) | `production` (prefixo `acp-prod`, site na própria zona) |
 | `point_in_time_recovery_enabled` | `false` | `true` |
-| `self_signup_enabled` | `false` | `false` desde a #383 (decisão do autor de 26/11/2026; antes `true`, risco da #139). Fecha o cadastro no pool e sai no `/config.json` como `selfSignupEnabled`. Para reabrir, veja "Cadastro fechado" no ADR |
+| `self_signup_enabled` | `false` | `false` desde a #383 (decisão do autor de 26/11/2026; antes `true`, risco da #139). Fecha o cadastro no pool e sai no `/config.json` como `selfSignupEnabled`. Para reabrir: o passo único em [`docs/runbooks/setup-aws.md`](../docs/runbooks/setup-aws.md), "Reabrir o cadastro" |
 | `llm_enabled`, `default_throttle`, `estimates_throttle` | iguais | iguais |
 
 ## Variáveis dos ambientes
