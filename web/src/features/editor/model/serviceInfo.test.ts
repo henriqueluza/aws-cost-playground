@@ -69,7 +69,7 @@ describe('textos de ajuda dos serviços', () => {
 
   it('não fala de preço nem de custo: sem valor, moeda, cobrança, gratuidade ou economia', () => {
     const price =
-      /[$€%]|d[oó]lar|\breais\b|centavo|pre[çc]o|\bcust(?:a|am|ar|o|os)\b|cobra|\bpag(?:a|am|ue|ar|amento)s?\b|tarifa|gr[aá]tis|gratuit|de graça|barat|econ[oô]m|desconto|franquia|mais em conta/iu;
+      /[$€%]|d[oó]lar|\breais\b|centavo|pre[çc]o|\bcust(?:a|am|ar|o|os)\b|cobra|\bpag(?:a|am|ue|ar|amento)s?\b|tarifa|gr[aá]tis|gratuit|de graça|barat|econ[oô]m|desconto|franquia|\bem conta\b/iu;
     for (const { where, text } of texts) expect(text, where).not.toMatch(price);
     for (const promise of ['Você só paga pelo uso.', 'Tem custo baixo.', 'É mais econômico.']) {
       expect(promise).toMatch(price);
