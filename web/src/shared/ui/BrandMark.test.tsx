@@ -22,12 +22,25 @@ describe('BrandMark', () => {
   it('só marca: o SVG carrega o nome e nenhum texto aparece', () => {
     const { container } = render(<BrandMark variant="mark" />);
     expect(screen.getByRole('img', { name: NAME })).toBeInTheDocument();
-    expect(container).toHaveTextContent('');
+    expect(container.textContent).toBe('');
   });
 
   it.each(['full', 'mark'] as const)('variante %s não tem violações no axe', async (variant) => {
     const { container } = render(<BrandMark variant={variant} />);
     await expectNoAxeViolations(container);
+  });
+
+  it('é só uma forma de retas, sem imagem externa: nada de smile nem ícone da AWS', () => {
+    const { container } = render(<BrandMark variant="mark" />);
+    const favicon = readRepoFile('web/public/favicon.svg');
+    const shapes = [
+      container.querySelector('path')?.getAttribute('d'),
+      / d="([^"]+)"/.exec(favicon)?.[1],
+    ];
+    // Sem comandos de curva ou arco (C, S, Q, T, A): o "smile" é um arco.
+    for (const d of shapes) expect(d).toMatch(/^[MHVLZmhvlz0-9 -]+$/);
+    expect(container.querySelector('image, use')).toBeNull();
+    expect(favicon).not.toMatch(/<image|<use|href=/);
   });
 
   it('não fixa cor: nem no SVG, nem no CSS fora dos tokens', () => {
