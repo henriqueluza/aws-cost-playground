@@ -15,6 +15,21 @@ As nove rotas do contrato estão declaradas, com corpo e resposta validados. Tod
 uv sync   # instala conforme o uv.lock (inclui o grupo dev)
 ```
 
+## Servidor local
+
+```bash
+uv run python -m dev.server   # em api/; API em http://localhost:8000
+```
+
+Só para desenvolvimento (`api/dev/`, fora de `app/` e do zip da Lambda). Sobe a mesma `app` com o DynamoDB em memória do `moto` (`mock_aws`): sem Docker, sem credenciais da AWS e sem nada enviado à AWS. Antes de subir, o wrapper descarta toda variável `AWS_*` herdada do shell (perfil, token, endpoint, região) e ignora o `~/.aws` (`AWS_CONFIG_FILE` e `AWS_SHARED_CREDENTIALS_FILE` apontam para o arquivo vazio do sistema); o moto põe credenciais falsas e intercepta todo o boto3. Os dados somem quando o processo termina. A tabela é `acp-local`; `TABLE_NAME` e `AWS_DEFAULT_REGION` são forçados pelo wrapper.
+
+- **Identidade fixa.** O `sub` é sempre `local-dev-user` (`DEV_SUB`), entregue em `scope["aws.event"]`, o mesmo lugar onde o authorizer do API Gateway entrega os claims; `app/auth.py` e `app/routing.py` não mudam. O cabeçalho `Authorization` é ignorado: não há validação de JWT nem emulador do Cognito.
+- **Guardas.** Escuta só em `127.0.0.1:8000` (constantes, não configuráveis). Recusa subir se `AWS_LAMBDA_FUNCTION_NAME`, `AWS_EXECUTION_ENV` ou `LAMBDA_TASK_ROOT` estiver definido. Confere o `Host` (`localhost` ou `127.0.0.1`, contra DNS rebinding). O CORS vale só para origens `http://localhost:<porta>` (GET, POST, PATCH e DELETE; cabeçalhos `authorization` e `content-type`; sem credenciais; `max_age` 600, como no API Gateway). Requisição com `Origin` fora disso recebe 403 antes de chegar à API: a identidade local é do ambiente e, sem essa barreira, uma página de terceiros poderia escrever.
+- **Respostas 503 localmente.** `POST /estimates`: sem `LLM_ENABLED`, `Estimates are unavailable.`; mesmo com `LLM_ENABLED=true` e `ANTHROPIC_API_KEY_PARAMETER`, o SSM do moto não tem chave e a Claude API nunca é chamada (não há como configurar chave real no servidor local). `DELETE /me`: sem `USER_POOL_ID`. `GET /quota` e as rotas de designs funcionam.
+- **Fora do pacote.** `scripts/build-functions.sh` copia só `api/app` e as dependências de runtime (`uv export --no-dev`); o `uvicorn` fica só no grupo `dev`. Guardam isso `test_package.py::test_zip_does_not_carry_the_local_dev_server` e, em `test_dev_server.py`, os testes que falham se `app` importar `dev`, `uvicorn` ou `moto` e que conferem o `uvicorn` fora do fecho de runtime do `uv.lock`.
+
+Para usar com o SPA, veja `VITE_LOCAL_API` no `web/README.md`.
+
 ## Qualidade
 
 ```bash
@@ -58,6 +73,10 @@ Nenhum segredo vai em código nem em variável commitada.
 - `estimates/revalidation.py` — `revalidate()`, que trata a saída da LLM como entrada hostil e monta o resultado do zero. Puro.
 - `estimates/claude_client.py` — `ClaudeClient` (`prepare()` e `estimate()`), `EstimateError`, `UsageEstimate` e `get_claude_client()`. Único ponto que chama o SSM e a Claude API.
 - `designs/schemas.py` também guarda `MAX_DOC_BYTES` (100.000) e `doc_size_bytes()`, que mede o `doc` em bytes UTF-8 do JSON compacto.
+
+## Estrutura de `dev/`
+
+- `dev/server.py` — servidor local (seção "Servidor local"): wrapper ASGI com `moto`, identidade fixa, guardas de host e origem, e `uvicorn`. Fica fora de `app/` e do zip da Lambda; `app/` nunca o importa.
 
 ## Documento do design e contratos
 

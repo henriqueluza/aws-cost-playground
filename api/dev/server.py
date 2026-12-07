@@ -92,11 +92,19 @@ def create_table() -> None:
     )
 
 
+def isolate_from_aws_config() -> None:
+    """Nada da AWS de quem desenvolve vale aqui: perfil, token, endpoint, região ou `~/.aws`."""
+    for name in [name for name in os.environ if name.startswith("AWS_")]:
+        del os.environ[name]
+    ignored = {"AWS_CONFIG_FILE": os.devnull, "AWS_SHARED_CREDENTIALS_FILE": os.devnull}
+    os.environ.update({"TABLE_NAME": TABLE_NAME, "AWS_DEFAULT_REGION": "us-east-1"} | ignored)
+
+
 def main() -> None:
-    refuse_lambda()
-    os.environ.update({"TABLE_NAME": TABLE_NAME, "AWS_DEFAULT_REGION": "us-east-1"})
-    # O `mock_aws` troca as credenciais do ambiente por falsas e intercepta todo o boto3 enquanto
-    # o processo vive: DynamoDB em memória e SSM vazio (sem chave, `POST /estimates` dá 503).
+    refuse_lambda()  # antes de limpar o ambiente: os marcadores da Lambda são variáveis `AWS_*`
+    isolate_from_aws_config()
+    # O `mock_aws` põe credenciais falsas no ambiente e intercepta todo o boto3 enquanto o
+    # processo vive: DynamoDB em memória e SSM vazio (sem chave, `POST /estimates` dá 503).
     with mock_aws():
         create_table()
         # Só aqui: `app.main` lê as variáveis de ambiente ao ser importado.

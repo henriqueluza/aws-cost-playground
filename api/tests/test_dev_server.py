@@ -110,11 +110,16 @@ def test_recusa_subir_no_ambiente_da_lambda(
 
 
 def test_main_escuta_so_em_loopback_com_dynamo_em_memoria(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "credencial-do-desenvolvedor")
+    leaked = {"AWS_ACCESS_KEY_ID": "credencial-do-desenvolvedor", "AWS_PROFILE": "producao"}
+    leaked |= {"AWS_SESSION_TOKEN": "token", "AWS_ENDPOINT_URL": "http://localhost:4566"}
+    # Cópia: `main()` limpa o ambiente AWS do processo, e o teste não pode vazar isso aos demais.
+    monkeypatch.setattr(os, "environ", os.environ.copy() | leaked)
     seen: dict[str, Any] = {}
 
     def fake_run(api: ASGIApp, **options: Any) -> None:
         seen.update(options, key=os.environ["AWS_ACCESS_KEY_ID"])
+        seen["inherited"] = sorted(set(os.environ) & (set(leaked) - {"AWS_ACCESS_KEY_ID"}))
+        seen["files"] = {os.environ["AWS_CONFIG_FILE"], os.environ["AWS_SHARED_CREDENTIALS_FILE"]}
         local = TestClient(api, base_url=LOCAL)
         seen["created"] = local.post("/designs", json=NEW).status_code
         seen["listed"] = len(local.get("/designs").json())
@@ -123,7 +128,8 @@ def test_main_escuta_so_em_loopback_com_dynamo_em_memoria(monkeypatch: pytest.Mo
     server.main()
     assert (seen["host"], seen["port"]) == ("127.0.0.1", 8000)
     assert (seen["created"], seen["listed"]) == (201, 1)
-    assert seen["key"] != "credencial-do-desenvolvedor"  # o moto troca por credenciais falsas
+    assert seen["key"] != "credencial-do-desenvolvedor"  # o moto põe credenciais falsas
+    assert (seen["inherited"], seen["files"]) == ([], {os.devnull})
 
 
 @pytest.mark.parametrize("enabled", [False, True])
