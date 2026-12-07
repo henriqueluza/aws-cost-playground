@@ -15,15 +15,11 @@ describe('ButtonLink', () => {
         <ButtonLink to="/playground" variant="primary">
           Abrir
         </ButtonLink>
+        <ButtonLink to="/playground">Outro</ButtonLink>
       </MemoryRouter>,
     );
     const link = screen.getByRole('link', { name: 'Abrir' });
     expect(link).toHaveAttribute('href', '/playground');
-    render(
-      <MemoryRouter>
-        <ButtonLink to="/playground">Outro</ButtonLink>
-      </MemoryRouter>,
-    );
     // a variante muda a classe: o primário não é o secundário
     expect(link.className).not.toBe(screen.getByRole('link', { name: 'Outro' }).className);
     await expectNoAxeViolations(container);
