@@ -1,0 +1,19 @@
+# Sobe o site em modo de desenvolvimento só com Docker: `docker compose up` → http://localhost:5173
+# Login e API simulados em memória (web/README.md, "Modo de desenvolvimento"): nada chama a AWS.
+name: aws-cost-playground
+
+services:
+  web:
+    build:
+      context: .devcontainer
+    working_dir: /workspace/web
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173" # só a máquina local alcança; WEB_PORT troca a porta do host
+    volumes:
+      - ./:/workspace
+      # node_modules do Linux fica num volume: não mistura com o do host (binários nativos)
+      - web-node-modules:/workspace/web/node_modules
+
+volumes:
+  web-node-modules:
