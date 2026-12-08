@@ -80,7 +80,7 @@ locals {
     }
   }
 
-  # Logo do formulário, uma por tema. O SVG é a marca do `BrandMark` (#451) com o nome.
+  # Logo do formulário, uma por tema. O SVG é a marca do `BrandMark` (#451; "escada de custo" desde #509) com o nome.
   branding_logos = {
     LIGHT = "${path.module}/assets/logo-light.svg"
     DARK  = "${path.module}/assets/logo-dark.svg"
