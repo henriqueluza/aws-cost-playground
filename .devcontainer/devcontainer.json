@@ -1,0 +1,29 @@
+{
+  "name": "aws-cost-playground",
+  "build": { "dockerfile": "Dockerfile", "context": "." },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "mounts": [
+    "source=acp-web-node-modules,target=/workspace/web/node_modules,type=volume",
+    "source=acp-api-venv,target=/workspace/api/.venv,type=volume",
+    "source=acp-pricing-venv,target=/workspace/pricing/.venv,type=volume"
+  ],
+  "remoteUser": "node",
+  "postCreateCommand": "make setup",
+  "forwardPorts": [5173, 8000],
+  "portsAttributes": {
+    "5173": { "label": "web (Vite)" },
+    "8000": { "label": "api local (moto)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "charliermarsh.ruff",
+        "ms-python.python",
+        "hashicorp.terraform"
+      ]
+    }
+  }
+}
