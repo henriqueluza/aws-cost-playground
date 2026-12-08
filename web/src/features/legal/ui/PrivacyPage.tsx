@@ -1,6 +1,6 @@
-import { pendingDocument } from '../model/pending';
+import { privacyPolicy } from '../model/privacy';
 import { LegalPage } from './LegalPage';
 
 export function PrivacyPage() {
-  return <LegalPage doc={pendingDocument('Política de privacidade')} />;
+  return <LegalPage doc={privacyPolicy} />;
 }
