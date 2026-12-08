@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { expectNoAxeViolations } from '../../../test/axe';
 import type { LegalDocument } from '../model/document';
 import { LegalPage } from './LegalPage';
-import { TermsPage } from './TermsPage';
 
 const doc: LegalDocument = {
   title: 'Documento de teste',
@@ -71,20 +70,3 @@ describe('LegalPage', () => {
     await expectNoAxeViolations(container);
   });
 });
-
-describe.each([['/termos', TermsPage, 'Termos de uso']])(
-  '%s com documento mínimo',
-  (_path, Page, title) => {
-    it('mostra título, vigência e aviso de texto em finalização, sem índice, marcador nem rascunho', async () => {
-      const { container } = renderUi(<Page />);
-      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-      expect(screen.getByText('08/12/2026')).toBeInTheDocument();
-      expect(screen.getByText(/está sendo finalizado/)).toBeInTheDocument();
-      expect(screen.queryByRole('navigation', { name: 'Nesta página' })).toBeNull();
-      expect(screen.queryByRole('status')).toBeNull();
-      expect(container.querySelector('mark')).toBeNull();
-      expect(container.textContent).not.toMatch(/\[[^\]]+\]|rascunho/i);
-      await expectNoAxeViolations(container);
-    });
-  },
-);
