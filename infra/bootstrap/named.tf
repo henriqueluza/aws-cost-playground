@@ -3,7 +3,7 @@
 # 6.73 chama para criar, ler, atualizar e etiquetar os recursos dos módulos, mais o que o deploy
 # usa. Nenhuma exclusão: plano com `delete` ou `replace` é decisão do autor, fora do CI.
 locals {
-  # "arn:aws:<serviço>:us-east-1:<conta>" dos serviços regionais desta política.
+  # "arn:aws:<serviço>:<região>:<conta>" dos serviços regionais desta política.
   regional_arn = {
     for service in ["cloudwatch", "dynamodb", "logs", "sns"] :
     service => "arn:aws:${service}:${local.region}:${data.aws_caller_identity.current.account_id}"
