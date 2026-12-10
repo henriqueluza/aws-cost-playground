@@ -72,6 +72,20 @@ run "compoe_sem_ciclo_com_nomes_de_staging" {
   }
 }
 
+run "hospedagem_em_us_east_2" {
+  command = plan
+
+  assert {
+    condition     = strcontains(module.site.content_security_policy, " https://cognito-idp.us-east-2.amazonaws.com") && !strcontains(module.site.content_security_policy, "us-east-1")
+    error_message = "A CSP libera o Cognito de us-east-2, a região da hospedagem (ADR-0002)."
+  }
+
+  assert {
+    condition     = module.dns.certificate_regions == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Certificados do site e do login em us-east-1; o da API em us-east-2 (ADR-0002)."
+  }
+}
+
 run "rotas_de_designs_atras_do_jwt_e_patch_no_cors" {
   command = plan
 

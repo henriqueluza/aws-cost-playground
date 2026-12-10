@@ -40,6 +40,29 @@ run "certificados_dns_por_regiao" {
   }
 }
 
+run "api_region_segue_a_variavel" {
+  command = plan
+
+  variables {
+    api_region = "us-west-2"
+  }
+
+  assert {
+    condition     = aws_acm_certificate.this["api"].region == "us-west-2" && aws_acm_certificate.this["site"].region == "us-east-1"
+    error_message = "O certificado da API segue api_region; o do site continua em us-east-1."
+  }
+}
+
+run "api_region_invalida_e_rejeitada" {
+  command = plan
+
+  variables {
+    api_region = "Ohio"
+  }
+
+  expect_failures = [var.api_region]
+}
+
 run "producao_no_apex" {
   command = plan
 

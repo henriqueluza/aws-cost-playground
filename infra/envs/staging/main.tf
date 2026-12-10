@@ -5,7 +5,8 @@ locals {
   site_domain = var.environment == "production" ? var.zone_name : "staging.${var.zone_name}"
   site_origin = "https://${module.dns.domain_names.site}"
 
-  # Região da hospedagem (ADR-0002), a mesma do provider em versions.tf.
+  # Região da hospedagem (ADR-0002): provider, certificado da API e endpoint do Cognito na CSP.
+  # O backend.tf não aceita local e repete o valor; test_env_region.py trava os dois.
   region = "us-east-2"
 }
 

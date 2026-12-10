@@ -10,7 +10,8 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-2"
+  # Região da hospedagem: `local.region` em main.tf (ADR-0002).
+  region = local.region
 
   default_tags {
     tags = {

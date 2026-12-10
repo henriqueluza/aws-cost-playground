@@ -121,6 +121,14 @@ run "emissor_ou_audiencia_invalidos_sao_rejeitados" {
   }
   expect_failures = [var.jwt_issuer, var.jwt_audience]
 }
+run "emissor_ou_certificado_em_us_east_1_sao_rejeitados" {
+  command = plan
+  variables {
+    jwt_issuer          = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE"
+    acm_certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
+  }
+  expect_failures = [var.jwt_issuer, var.acm_certificate_arn]
+}
 run "prefixo_retencao_ou_throttle_padrao_invalidos_sao_rejeitados" {
   command = plan
   variables {
