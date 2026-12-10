@@ -3,7 +3,7 @@ import type { LegalDocument } from './document';
 /** Texto final (Issue #517). Cada afirmação foi conferida no código; a lista está em `docs/handoff/517.md`. */
 export const privacyPolicy: LegalDocument = {
   title: 'Política de privacidade',
-  effective: '2026-12-08',
+  effective: '2026-12-10',
   lead: 'Quais dados o Cost Playground for AWS trata, para quê, onde ficam, por quanto tempo e como você pode apagá-los.',
   sections: [
     {
@@ -113,7 +113,7 @@ export const privacyPolicy: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'A infraestrutura fica na região us-east-1 da AWS (Norte da Virgínia, Estados Unidos), fora do Brasil. Por isso há transferência internacional de dados, feita para prestar o serviço que você usa (LGPD, art. 33).',
+          text: 'A infraestrutura fica na região us-east-2 da AWS (Ohio, Estados Unidos), fora do Brasil. Por isso há transferência internacional de dados, feita para prestar o serviço que você usa (LGPD, art. 33).',
         },
       ],
     },
