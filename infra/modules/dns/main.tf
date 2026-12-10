@@ -4,6 +4,10 @@ locals {
     api  = "api.${var.site_domain}"
     auth = "auth.${var.site_domain}"
   }
+
+  # O CloudFront (site) e o domínio do Cognito (auth) só aceitam certificado em us-east-1; o
+  # domínio regional da API exige a região da API (ADR-0002).
+  certificate_regions = { site = "us-east-1", auth = "us-east-1", api = var.api_region }
 }
 
 # A zona é do autor: o módulo só a lê, nunca a cria nem a apaga.
@@ -12,11 +16,11 @@ data "aws_route53_zone" "this" {
   private_zone = false
 }
 
-# Um certificado por nome, sem SANs. us-east-1 é exigido pelo CloudFront e pelo Cognito.
+# Um certificado por nome, sem SANs, cada um na região de `local.certificate_regions`.
 resource "aws_acm_certificate" "this" {
   for_each = local.domain_names
 
-  region            = "us-east-1"
+  region            = local.certificate_regions[each.key]
   domain_name       = each.value
   validation_method = "DNS"
 
@@ -40,7 +44,7 @@ resource "aws_route53_record" "validation" {
 resource "aws_acm_certificate_validation" "this" {
   for_each = aws_acm_certificate.this
 
-  region                  = "us-east-1"
+  region                  = local.certificate_regions[each.key]
   certificate_arn         = each.value.arn
   validation_record_fqdns = [aws_route53_record.validation[each.key].fqdn]
 }

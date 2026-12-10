@@ -21,7 +21,7 @@ override_data {
 override_data {
   target          = module.alarms.data.aws_region.current
   override_during = plan
-  values          = { region = "us-east-1" }
+  values          = { region = "us-east-2" }
 }
 
 variables {

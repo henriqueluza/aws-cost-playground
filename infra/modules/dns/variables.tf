@@ -15,6 +15,17 @@ variable "site_domain" {
   }
 }
 
+variable "api_region" {
+  description = "Região da API: o certificado de api.<site_domain> fica nela (domínio regional do API Gateway). Os do site e do login ficam em us-east-1."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.api_region))
+    error_message = "api_region: código de região da AWS, como us-east-2."
+  }
+}
+
 # Uma variável por alvo, não um map: mesmo motivo dos três blocos em main.tf (ciclo com o Cognito).
 variable "site_alias" {
   description = "Alvo do site: domain_name e hosted_zone_id do aws_cloudfront_distribution. null = sem registro."

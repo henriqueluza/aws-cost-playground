@@ -8,9 +8,10 @@ mock_provider "aws" {
 variables {
   zone_name   = "example.com"
   site_domain = "staging.example.com"
+  api_region  = "us-east-2"
 }
 
-run "certificados_dns_em_us_east_1" {
+run "certificados_dns_por_regiao" {
   command = plan
 
   assert {
@@ -19,13 +20,13 @@ run "certificados_dns_em_us_east_1" {
   }
 
   assert {
-    condition     = alltrue([for c in aws_acm_certificate.this : c.validation_method == "DNS" && c.region == "us-east-1"])
-    error_message = "Os certificados devem usar validação DNS em us-east-1."
+    condition     = alltrue([for c in aws_acm_certificate.this : c.validation_method == "DNS"]) && { for k, c in aws_acm_certificate.this : k => c.region } == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Validação DNS; site e login em us-east-1 (CloudFront e Cognito), API na região da API."
   }
 
   assert {
-    condition     = alltrue([for v in aws_acm_certificate_validation.this : v.region == "us-east-1"]) && length(aws_acm_certificate_validation.this) == 3
-    error_message = "Cada certificado deve esperar a validação em us-east-1."
+    condition     = { for k, v in aws_acm_certificate_validation.this : k => v.region } == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Cada certificado deve esperar a validação na própria região."
   }
 
   assert {

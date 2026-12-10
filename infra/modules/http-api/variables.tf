@@ -23,8 +23,8 @@ variable "jwt_issuer" {
   type        = string
 
   validation {
-    condition     = can(regex("^https://cognito-idp\\.us-east-1\\.amazonaws\\.com/us-east-1_[A-Za-z0-9]+$", var.jwt_issuer))
-    error_message = "jwt_issuer: User Pool do Cognito em us-east-1, sem barra final."
+    condition     = can(regex("^https://cognito-idp\\.us-east-2\\.amazonaws\\.com/us-east-2_[A-Za-z0-9]+$", var.jwt_issuer))
+    error_message = "jwt_issuer: User Pool do Cognito em us-east-2 (ADR-0002), sem barra final."
   }
 }
 
@@ -61,12 +61,12 @@ variable "domain_name" {
 }
 
 variable "acm_certificate_arn" {
-  description = "ARN do certificado ACM em us-east-1 que cobre `domain_name`: saída `certificate_arns[\"api\"]` do módulo `dns`."
+  description = "ARN do certificado ACM em us-east-2 que cobre `domain_name`: saída `certificate_arns[\"api\"]` do módulo `dns`."
   type        = string
 
   validation {
-    condition     = can(regex("^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f-]+$", var.acm_certificate_arn))
-    error_message = "acm_certificate_arn: certificado ACM em us-east-1, a região da API (domínio regional exige a mesma região)."
+    condition     = can(regex("^arn:aws:acm:us-east-2:[0-9]{12}:certificate/[0-9a-f-]+$", var.acm_certificate_arn))
+    error_message = "acm_certificate_arn: certificado ACM em us-east-2, a região da API (domínio regional exige a mesma região)."
   }
 }
 

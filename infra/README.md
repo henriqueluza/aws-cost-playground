@@ -1,6 +1,6 @@
 # infra
 
-Terraform da AWS (us-east-1, 100% serverless). Decisões em `docs/architecture/aws-cost-playground/ADR-0001-stack.md`.
+Terraform da AWS (us-east-2, 100% serverless; certificados do CloudFront e do Cognito em us-east-1). Decisões em `docs/architecture/aws-cost-playground/ADR-0001-stack.md` e `ADR-0002-regiao-us-east-2.md`.
 
 ## Estrutura
 
