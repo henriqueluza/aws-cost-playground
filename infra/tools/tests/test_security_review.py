@@ -33,7 +33,7 @@ CSP = [
 CONNECT_SRC = [
     '"https://${module.dns.domain_names.api}"',
     '"https://${module.dns.domain_names.auth}"',
-    '"https://cognito-idp.us-east-1.amazonaws.com"',
+    '"https://cognito-idp.${local.region}.amazonaws.com"',
 ]
 # Exceções de scanner aceitas, com o motivo em docs/security/revisao.md. Exceção nova muda esta lista.
 SCANNER_IGNORES = {

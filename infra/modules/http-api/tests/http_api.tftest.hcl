@@ -2,7 +2,7 @@ mock_provider "aws" {}
 override_resource {
   target          = aws_apigatewayv2_api.this
   override_during = plan
-  values          = { id = "api123", execution_arn = "arn:aws:execute-api:us-east-1:111111111111:api123" }
+  values          = { id = "api123", execution_arn = "arn:aws:execute-api:us-east-2:111111111111:api123" }
 }
 override_resource {
   target          = aws_apigatewayv2_authorizer.jwt
@@ -22,18 +22,18 @@ override_resource {
 override_resource {
   target          = aws_apigatewayv2_domain_name.this
   override_during = plan
-  values          = { domain_name_configuration = { target_domain_name = "d-abc123.execute-api.us-east-1.amazonaws.com", hosted_zone_id = "Z1UJRXOUMOOFQ8" } }
+  values          = { domain_name_configuration = { target_domain_name = "d-abc123.execute-api.us-east-2.amazonaws.com", hosted_zone_id = "Z1UJRXOUMOOFQ8" } }
 }
 variables {
   name_prefix          = "acp-stg"
   function_names       = { "api" = "acp-stg-api", "llm-proxy" = "acp-stg-llm-proxy" }
-  function_invoke_arns = { "api" = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:111111111111:function:acp-stg-api/invocations", "llm-proxy" = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:111111111111:function:acp-stg-llm-proxy/invocations" }
-  jwt_issuer           = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE"
+  function_invoke_arns = { "api" = "arn:aws:apigateway:us-east-2:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-2:111111111111:function:acp-stg-api/invocations", "llm-proxy" = "arn:aws:apigateway:us-east-2:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-2:111111111111:function:acp-stg-llm-proxy/invocations" }
+  jwt_issuer           = "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_EXAMPLE"
   jwt_audience         = ["exampleclientid"]
   cors_allowed_origins = ["https://staging.exemplo.com"]
   default_throttle     = { rate_limit = 10, burst_limit = 20 }
   domain_name          = "api.staging.exemplo.com"
-  acm_certificate_arn  = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
+  acm_certificate_arn  = "arn:aws:acm:us-east-2:111111111111:certificate/00000000-0000-0000-0000-000000000000"
   routes = {
     "POST /estimates"       = { throttle = { rate_limit = 1, burst_limit = 5 } }
     "GET /estimates/{id}"   = {}
@@ -61,7 +61,7 @@ run "estimates_e_quota_vao_para_o_llm_proxy" {
     error_message = "/estimates e /quota (e o que houver abaixo) vão para o llm-proxy; as demais rotas, para a api."
   }
   assert {
-    condition     = alltrue([for k in ["api", "llm-proxy"] : aws_apigatewayv2_integration.this[k].integration_uri == var.function_invoke_arns[k] && aws_apigatewayv2_integration.this[k].payload_format_version == "2.0" && aws_apigatewayv2_integration.this[k].timeout_milliseconds == 30000 && aws_lambda_permission.this[k].function_name == var.function_names[k] && aws_lambda_permission.this[k].principal == "apigateway.amazonaws.com" && aws_lambda_permission.this[k].source_arn == "arn:aws:execute-api:us-east-1:111111111111:api123/*/*"])
+    condition     = alltrue([for k in ["api", "llm-proxy"] : aws_apigatewayv2_integration.this[k].integration_uri == var.function_invoke_arns[k] && aws_apigatewayv2_integration.this[k].payload_format_version == "2.0" && aws_apigatewayv2_integration.this[k].timeout_milliseconds == 30000 && aws_lambda_permission.this[k].function_name == var.function_names[k] && aws_lambda_permission.this[k].principal == "apigateway.amazonaws.com" && aws_lambda_permission.this[k].source_arn == "arn:aws:execute-api:us-east-2:111111111111:api123/*/*"])
     error_message = "Cada integração invoca a sua função (payload 2.0, 30 s), com permissão restrita a esta API."
   }
 }
@@ -116,10 +116,18 @@ run "rota_default_e_rejeitada" {
 run "emissor_ou_audiencia_invalidos_sao_rejeitados" {
   command = plan
   variables {
-    jwt_issuer   = "https://accounts.exemplo.com/us-east-1_EXAMPLE"
+    jwt_issuer   = "https://accounts.exemplo.com/us-east-2_EXAMPLE"
     jwt_audience = []
   }
   expect_failures = [var.jwt_issuer, var.jwt_audience]
+}
+run "emissor_ou_certificado_em_us_east_1_sao_rejeitados" {
+  command = plan
+  variables {
+    jwt_issuer          = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_EXAMPLE"
+    acm_certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
+  }
+  expect_failures = [var.jwt_issuer, var.acm_certificate_arn]
 }
 run "prefixo_retencao_ou_throttle_padrao_invalidos_sao_rejeitados" {
   command = plan
@@ -178,7 +186,7 @@ run "dominio_proprio_regional_com_tls_1_2" {
     error_message = "O endpoint execute-api padrão deve ficar desligado."
   }
   assert {
-    condition     = output.domain_alias == { name = "d-abc123.execute-api.us-east-1.amazonaws.com", zone_id = "Z1UJRXOUMOOFQ8" }
+    condition     = output.domain_alias == { name = "d-abc123.execute-api.us-east-2.amazonaws.com", zone_id = "Z1UJRXOUMOOFQ8" }
     error_message = "domain_alias sai no formato de api_alias do módulo dns: name e zone_id do domínio."
   }
 }

@@ -17,3 +17,8 @@ output "distribution_hosted_zone_id" {
   description = "Zona hospedada do CloudFront, usada no registro de alias do Route 53."
   value       = aws_cloudfront_distribution.this.hosted_zone_id
 }
+
+output "content_security_policy" {
+  description = "CSP enviada pelo CloudFront, para os testes de composição conferirem o `connect-src`."
+  value       = local.content_security_policy
+}

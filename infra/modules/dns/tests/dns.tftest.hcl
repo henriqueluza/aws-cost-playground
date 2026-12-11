@@ -8,9 +8,10 @@ mock_provider "aws" {
 variables {
   zone_name   = "example.com"
   site_domain = "staging.example.com"
+  api_region  = "us-east-2"
 }
 
-run "certificados_dns_em_us_east_1" {
+run "certificados_dns_por_regiao" {
   command = plan
 
   assert {
@@ -19,13 +20,13 @@ run "certificados_dns_em_us_east_1" {
   }
 
   assert {
-    condition     = alltrue([for c in aws_acm_certificate.this : c.validation_method == "DNS" && c.region == "us-east-1"])
-    error_message = "Os certificados devem usar validação DNS em us-east-1."
+    condition     = alltrue([for c in aws_acm_certificate.this : c.validation_method == "DNS"]) && { for k, c in aws_acm_certificate.this : k => c.region } == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Validação DNS; site e login em us-east-1 (CloudFront e Cognito), API na região da API."
   }
 
   assert {
-    condition     = alltrue([for v in aws_acm_certificate_validation.this : v.region == "us-east-1"]) && length(aws_acm_certificate_validation.this) == 3
-    error_message = "Cada certificado deve esperar a validação em us-east-1."
+    condition     = { for k, v in aws_acm_certificate_validation.this : k => v.region } == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Cada certificado deve esperar a validação na própria região."
   }
 
   assert {
@@ -37,6 +38,29 @@ run "certificados_dns_em_us_east_1" {
     condition     = output.zone_id == "Z0000000EXAMPLE" && data.aws_route53_zone.this.name == "example.com" && !data.aws_route53_zone.this.private_zone
     error_message = "A zona pública deve ser lida como data source, pelo nome."
   }
+}
+
+run "api_region_segue_a_variavel" {
+  command = plan
+
+  variables {
+    api_region = "us-west-2"
+  }
+
+  assert {
+    condition     = aws_acm_certificate.this["api"].region == "us-west-2" && aws_acm_certificate.this["site"].region == "us-east-1"
+    error_message = "O certificado da API segue api_region; o do site continua em us-east-1."
+  }
+}
+
+run "api_region_invalida_e_rejeitada" {
+  command = plan
+
+  variables {
+    api_region = "Ohio"
+  }
+
+  expect_failures = [var.api_region]
 }
 
 run "producao_no_apex" {

@@ -44,7 +44,7 @@ module "site" {
   connect_src_origins = [
     "https://api.staging.exemplo.com",
     "https://auth.staging.exemplo.com",
-    "https://cognito-idp.us-east-1.amazonaws.com",
+    "https://cognito-idp.us-east-2.amazonaws.com",
   ]
 }
 ```

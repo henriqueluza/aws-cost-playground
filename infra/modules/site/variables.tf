@@ -41,7 +41,7 @@ variable "acm_certificate_arn" {
 }
 
 variable "connect_src_origins" {
-  description = "Origens que o site chama, liberadas no `connect-src` da CSP: API, `auth.<domínio>` e `cognito-idp.us-east-1.amazonaws.com`."
+  description = "Origens que o site chama, liberadas no `connect-src` da CSP: API, `auth.<domínio>` e `cognito-idp.<região>.amazonaws.com`."
   type        = list(string)
 
   validation {

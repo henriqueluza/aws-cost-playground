@@ -18,3 +18,8 @@ output "auth_domain" {
   value       = local.domain_names.auth
   depends_on  = [aws_route53_record.site]
 }
+
+output "certificate_regions" {
+  description = "Região de cada certificado, por chave (site, api, auth)."
+  value       = local.certificate_regions
+}
