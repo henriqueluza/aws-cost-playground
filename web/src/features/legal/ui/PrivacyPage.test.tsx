@@ -57,6 +57,13 @@ describe('/privacidade', () => {
     );
   });
 
+  it('diz que a infraestrutura fica em us-east-2 (Ohio), fora do Brasil', () => {
+    const { container } = renderPage();
+    expect(section(container, 'transferencia').textContent).toMatch(
+      /região us-east-2 da AWS \(Ohio, Estados Unidos\), fora do Brasil/,
+    );
+  });
+
   it('diz que as cópias de segurança guardam um dado apagado por até 35 dias', () => {
     const { container } = renderPage();
     const text = section(container, 'retencao').textContent;

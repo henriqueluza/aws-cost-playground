@@ -2,6 +2,15 @@
 
 Terraform e módulos: ver [`infra/README.md`](../infra/README.md). Este documento descreve o pipeline de deploy de staging (#22), o de produção (#23) e o que o autor precisa cadastrar para ligá-los. Rollback: [`runbooks/rollback.md`](runbooks/rollback.md).
 
+## Região
+
+A hospedagem fica em **us-east-2** (Ohio), a região própria da conta ([ADR-0002](architecture/aws-cost-playground/ADR-0002-regiao-us-east-2.md)). Os workflows `deploy-staging.yml`, `deploy-production.yml` e `terraform.yml` assumem os papéis nessa região, e o backend do Terraform também fica lá. São duas exceções:
+
+- Os certificados do site e do domínio do Cognito ficam em **us-east-1**, porque o CloudFront exige isso. O certificado da API fica em us-east-2, junto com o API Gateway.
+- O `prices.yml` chama a Price List API em **us-east-1**, o único endpoint dela.
+
+`infra/tools/tests/test_workflow_region.py` fixa a região de cada workflow.
+
 ## O que o pipeline faz
 
 Workflow `deploy-staging.yml`, disparado por `push` em `main`.

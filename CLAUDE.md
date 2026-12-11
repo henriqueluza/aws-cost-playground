@@ -18,7 +18,7 @@ Monorepo. Decisões em `docs/architecture/aws-cost-playground/ADR-0001-stack.md`
 | `web/` | React + TypeScript + Vite (SPA), React Flow, Zustand, TanStack Query, zod | `clean` |
 | `api/` | Python + FastAPI + Pydantic v2 em AWS Lambda; DynamoDB (boto3); SDK `anthropic` | `simple` |
 | `pricing/` | Script Python que gera o catálogo de preços a partir da Price List API | `simple` |
-| `infra/` | Terraform (AWS, us-east-1, 100% serverless, nada em VPC) | — |
+| `infra/` | Terraform (AWS, us-east-2, 100% serverless, nada em VPC; ver ADR-0002) | — |
 
 - Banco: DynamoDB on-demand, tabela única. Auth: Cognito (JWT validado no API Gateway).
 - Hospedagem: S3 + CloudFront (site), API Gateway HTTP API + Lambda (API). Ambientes `staging` e `production`.

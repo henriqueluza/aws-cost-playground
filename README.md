@@ -68,12 +68,12 @@ Decisões e alternativas descartadas no [ADR-0001](docs/architecture/aws-cost-pl
 
 ## Arquitetura
 
-100% serverless, região us-east-1, nada em VPC. O preço é calculado no navegador; o backend só existe para o que exige identidade (designs, quota, conta) ou segredo (chave da LLM).
+100% serverless, região us-east-2 (Ohio), nada em VPC. Os certificados do site e do login ficam em us-east-1, exigência do CloudFront e do Cognito ([ADR-0002](docs/architecture/aws-cost-playground/ADR-0002-regiao-us-east-2.md)). O preço é calculado no navegador; o backend só existe para o que exige identidade (designs, quota, conta) ou segredo (chave da LLM).
 
 ```mermaid
 flowchart LR
     User(["Navegador<br/>SPA React"])
-    subgraph AWS["AWS · us-east-1"]
+    subgraph AWS["AWS · us-east-2"]
         R53["Route 53"] --> CF["CloudFront<br/>CSP · HSTS"]
         CF --> S3[("S3<br/>site + preços")]
         Cog["Cognito<br/>login gerenciado"]
