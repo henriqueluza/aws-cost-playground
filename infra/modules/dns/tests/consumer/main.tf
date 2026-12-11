@@ -15,6 +15,7 @@ module "dns" {
 
   zone_name   = "example.com"
   site_domain = "staging.example.com"
+  api_region  = "us-east-2"
 
   site_alias = { name = "d111111abcdef8.cloudfront.net", zone_id = "Z2FDTNDATAQYW2" }
   auth_alias = {

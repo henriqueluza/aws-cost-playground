@@ -60,7 +60,7 @@ run "lista_inteira_de_statements" {
           "dynamodb:ListTagsOfResource", "dynamodb:TagResource", "dynamodb:UntagResource", "dynamodb:UpdateContinuousBackups",
           "dynamodb:UpdateTable", "dynamodb:UpdateTimeToLive",
         ]
-        Resource = "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${p}-*"
+        Resource = "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${p}-*"
       },
       {
         Sid    = "Functions"
@@ -70,13 +70,13 @@ run "lista_inteira_de_statements" {
           "lambda:GetPolicy", "lambda:ListTags", "lambda:ListVersionsByFunction", "lambda:TagResource", "lambda:UntagResource",
           "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
         ]
-        Resource = ["arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy"]
+        Resource = ["arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy"]
       },
       {
         Sid       = "FunctionInvokePermission"
         Effect    = "Allow"
         Action    = "lambda:AddPermission"
-        Resource  = ["arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy"]
+        Resource  = ["arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy"]
         Condition = { StringEquals = { "lambda:Principal" = "apigateway.amazonaws.com" } }
       },
       {
@@ -99,7 +99,7 @@ run "lista_inteira_de_statements" {
         Sid      = "LogGroups"
         Effect   = "Allow"
         Action   = ["logs:CreateLogGroup", "logs:ListTagsForResource", "logs:PutRetentionPolicy", "logs:TagResource", "logs:UntagResource"]
-        Resource = ["arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/acp-${p}-*", "arn:aws:logs:us-east-1:123456789012:log-group:/aws/vendedlogs/apigateway/acp-${p}-*"]
+        Resource = ["arn:aws:logs:us-east-2:123456789012:log-group:/aws/lambda/acp-${p}-*", "arn:aws:logs:us-east-2:123456789012:log-group:/aws/vendedlogs/apigateway/acp-${p}-*"]
       },
       { Sid = "LogGroupList", Effect = "Allow", Action = "logs:DescribeLogGroups", Resource = "*" },
       {
@@ -115,20 +115,20 @@ run "lista_inteira_de_statements" {
           "sns:CreateTopic", "sns:GetSubscriptionAttributes", "sns:GetTopicAttributes", "sns:ListTagsForResource",
           "sns:SetTopicAttributes", "sns:TagResource", "sns:UntagResource",
         ]
-        Resource = "arn:aws:sns:us-east-1:123456789012:acp-${p}-*"
+        Resource = "arn:aws:sns:us-east-2:123456789012:acp-${p}-*"
       },
       {
         Sid       = "AlarmSubscription"
         Effect    = "Allow"
         Action    = "sns:Subscribe"
-        Resource  = "arn:aws:sns:us-east-1:123456789012:acp-${p}-*"
+        Resource  = "arn:aws:sns:us-east-2:123456789012:acp-${p}-*"
         Condition = { StringEquals = { "sns:Protocol" = "email" } }
       },
       {
         Sid      = "Alarms"
         Effect   = "Allow"
         Action   = ["cloudwatch:DescribeAlarms", "cloudwatch:ListTagsForResource", "cloudwatch:PutMetricAlarm", "cloudwatch:TagResource", "cloudwatch:UntagResource"]
-        Resource = "arn:aws:cloudwatch:us-east-1:123456789012:alarm:acp-${p}-*"
+        Resource = "arn:aws:cloudwatch:us-east-2:123456789012:alarm:acp-${p}-*"
       },
       {
         Sid    = "SiteBucket"
@@ -181,12 +181,12 @@ run "forma_da_politica" {
           for r in flatten([s.Resource]) : [
             for probe in concat(
               [for q in [p == "stg" ? "prod" : "stg"] : [
-                "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${q}-main",
-                "arn:aws:lambda:us-east-1:123456789012:function:acp-${q}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${q}-llm-proxy",
+                "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${q}-main",
+                "arn:aws:lambda:us-east-2:123456789012:function:acp-${q}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${q}-llm-proxy",
                 "arn:aws:iam::123456789012:role/acp-${q}-api", "arn:aws:iam::123456789012:role/acp-${q}-llm-proxy",
-                "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/acp-${q}-api",
-                "arn:aws:logs:us-east-1:123456789012:log-group:/aws/vendedlogs/apigateway/acp-${q}-http-api",
-                "arn:aws:sns:us-east-1:123456789012:acp-${q}-alarms", "arn:aws:cloudwatch:us-east-1:123456789012:alarm:acp-${q}-api-errors",
+                "arn:aws:logs:us-east-2:123456789012:log-group:/aws/lambda/acp-${q}-api",
+                "arn:aws:logs:us-east-2:123456789012:log-group:/aws/vendedlogs/apigateway/acp-${q}-http-api",
+                "arn:aws:sns:us-east-2:123456789012:acp-${q}-alarms", "arn:aws:cloudwatch:us-east-2:123456789012:alarm:acp-${q}-api-errors",
                 "arn:aws:s3:::acp-${q}-site-aws-cost-playground", "arn:aws:s3:::acp-${q}-site-aws-cost-playground/index.html",
               ]][0],
               ["arn:aws:s3:::acp-stg-tfstate-123456789012", "arn:aws:s3:::acp-prod-tfstate-123456789012", "arn:aws:s3:::acp-${p}-tfstate-123456789012/acp-${p}/terraform.tfstate"],
@@ -242,7 +242,7 @@ run "nomes_fixos_e_condicoes" {
       for env, p in { staging = "stg", production = "prod" } : [
         for perm in [one([for s in jsondecode(aws_iam_policy.apply_named[env].policy).Statement : s if contains(flatten([s.Action]), "lambda:AddPermission")])] : [
           perm.Action == "lambda:AddPermission",
-          perm.Resource == ["arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy"],
+          perm.Resource == ["arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy"],
           perm.Condition == { StringEquals = { "lambda:Principal" = "apigateway.amazonaws.com" } },
         ]
       ]
@@ -254,7 +254,7 @@ run "nomes_fixos_e_condicoes" {
     condition = alltrue(flatten([
       for env, p in { staging = "stg", production = "prod" } : [
         for s in jsondecode(aws_iam_policy.apply_named[env].policy).Statement : [
-          anytrue([for a in flatten([s.Action]) : startswith(a, "lambda:")]) ? s.Resource == ["arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy"] : true,
+          anytrue([for a in flatten([s.Action]) : startswith(a, "lambda:")]) ? s.Resource == ["arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy"] : true,
           anytrue([for a in flatten([s.Action]) : startswith(a, "iam:")]) ? s.Resource == ["arn:aws:iam::123456789012:role/acp-${p}-api", "arn:aws:iam::123456789012:role/acp-${p}-llm-proxy"] : true,
         ]
       ]
@@ -322,15 +322,15 @@ run "contrato_com_os_modulos" {
     condition = alltrue(flatten([
       for env, p in { staging = "stg", production = "prod" } : [
         for need in concat(
-          [for action in ["dynamodb:CreateTable", "dynamodb:UpdateTable"] : { action = action, resource = "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${p}-main" }],
-          flatten([for fn in ["api", "llm-proxy"] : [for action in ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"] : { action = action, resource = "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-${fn}" }]]),
+          [for action in ["dynamodb:CreateTable", "dynamodb:UpdateTable"] : { action = action, resource = "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${p}-main" }],
+          flatten([for fn in ["api", "llm-proxy"] : [for action in ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration"] : { action = action, resource = "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-${fn}" }]]),
           flatten([for fn in ["api", "llm-proxy"] : [for action in ["iam:CreateRole", "iam:PutRolePolicy"] : { action = action, resource = "arn:aws:iam::123456789012:role/acp-${p}-${fn}" }]]),
           flatten([for group in ["/aws/lambda/acp-${p}-api", "/aws/lambda/acp-${p}-llm-proxy", "/aws/vendedlogs/apigateway/acp-${p}-http-api"] : [
-            for action in ["logs:CreateLogGroup", "logs:PutRetentionPolicy"] : [for suffix in ["", ":*"] : { action = action, resource = "arn:aws:logs:us-east-1:123456789012:log-group:${group}${suffix}" }]
+            for action in ["logs:CreateLogGroup", "logs:PutRetentionPolicy"] : [for suffix in ["", ":*"] : { action = action, resource = "arn:aws:logs:us-east-2:123456789012:log-group:${group}${suffix}" }]
           ]]),
           [for action in ["logs:CreateLogDelivery", "logs:DeleteLogDelivery", "logs:DescribeResourcePolicies", "logs:GetLogDelivery", "logs:ListLogDeliveries", "logs:PutResourcePolicy", "logs:UpdateLogDelivery"] : { action = action, resource = "*" }],
-          [for action in ["sns:CreateTopic", "sns:Subscribe"] : { action = action, resource = "arn:aws:sns:us-east-1:123456789012:acp-${p}-alarms" }],
-          [for name in ["api-errors", "api-throttles", "llm-proxy-errors", "llm-proxy-throttles", "http-api-5xx"] : { action = "cloudwatch:PutMetricAlarm", resource = "arn:aws:cloudwatch:us-east-1:123456789012:alarm:acp-${p}-${name}" }],
+          [for action in ["sns:CreateTopic", "sns:Subscribe"] : { action = action, resource = "arn:aws:sns:us-east-2:123456789012:acp-${p}-alarms" }],
+          [for name in ["api-errors", "api-throttles", "llm-proxy-errors", "llm-proxy-throttles", "http-api-5xx"] : { action = "cloudwatch:PutMetricAlarm", resource = "arn:aws:cloudwatch:us-east-2:123456789012:alarm:acp-${p}-${name}" }],
           [
             { action = "s3:CreateBucket", resource = "arn:aws:s3:::acp-${p}-site-aws-cost-playground" },
             { action = "s3:PutBucketPolicy", resource = "arn:aws:s3:::acp-${p}-site-aws-cost-playground" },

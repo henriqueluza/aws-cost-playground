@@ -14,7 +14,7 @@ variables {
   bucket_name         = "acp-stg-site-test"
   aliases             = ["staging.exemplo.com"]
   acm_certificate_arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
-  connect_src_origins = ["https://api.staging.exemplo.com", "https://auth.staging.exemplo.com", "https://cognito-idp.us-east-1.amazonaws.com"]
+  connect_src_origins = ["https://api.staging.exemplo.com", "https://auth.staging.exemplo.com", "https://cognito-idp.us-east-2.amazonaws.com"]
 }
 
 run "bucket_privado_com_oac_e_versionamento" {

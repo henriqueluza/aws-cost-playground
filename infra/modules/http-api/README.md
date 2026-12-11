@@ -29,11 +29,11 @@ API Gateway HTTP API na frente das duas Lambdas (`api` e `llm-proxy`), com autho
 | `name_prefix` | `string` | Prefixo do ambiente. Aceita só `acp-stg` ou `acp-prod`. |
 | `function_names` | `object({ api, llm-proxy })` | Nome de cada função (saída `function_names` do módulo `functions`). As duas chaves são obrigatórias. |
 | `function_invoke_arns` | `object({ api, llm-proxy })` | ARN de invocação de cada função (saída `function_invoke_arns` do módulo `functions`). |
-| `jwt_issuer` | `string` | Emissor dos tokens (saída `issuer` do módulo `auth`). User Pool do Cognito em `us-east-1`, sem barra final. |
+| `jwt_issuer` | `string` | Emissor dos tokens (saída `issuer` do módulo `auth`). User Pool do Cognito em `us-east-2`, sem barra final. |
 | `jwt_audience` | `list(string)` | Ids dos clientes do Cognito aceitos. Ao menos um. |
 | `cors_allowed_origins` | `list(string)` | Origens do site no CORS. Ao menos uma `https://<host>`, sem `*`, caminho, porta nem barra final. |
 | `domain_name` | `string` | Domínio próprio da API, como `api.staging.exemplo.com` (saída `domain_names.api` do módulo `dns`). Minúsculas, sem esquema, porta nem curinga. Obrigatório, sem default. |
-| `acm_certificate_arn` | `string` | Certificado ACM que cobre `domain_name` (saída `certificate_arns["api"]` do módulo `dns`). Tem de estar em `us-east-1`, a região da API: domínio regional exige certificado na mesma região. Obrigatório, sem default. |
+| `acm_certificate_arn` | `string` | Certificado ACM que cobre `domain_name` (saída `certificate_arns["api"]` do módulo `dns`). Tem de estar em `us-east-2`, a região da API: domínio regional exige certificado na mesma região. Obrigatório, sem default. |
 | `routes` | `map(object)` | Rotas da API; ver "Rotas". `throttle` (`rate_limit`, `burst_limit`) é opcional. |
 | `default_throttle` | `object` | Limite das rotas sem `throttle` próprio. Obrigatório, sem default. `rate_limit > 0` e `burst_limit` inteiro, no mínimo 1. |
 | `log_retention_days` | `number` | Retenção do log de acesso. Default 7 (valor do ADR); aceita 1, 3, 5, 7, 14 ou 30. |

@@ -279,7 +279,7 @@ Isso troca "publicar direto no S3" por "publicar via PR". O custo é a produçã
 
 ### Hospedagem e ambientes
 
-Tudo na AWS, uma conta, região us-east-1, nada em VPC.
+Tudo na AWS, uma conta, região us-east-1, nada em VPC. *Atualizado pelo [ADR-0002](ADR-0002-regiao-us-east-2.md): a hospedagem passa para us-east-2 (#528, #529 e #530); os certificados do CloudFront e do Cognito ficam em us-east-1.*
 
 | Componente | Serviço |
 |---|---|

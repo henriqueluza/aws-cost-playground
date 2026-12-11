@@ -4,6 +4,10 @@ locals {
   name_prefix = var.environment == "production" ? "acp-prod" : "acp-stg"
   site_domain = var.environment == "production" ? var.zone_name : "staging.${var.zone_name}"
   site_origin = "https://${module.dns.domain_names.site}"
+
+  # Região da hospedagem (ADR-0002): provider, certificado da API e endpoint do Cognito na CSP.
+  # O backend.tf não aceita local e repete o valor; test_env_region.py trava os dois.
+  region = "us-east-2"
 }
 
 module "dns" {
@@ -11,6 +15,7 @@ module "dns" {
 
   zone_name   = var.zone_name
   site_domain = local.site_domain
+  api_region  = local.region
   site_alias = {
     name    = module.site.distribution_domain_name
     zone_id = module.site.distribution_hosted_zone_id
@@ -30,11 +35,11 @@ module "site" {
   bucket_name         = "${local.name_prefix}-site-aws-cost-playground"
   aliases             = [module.dns.domain_names.site]
   acm_certificate_arn = module.dns.certificate_arns["site"]
-  # API, login gerenciado e o endpoint do pool (descoberta OIDC do issuer, região única do ADR).
+  # API, login gerenciado e o endpoint do pool (descoberta OIDC do issuer, na região do ADR-0002).
   connect_src_origins = [
     "https://${module.dns.domain_names.api}",
     "https://${module.dns.domain_names.auth}",
-    "https://cognito-idp.us-east-1.amazonaws.com",
+    "https://cognito-idp.${local.region}.amazonaws.com",
   ]
 }
 

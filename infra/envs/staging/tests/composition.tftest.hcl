@@ -21,7 +21,7 @@ override_data {
 override_data {
   target          = module.alarms.data.aws_region.current
   override_during = plan
-  values          = { region = "us-east-1" }
+  values          = { region = "us-east-2" }
 }
 
 variables {
@@ -69,6 +69,20 @@ run "compoe_sem_ciclo_com_nomes_de_staging" {
   assert {
     condition     = var.self_signup_enabled == false && output.site_config.selfSignupEnabled == false
     error_message = "O cadastro fica fechado: self_signup_enabled = false no tfvars e selfSignupEnabled = false no /config.json."
+  }
+}
+
+run "hospedagem_em_us_east_2" {
+  command = plan
+
+  assert {
+    condition     = strcontains(module.site.content_security_policy, " https://cognito-idp.us-east-2.amazonaws.com") && !strcontains(module.site.content_security_policy, "us-east-1")
+    error_message = "A CSP libera o Cognito de us-east-2, a região da hospedagem (ADR-0002)."
+  }
+
+  assert {
+    condition     = module.dns.certificate_regions == { site = "us-east-1", auth = "us-east-1", api = "us-east-2" }
+    error_message = "Certificados do site e do login em us-east-1; o da API em us-east-2 (ADR-0002)."
   }
 }
 

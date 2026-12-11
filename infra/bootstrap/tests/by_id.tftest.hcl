@@ -79,7 +79,7 @@ run "lista_inteira_de_statements" {
         Sid      = "TagOwn"
         Effect   = "Allow"
         Action   = ["acm:AddTagsToCertificate", "cloudfront:TagResource", "cognito-idp:TagResource"]
-        Resource = ["arn:aws:acm:us-east-1:123456789012:certificate/*", "arn:aws:cloudfront::123456789012:distribution/*", "arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"]
+        Resource = ["arn:aws:acm:us-east-1:123456789012:certificate/*", "arn:aws:acm:us-east-2:123456789012:certificate/*", "arn:aws:cloudfront::123456789012:distribution/*", "arn:aws:cognito-idp:us-east-2:123456789012:userpool/*"]
         Condition = {
           StringEquals         = { "aws:RequestTag/environment" = env }
           StringEqualsIfExists = { "aws:ResourceTag/environment" = env }
@@ -112,7 +112,7 @@ run "lista_inteira_de_statements" {
         Sid       = "Certificates"
         Effect    = "Allow"
         Action    = ["acm:DescribeCertificate", "acm:ListTagsForCertificate"]
-        Resource  = "arn:aws:acm:us-east-1:123456789012:certificate/*"
+        Resource  = ["arn:aws:acm:us-east-1:123456789012:certificate/*", "arn:aws:acm:us-east-2:123456789012:certificate/*"]
         Condition = { StringEquals = { "aws:ResourceTag/environment" = env } }
       },
       {
@@ -124,14 +124,14 @@ run "lista_inteira_de_statements" {
           "cognito-idp:DescribeUserPoolClient", "cognito-idp:GetUserPoolMfaConfig", "cognito-idp:ListUserPoolClients",
           "cognito-idp:UpdateManagedLoginBranding", "cognito-idp:UpdateUserPoolClient", "cognito-idp:UpdateUserPoolDomain",
         ]
-        Resource  = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"
+        Resource  = "arn:aws:cognito-idp:us-east-2:123456789012:userpool/*"
         Condition = { StringEquals = { "aws:ResourceTag/environment" = env } }
       },
       {
         Sid       = "UserPoolUpdate"
         Effect    = "Allow"
         Action    = "cognito-idp:UpdateUserPool"
-        Resource  = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"
+        Resource  = "arn:aws:cognito-idp:us-east-2:123456789012:userpool/*"
         Condition = { StringEquals = { "aws:ResourceTag/environment" = env }, Null = { "aws:TagKeys" = "true" } }
       },
       { Sid = "UserPoolDomainRead", Effect = "Allow", Action = "cognito-idp:DescribeUserPoolDomain", Resource = "*" },
@@ -139,14 +139,14 @@ run "lista_inteira_de_statements" {
         Sid       = "ApiCreate"
         Effect    = "Allow"
         Action    = "apigateway:POST"
-        Resource  = ["arn:aws:apigateway:us-east-1::/apis", "arn:aws:apigateway:us-east-1::/domainnames"]
+        Resource  = ["arn:aws:apigateway:us-east-2::/apis", "arn:aws:apigateway:us-east-2::/domainnames"]
         Condition = { StringEquals = { "aws:RequestTag/environment" = env } }
       },
       {
         Sid       = "Api"
         Effect    = "Allow"
         Action    = ["apigateway:GET", "apigateway:PATCH", "apigateway:POST"]
-        Resource  = ["arn:aws:apigateway:us-east-1::/apis/*", "arn:aws:apigateway:us-east-1::/domainnames/*"]
+        Resource  = ["arn:aws:apigateway:us-east-2::/apis/*", "arn:aws:apigateway:us-east-2::/domainnames/*"]
         Condition = { StringEquals = { "aws:ResourceTag/environment" = env } }
       },
       {

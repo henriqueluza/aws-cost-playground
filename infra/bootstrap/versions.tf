@@ -12,7 +12,8 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-1"
+  # A mesma região dos ARNs regionais (`boundary.tf`), ADR-0002.
+  region = local.region
 
   default_tags {
     tags = {

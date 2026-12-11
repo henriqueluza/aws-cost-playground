@@ -9,7 +9,7 @@ Certificados TLS de um ambiente para os três nomes do ADR: `site`, `api` e `aut
 
 ## O que cria
 
-- 3 certificados ACM públicos, um por nome e sem SANs. Ficam sempre em `us-east-1`, a região que o CloudFront e o Cognito exigem, pelo argumento `region` do provider 6.
+- 3 certificados ACM públicos, um por nome e sem SANs. Os do site e do login ficam em `us-east-1`, a região que o CloudFront e o Cognito exigem; o da API fica em `api_region`, porque o domínio regional do API Gateway exige a região da API ([ADR-0002](../../../docs/architecture/aws-cost-playground/ADR-0002-regiao-us-east-2.md)). A região vai pelo argumento `region` do provider 6.
 - Os registros CNAME de validação na zona e a espera pela emissão (`aws_acm_certificate_validation`).
 - Até 3 registros alias `A`: `site` aponta para o CloudFront, `api` para o domínio customizado do API Gateway e `auth` para o domínio customizado do Cognito. Cada um só existe quando o alvo é informado, e todos usam `evaluate_target_health = false`.
 
@@ -23,6 +23,7 @@ A zona do Route 53, que é do autor. O módulo a lê como data source (`data "aw
 |---|---|---|---|
 | `zone_name` | `string` | obrigatória | Zona pública existente (ex.: `example.com`). |
 | `site_domain` | `string` | obrigatória | `zone_name` em production, `staging.<zone_name>` em staging. Precisa ser a zona ou um subdomínio dela. |
+| `api_region` | `string` | obrigatória | Região da API (ex.: `us-east-2`). O certificado de `api.<site_domain>` fica nela. |
 | `site_alias` | `object({ name = string, zone_id = string })` | `null` | Alvo do site: `domain_name` e `hosted_zone_id` do `aws_cloudfront_distribution`. `null` = sem registro. |
 | `api_alias` | `object({ name = string, zone_id = string })` | `null` | Alvo da API: `target_domain_name` e `hosted_zone_id` de `aws_apigatewayv2_domain_name` (dentro de `domain_name_configuration[0]`). O módulo `http-api` já entrega esse objeto na saída `domain_alias`. `null` = sem registro. |
 | `auth_alias` | `object({ name = string, zone_id = string })` | `null` | Alvo do login: `cloudfront_distribution` e `cloudfront_distribution_zone_id` de `aws_cognito_user_pool_domain`. `null` = sem registro. |
