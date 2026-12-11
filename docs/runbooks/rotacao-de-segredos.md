@@ -26,7 +26,7 @@ Rotacione **staging primeiro**, confirme, e só então produção.
 Uma vez por ambiente. Pode ser feito antes ou depois do primeiro `apply`: o papel do `llm-proxy` aponta para o parâmetro pelo nome. Sem o parâmetro, o proxy responde erro e não chama a Claude API.
 
 1. **Crie a chave** no Console da Anthropic, como no passo 1 da rotação planejada (escopo do workspace `acp-<env>`).
-2. **Console da AWS, região `us-east-1`:** Systems Manager → Parameter Store → Create parameter.
+2. **Console da AWS, região `us-east-2`:** Systems Manager → Parameter Store → Create parameter.
    - Name: `/acp/<env>/anthropic-api-key` (exatamente esse caminho; `<env>` é `staging` ou `production`).
    - Tier: Standard (sem custo).
    - Type: `SecureString`.

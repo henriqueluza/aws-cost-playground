@@ -19,12 +19,12 @@ const section = (container: HTMLElement, id: string): HTMLElement => {
 };
 
 describe('/privacidade', () => {
-  it('mostra título, vigência de 08/12/2026 e um índice com todas as seções', () => {
+  it('mostra título, vigência de 10/12/2026 e um índice com todas as seções', () => {
     const { container } = renderPage();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Política de privacidade' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('08/12/2026')).toHaveAttribute('datetime', '2026-12-08');
+    expect(screen.getByText('10/12/2026')).toHaveAttribute('datetime', '2026-12-10');
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
     for (const s of privacyPolicy.sections) {
       expect(within(toc).getByRole('link', { name: s.heading })).toHaveAttribute(
@@ -54,6 +54,13 @@ describe('/privacidade', () => {
     const { container } = renderPage();
     expect(section(container, 'dados').textContent).toMatch(
       /Descrição de carga.*Não inclua dado pessoal ou sensível neste campo/,
+    );
+  });
+
+  it('diz que a infraestrutura fica em us-east-2 (Ohio), fora do Brasil', () => {
+    const { container } = renderPage();
+    expect(section(container, 'transferencia').textContent).toMatch(
+      /região us-east-2 da AWS \(Ohio, Estados Unidos\), fora do Brasil/,
     );
   });
 

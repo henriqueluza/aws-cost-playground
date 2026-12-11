@@ -97,7 +97,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
-          aws-region: us-east-1
+          aws-region: us-east-2
       - name: terraform plan
         working-directory: infra/envs/${{ matrix.env }}
         # Variáveis sem default das raízes (infra/README.md, "Variáveis do job plan"). O job

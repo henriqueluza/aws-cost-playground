@@ -7,7 +7,7 @@ Cada passo cita o arquivo do repositório de onde saiu. Se o arquivo e este runb
 ## Antes de começar
 
 - **Quem:** o autor, com credencial temporária de administrador da conta AWS (SSO ou sessão curta, nunca chave de acesso gravada em arquivo) e permissão de administrador no repositório do GitHub.
-- **Região:** `us-east-1` em tudo.
+- **Região:** `us-east-2` em tudo ([ADR-0002](../architecture/aws-cost-playground/ADR-0002-regiao-us-east-2.md)): `aws configure set region us-east-2` antes de começar. Só os certificados do site e do login ficam em `us-east-1`, criados pelo Terraform.
 - **Ferramentas:** Terraform 1.16 (`infra/bootstrap/versions.tf` exige `~> 1.16.0`), AWS CLI v2, `gh` autenticado, `jq`, `dig` e, para o passo de preços, uv 0.13.8 ou superior e Python 3.14 (`pricing/README.md`).
 - **Marcadores:** tudo entre `< >` é trocado na hora de rodar e nunca é escrito de volta neste arquivo, em Issue, PR ou commit.
 
