@@ -2,8 +2,13 @@
 # papel `acp-<prefixo>-*` consegue fazer, seja qual for a política inline que um deploy
 # lhe der. O apply não altera esta política: ela casa com `policy/acp-ci-*` (`DenyCiIdentity`).
 locals {
-  # A mesma região do provider (`versions.tf`) e dos ambientes: o ADR fixa us-east-1.
-  region = "us-east-1"
+  # A mesma região do provider (`versions.tf`) e dos ambientes: a região própria da conta
+  # (ADR-0002). A conta nega os serviços regionais fora dela.
+  region = "us-east-2"
+
+  # O CloudFront e o domínio do Cognito só aceitam certificado em us-east-1; o da API fica na
+  # região da API (ADR-0002). As permissões do ACM valem nas duas.
+  certificate_regions = ["us-east-1", local.region]
 
   # Mesmos nomes do módulo `functions`. A chave `lambda:SourceFunctionArn` só aceita o ARN
   # sem versão nem alias.

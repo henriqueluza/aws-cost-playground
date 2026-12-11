@@ -40,6 +40,9 @@ locals {
   # `ForAllValues` é verdadeiro com a chave ausente: `Null` exige que o pedido a traga.
   record_keys = [for key in ["Actions", "NormalizedRecordNames", "RecordTypes"] : "route53:ChangeResourceRecordSets${key}"]
 
+  # Certificados nas duas regiões de `local.certificate_regions` (`boundary.tf`).
+  certificate_arns = [for r in local.certificate_regions : "arn:aws:acm:${r}:${local.account_id}:certificate/*"]
+
   # ARN montado por nome, como `local.apply_named_arn`.
   apply_id_arn = { for env in keys(local.environments) : env => "${local.iam_arn}:policy/acp-ci-apply-id-${env}" }
 }
@@ -95,7 +98,7 @@ resource "aws_iam_policy" "apply_id" {
         Sid      = "TagOwn"
         Effect   = "Allow"
         Action   = ["acm:AddTagsToCertificate", "cloudfront:TagResource", "cognito-idp:TagResource"]
-        Resource = ["arn:aws:acm:${local.region}:${local.account_id}:certificate/*", "arn:aws:cloudfront::${local.account_id}:distribution/*", "arn:aws:cognito-idp:${local.region}:${local.account_id}:userpool/*"]
+        Resource = concat(local.certificate_arns, ["arn:aws:cloudfront::${local.account_id}:distribution/*", "arn:aws:cognito-idp:${local.region}:${local.account_id}:userpool/*"])
         Condition = {
           StringEquals         = { "aws:RequestTag/environment" = each.key }
           StringEqualsIfExists = { "aws:ResourceTag/environment" = each.key }
@@ -135,7 +138,7 @@ resource "aws_iam_policy" "apply_id" {
         Sid       = "Certificates"
         Effect    = "Allow"
         Action    = ["acm:DescribeCertificate", "acm:ListTagsForCertificate"]
-        Resource  = "arn:aws:acm:${local.region}:${local.account_id}:certificate/*"
+        Resource  = local.certificate_arns
         Condition = { StringEquals = { "aws:ResourceTag/environment" = each.key } }
       },
       {

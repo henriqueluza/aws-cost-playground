@@ -45,22 +45,22 @@ run "limite_de_permissoes" {
         Sid      = "FunctionLogs"
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/acp-${p}-*:*"
+        Resource = "arn:aws:logs:us-east-2:123456789012:log-group:/aws/lambda/acp-${p}-*:*"
       },
       {
         Sid       = "TableItems"
         Effect    = "Allow"
         Action    = ["dynamodb:BatchWriteItem", "dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:UpdateItem"]
-        Resource  = "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${p}-*"
-        Condition = { ArnEquals = { "lambda:SourceFunctionArn" = ["arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy"] } }
+        Resource  = "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${p}-*"
+        Condition = { ArnEquals = { "lambda:SourceFunctionArn" = ["arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api", "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy"] } }
       },
       {
         Sid      = "DeleteOwnAccount"
         Effect   = "Allow"
         Action   = "cognito-idp:AdminDeleteUser"
-        Resource = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/*"
+        Resource = "arn:aws:cognito-idp:us-east-2:123456789012:userpool/*"
         Condition = {
-          ArnEquals    = { "lambda:SourceFunctionArn" = "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-api" }
+          ArnEquals    = { "lambda:SourceFunctionArn" = "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-api" }
           StringEquals = { "aws:ResourceTag/environment" = env }
         }
       },
@@ -68,8 +68,8 @@ run "limite_de_permissoes" {
         Sid       = "ClaudeApiKey"
         Effect    = "Allow"
         Action    = "ssm:GetParameter"
-        Resource  = "arn:aws:ssm:us-east-1:123456789012:parameter/acp/${env}/anthropic-api-key"
-        Condition = { ArnEquals = { "lambda:SourceFunctionArn" = "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-llm-proxy" } }
+        Resource  = "arn:aws:ssm:us-east-2:123456789012:parameter/acp/${env}/anthropic-api-key"
+        Condition = { ArnEquals = { "lambda:SourceFunctionArn" = "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-llm-proxy" } }
       },
       {
         Sid      = "DenyDataDeletion"
@@ -109,19 +109,19 @@ run "limite_de_permissoes" {
     condition = alltrue(flatten([
       for env, p in { staging = "stg", production = "prod" } : [
         for need in concat(
-          flatten([for fn in ["api", "llm-proxy"] : [for action in ["logs:CreateLogStream", "logs:PutLogEvents"] : { fn = fn, action = action, resource = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/acp-${p}-${fn}:*" }]]),
-          [for action in ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem"] : { fn = "api", action = action, resource = "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${p}-main" }],
-          [for action in ["dynamodb:GetItem", "dynamodb:UpdateItem"] : { fn = "llm-proxy", action = action, resource = "arn:aws:dynamodb:us-east-1:123456789012:table/acp-${p}-main" }],
+          flatten([for fn in ["api", "llm-proxy"] : [for action in ["logs:CreateLogStream", "logs:PutLogEvents"] : { fn = fn, action = action, resource = "arn:aws:logs:us-east-2:123456789012:log-group:/aws/lambda/acp-${p}-${fn}:*" }]]),
+          [for action in ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem"] : { fn = "api", action = action, resource = "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${p}-main" }],
+          [for action in ["dynamodb:GetItem", "dynamodb:UpdateItem"] : { fn = "llm-proxy", action = action, resource = "arn:aws:dynamodb:us-east-2:123456789012:table/acp-${p}-main" }],
           [
-            { fn = "api", action = "cognito-idp:AdminDeleteUser", resource = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_AbCdEf123" },
-            { fn = "llm-proxy", action = "ssm:GetParameter", resource = "arn:aws:ssm:us-east-1:123456789012:parameter/acp/${env}/anthropic-api-key" },
+            { fn = "api", action = "cognito-idp:AdminDeleteUser", resource = "arn:aws:cognito-idp:us-east-2:123456789012:userpool/us-east-2_AbCdEf123" },
+            { fn = "llm-proxy", action = "ssm:GetParameter", resource = "arn:aws:ssm:us-east-2:123456789012:parameter/acp/${env}/anthropic-api-key" },
           ],
         ) :
         anytrue([
           for s in jsondecode(aws_iam_policy.apply_boundary[env].policy).Statement :
           s.Effect == "Allow" && contains(flatten([s.Action]), need.action)
           && can(regex("^${replace(s.Resource, "*", ".*")}$", need.resource))
-          && contains(flatten([try(s.Condition.ArnEquals["lambda:SourceFunctionArn"], "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-${need.fn}")]), "arn:aws:lambda:us-east-1:123456789012:function:acp-${p}-${need.fn}")
+          && contains(flatten([try(s.Condition.ArnEquals["lambda:SourceFunctionArn"], "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-${need.fn}")]), "arn:aws:lambda:us-east-2:123456789012:function:acp-${p}-${need.fn}")
         ])
       ]
     ]))
