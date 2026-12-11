@@ -124,7 +124,7 @@ Para cada workflow que já rodou, o esperado é `path` igual a `.github/workflow
 - Nenhuma exclusão: `Delete*`, `lambda:RemovePermission`, `sns:Unsubscribe` e `iam:DeleteRolePolicy`. A única ação com `Delete` no nome é `logs:DeleteLogDelivery`, da entrega de log do HTTP API (#338).
 - Atualizações que os módulos não disparam: `iam:UpdateRole`, `iam:UpdateRoleDescription`, `iam:PutRolePermissionsBoundary`, `sns:SetSubscriptionAttributes`, `logs:DeleteRetentionPolicy` e a concorrência reservada da função (configuração de custo, manual do autor).
 
-Na prática, viram tarefa manual do autor: o `replace` de `aws_lambda_permission` (todo atributo força recriação), a troca do e-mail da assinatura, renomear alarme ou política inline e qualquer exclusão.
+Na prática, viram tarefa manual do autor: o `replace` de `aws_lambda_permission` (todo atributo força recriação), o `replace` de `aws_cognito_managed_login_branding` (trocar a logo do login; o passo está em `infra/modules/auth/README.md`), a troca do e-mail da assinatura, renomear alarme ou política inline e qualquer exclusão.
 
 ### Recursos com ARN por ID (`acp-ci-apply-id-<env>`)
 
