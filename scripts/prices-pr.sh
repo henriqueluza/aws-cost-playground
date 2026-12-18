@@ -5,7 +5,7 @@
 # e o segundo pai é a ponta anterior da branch do PR. O push vira fast-forward e o PR
 # é atualizado sem force push.
 # Manifest fora da comparação: ele leva a data do dia e muda em toda execução; só os
-# arquivos de preço decidem se há mudança (ele vai junto no commit quando há).
+# arquivos de preço e o campo source dele decidem se há mudança (ele vai junto no commit).
 #
 # Uso: bash scripts/prices-pr.sh <body-file>   (cwd = raiz do repo, HEAD = main)
 # Stdout: uma linha entre "sem mudança", "pr criado", "pr atualizado" e "pr fechado".
@@ -55,9 +55,20 @@ create_pr() {
   printf 'pr criado\n'
 }
 
-# Sucesso se o índice difere de <rev> nos preços (sem o manifest); falha se é igual.
+# Campo source do manifest em <spec> (":" é o índice, "<rev>:" é um commit); vazio se não há.
+manifest_source() {
+  local json
+  json=$(git show "$1$MANIFEST" 2>/dev/null) || json='{}'
+  printf '%s' "$json" | jq -r '.source // ""'
+}
+
+# Sucesso se o índice difere de <rev> nos preços (sem o manifest) ou na origem do catálogo
+# (seed → price-list: a produção recusa seed, mesmo com preços iguais); falha se é igual.
 index_differs_from() {
-  local rc=0
+  local rc=0 new old
+  new=$(manifest_source ':') || die "manifest.json inválido no catálogo gerado"
+  old=$(manifest_source "$1:") || die "manifest.json inválido em $1"
+  [ "$new" = "$old" ] || return 0
   git diff --cached --quiet "$1" -- "$PRICES" "$EXCLUDE_MANIFEST" || rc=$?
   case "$rc" in
     0) return 1 ;;
