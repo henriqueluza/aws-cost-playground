@@ -17,18 +17,20 @@ ENVS = {
         "environment": "staging",
         "self_signup_enabled": "false",
         "point_in_time_recovery_enabled": "false",
+        # LLM ligada só em staging, antes dos guardrails da #78: decisão do autor de 18/12/2026 (#543).
+        "llm_enabled": "true",
     },
     # Cadastro fechado nos dois ambientes: decisão do autor de 26/11/2026 (#383), no lugar da #139.
     "production": {
         "environment": "production",
         "self_signup_enabled": "false",
         "point_in_time_recovery_enabled": "true",
+        "llm_enabled": "false",
     },
 }
 PREFIXES = {"staging": "acp-stg", "production": "acp-prod"}
 IDENTICAL = ("main.tf", "variables.tf", "outputs.tf", ".terraform.lock.hcl")
 SHARED = {
-    "llm_enabled": "false",
     "default_throttle": "{ rate_limit = 10, burst_limit = 20 }",
     "estimates_throttle": "{ rate_limit = 1, burst_limit = 5 }",
 }
@@ -135,12 +137,15 @@ class EnvsTest(unittest.TestCase):
             self.assertEqual(generic["production"], generic["staging"], name)
             self.assertNotEqual(read("production", name), read("staging", name), name)
 
-    def test_tfvars_differ_only_in_environment_and_pitr(self) -> None:
-        """Só variáveis mudam entre os ambientes: nome e PITR. O cadastro é fechado nos dois (#383)."""
+    def test_tfvars_differ_only_in_environment_pitr_and_llm(self) -> None:
+        """Só variáveis mudam entre os ambientes: nome, PITR e a LLM, ligada só em staging (#543).
+
+        O cadastro é fechado nos dois (#383).
+        """
         staging, production = tfvars("staging"), tfvars("production")
         self.assertEqual(set(production), set(staging))
         changed = {key for key in staging if staging[key] != production[key]}
-        self.assertEqual(changed, {"environment", "point_in_time_recovery_enabled"})
+        self.assertEqual(changed, {"environment", "point_in_time_recovery_enabled", "llm_enabled"})
 
     def test_site_config_signup_comes_from_the_variable_that_closes_the_pool(self) -> None:
         """Uma fonte de verdade: o que o site mostra e o que o pool aceita saem da mesma variável."""

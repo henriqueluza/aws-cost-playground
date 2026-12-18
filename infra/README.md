@@ -39,7 +39,8 @@ python3 -m unittest discover -s infra/tools/tests   # tfvars sem segredo e arqui
 | `environment` | `staging` (prefixo `acp-stg`, site em `staging.<zona>`) | `production` (prefixo `acp-prod`, site na própria zona) |
 | `point_in_time_recovery_enabled` | `false` | `true` |
 | `self_signup_enabled` | `false` | `false` desde a #383 (decisão do autor de 26/11/2026; antes `true`, risco da #139). Fecha o cadastro no pool e sai no `/config.json` como `selfSignupEnabled`. Para reabrir: o passo único em [`docs/runbooks/setup-aws.md`](../docs/runbooks/setup-aws.md), "Reabrir o cadastro" |
-| `llm_enabled`, `default_throttle`, `estimates_throttle` | iguais | iguais |
+| `llm_enabled` | `true` (#543) | `false` |
+| `default_throttle`, `estimates_throttle` | iguais | iguais |
 
 ## Variáveis dos ambientes
 
@@ -47,7 +48,7 @@ Nenhuma variável tem default: sem o valor, o `plan` falha fechado.
 
 | Variável | Origem |
 |---|---|
-| `environment`, `self_signup_enabled`, `point_in_time_recovery_enabled`, `llm_enabled`, `default_throttle`, `estimates_throttle` | `terraform.tfvars` do ambiente (versionado, sem segredo). `llm_enabled` fica `false` nos dois ambientes; os limites de taxa são os sugeridos no passo 2 de [`docs/runbooks/guardrails-de-custo.md`](../docs/runbooks/guardrails-de-custo.md). Todos mudam por PR |
+| `environment`, `self_signup_enabled`, `point_in_time_recovery_enabled`, `llm_enabled`, `default_throttle`, `estimates_throttle` | `terraform.tfvars` do ambiente (versionado, sem segredo). `llm_enabled` é `true` em staging, ligado antes dos guardrails da #78 por decisão do autor de 18/12/2026 (#543: teto no limite de US$ 5 do workspace `acp-staging`), e `false` em produção; os limites de taxa são os sugeridos no passo 2 de [`docs/runbooks/guardrails-de-custo.md`](../docs/runbooks/guardrails-de-custo.md). Todos mudam por PR |
 | `zone_name` | `TF_VAR_zone_name`, que o pipeline lê da variável de repositório `TF_VAR_ZONE_NAME` (a mesma do job `plan`): domínio da zona do Route 53 |
 | `alarm_email` | `TF_VAR_alarm_email`, que o pipeline lê do secret de repositório `TF_VAR_ALARM_EMAIL` (o mesmo do job `plan`; variável sensível no Terraform) |
 | `package_bucket` | `TF_VAR_package_bucket`, variável do GitHub Environment: bucket de artefatos com o zip das funções. Um por ambiente (`acp-artifacts-<stg\|prod>-<id da conta>`), criado no bootstrap (#209) e lido pelo pipeline em `TF_VAR_PACKAGE_BUCKET` |
@@ -104,7 +105,7 @@ Chaves: `apiBaseUrl`, `cognitoAuthority`, `cognitoClientId` e `selfSignupEnabled
 
 - O workflow `deploy-staging.yml` faz a primeira aplicação de staging sozinho: o passo `package` sobe o zip para `functions/<sha>.zip` e o passo `terraform` aplica. Não ponha o zip à mão: uma chave já existente com outro conteúdo faz a publicação desse commit falhar fechada. O workflow só dispara por `push` em `main`; para a primeira publicação sem esperar um merge, reexecute a última execução. O bucket de artefatos (bootstrap) e as variáveis do GitHub precisam existir antes.
 - A validação do ACM e o domínio do Cognito podem levar até ~1 h; se falhar por tempo, rode o plan de novo.
-- O parâmetro do SSM com a chave da Claude API **não é criado pelo Terraform**. O autor o cria à mão, com o nome da saída `llm_api_key_parameter_name` (ver `modules/functions/README.md`), e só então muda `llm_enabled` para `true` por PR. Até lá fica `false`, nos dois ambientes.
+- O parâmetro do SSM com a chave da Claude API **não é criado pelo Terraform**. O autor o cria à mão, com o nome da saída `llm_api_key_parameter_name` (ver `modules/functions/README.md`), e só então muda `llm_enabled` para `true` por PR. Staging foi ligado na #543 (decisão do autor de 18/12/2026); produção segue `false` até a #78 e a #80.
 - O e-mail de `alarm_email` recebe uma confirmação de assinatura do SNS, que precisa ser aceita; sem ela nenhum alarme chega (ver `modules/alarms/README.md` e `docs/runbooks/alarmes.md`).
 - Cada ambiente cria 5 alarmes do CloudWatch; os dois somam a franquia gratuita de 10. Alarme novo é custo: decisão do autor.
 - Nunca `import` nem `state`.
