@@ -17,7 +17,7 @@ ENVS = {
         "environment": "staging",
         "self_signup_enabled": "false",
         "point_in_time_recovery_enabled": "false",
-        # LLM ligada só em staging, antes dos guardrails da #78: decisão do autor de 18/12/2026 (#543).
+        # LLM ligada em staging antes dos guardrails da #78: decisão do autor de 18/12/2026 (#543).
         "llm_enabled": "true",
     },
     # Cadastro fechado nos dois ambientes: decisão do autor de 26/11/2026 (#383), no lugar da #139.
@@ -25,7 +25,8 @@ ENVS = {
         "environment": "production",
         "self_signup_enabled": "false",
         "point_in_time_recovery_enabled": "true",
-        "llm_enabled": "false",
+        # Ligada depois dos guardrails de produção: decisão do autor de 18/12/2026 (#551).
+        "llm_enabled": "true",
     },
 }
 PREFIXES = {"staging": "acp-stg", "production": "acp-prod"}
@@ -137,15 +138,15 @@ class EnvsTest(unittest.TestCase):
             self.assertEqual(generic["production"], generic["staging"], name)
             self.assertNotEqual(read("production", name), read("staging", name), name)
 
-    def test_tfvars_differ_only_in_environment_pitr_and_llm(self) -> None:
-        """Só variáveis mudam entre os ambientes: nome, PITR e a LLM, ligada só em staging (#543).
+    def test_tfvars_differ_only_in_environment_and_pitr(self) -> None:
+        """Só variáveis mudam entre os ambientes: nome e PITR.
 
-        O cadastro é fechado nos dois (#383).
+        O cadastro é fechado nos dois (#383) e a LLM é ligada nos dois (#543, #551).
         """
         staging, production = tfvars("staging"), tfvars("production")
         self.assertEqual(set(production), set(staging))
         changed = {key for key in staging if staging[key] != production[key]}
-        self.assertEqual(changed, {"environment", "point_in_time_recovery_enabled", "llm_enabled"})
+        self.assertEqual(changed, {"environment", "point_in_time_recovery_enabled"})
 
     def test_site_config_signup_comes_from_the_variable_that_closes_the_pool(self) -> None:
         """Uma fonte de verdade: o que o site mostra e o que o pool aceita saem da mesma variável."""

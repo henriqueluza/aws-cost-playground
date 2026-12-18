@@ -309,7 +309,7 @@ O parâmetro `/acp/<env>/anthropic-api-key` é criado à mão, fora do Terraform
 
    Como conferir: uma linha com o nome, `SecureString` e `Standard`. Nunca use `get-parameter --with-decryption` para conferir.
 
-4. Deixe a LLM desligada. `llm_enabled` é `false` nos dois `terraform.tfvars` e só muda por PR (`infra/README.md`, "Primeiro apply"). Ligar gasta dinheiro: faça depois dos guardrails da #78. Exceção registrada: em 18/12/2026 o autor ligou staging antes da #78 (#543), com o limite de US$ 5 do workspace `acp-staging` como teto; produção segue desligada.
+4. Em ambiente novo, deixe a LLM desligada (`llm_enabled = false`) até os guardrails da #78 e o parâmetro da chave existirem. Hoje ela está `true` nos dois `terraform.tfvars`, e só muda por PR (`infra/README.md`, "Primeiro apply"). Ligar gasta dinheiro. Exceção registrada: em 18/12/2026 o autor ligou staging antes da #78 (#543), com o limite de US$ 5 do workspace `acp-staging` como teto. Produção foi ligada na #551, no mesmo dia, depois dos guardrails de produção e do parâmetro `/acp/production/anthropic-api-key`.
 
 5. O parâmetro de produção segue o mesmo roteiro, com a chave do workspace `acp-production`. [Guardrails de custo](guardrails-de-custo.md) pede os guardrails de produção antes de gravar a chave real de produção.
 
