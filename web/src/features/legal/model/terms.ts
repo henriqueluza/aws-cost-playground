@@ -19,7 +19,7 @@ export const termsOfUse: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: `O Cost Playground for AWS permite montar uma arquitetura na AWS num canvas, descrever a carga em linguagem natural e ver uma estimativa de custo mensal. O responsável pelo serviço é ${CONTROLLER} (${CONTACT}). Estes termos valem a partir de 08/12/2026. Ao usar o serviço, você concorda com eles.`,
+          text: `O Cost Playground for AWS permite montar uma arquitetura na AWS num canvas, descrever a carga em linguagem natural e ver uma estimativa de custo mensal. O responsável pelo serviço é ${CONTROLLER} (${CONTACT}). Estes termos valem a partir de 18/12/2026. Ao usar o serviço, você concorda com eles.`,
         },
         {
           kind: 'p',

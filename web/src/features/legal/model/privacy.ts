@@ -52,7 +52,7 @@ export const privacyPolicy: LegalDocument = {
             },
             {
               term: 'Contadores de uso',
-              text: 'Quantas estimativas automáticas foram pedidas no dia, para aplicar o limite diário. Ficam ligados ao identificador interno da conta e só existem quando a estimativa automática está ativa.',
+              text: 'Quantas estimativas automáticas foram pedidas no dia, para aplicar o limite diário. Ficam ligados ao identificador interno da conta e só existem quando você pede a estimativa automática.',
             },
             {
               term: 'Registros técnicos',
@@ -101,7 +101,7 @@ export const privacyPolicy: LegalDocument = {
             },
             {
               term: 'Anthropic (Claude API)',
-              text: 'Gera a estimativa automática de uso, só quando você a pede. Recebe a descrição de carga, os tipos de bloco com as opções escolhidas e as conexões do diagrama. Não recebe o seu e-mail nem o identificador da sua conta. Pela política da Anthropic, os dados enviados pela API não são usados para treinar modelos por padrão.',
+              text: 'Gera a estimativa automática de uso, só quando você a pede. Recebe a descrição de carga, os tipos de bloco com as opções escolhidas e as conexões do diagrama. O serviço não envia o seu e-mail nem o identificador da sua conta; por isso, não escreva dado pessoal na descrição de carga. Pela política da Anthropic, os dados enviados pela API não são usados para treinar modelos por padrão.',
             },
           ],
         },

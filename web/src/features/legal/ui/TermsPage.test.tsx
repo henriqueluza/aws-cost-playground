@@ -16,7 +16,7 @@ const section = (container: HTMLElement, id: string) =>
   container.querySelector(`section[aria-labelledby="${id}"]`);
 
 describe('/termos', () => {
-  it('mostra título, vigência de 08/12/2026 e um índice com uma seção por item', () => {
+  it('mostra título, vigência de 18/12/2026 e um índice com uma seção por item', () => {
     const { container } = renderTerms();
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument();
     expect(screen.getByText('18/12/2026')).toHaveAttribute('datetime', '2026-12-18');
@@ -33,7 +33,7 @@ describe('/termos', () => {
   it('declara a vigência, o responsável e a gratuidade na seção do serviço', () => {
     const { container } = renderTerms();
     const text = section(container, 'servico');
-    expect(text).toHaveTextContent('Estes termos valem a partir de 08/12/2026');
+    expect(text).toHaveTextContent('Estes termos valem a partir de 18/12/2026');
     expect(text).toHaveTextContent('Henrique Luza dos Santos (henriqueluza@gmail.com)');
     expect(text).toHaveTextContent('O serviço é gratuito. Não há cobrança');
   });
@@ -87,7 +87,7 @@ describe('/termos', () => {
     expect(ia).toHaveTextContent('usa a Claude API, da Anthropic');
     expect(ia).toHaveTextContent('são enviados à Anthropic');
     expect(ia).toHaveTextContent('Não escreva dado pessoal ou sensível na descrição de carga');
-    expect(ia).not.toHaveTextContent('desligada');
+    expect(container.textContent).not.toMatch(/desligad|provedor de IA/);
   });
 
   it('não tem marcador entre colchetes nem rascunho, e usa o nome do produto', async () => {
