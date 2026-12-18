@@ -69,7 +69,15 @@ Nada é aplicado pelo agente. No `plan` de cada ambiente, o esperado é:
 - `aws_cognito_managed_login_branding.web`: **substituição** (`-/+`). O provider substitui o recurso sempre que o bloco `asset` muda, e a logo é um `asset`. O recurso é só o estilo: não guarda dado nem identidade. O plan-guard reprova e a liberação é a label `infra:destroy-approved`.
 - Nada em `aws_cognito_user_pool.this`, `aws_cognito_user_pool_client.web` nem `aws_cognito_user_pool_domain.this`. Se algum deles aparecer com mudança, pare.
 
-Entre a remoção do estilo antigo e a criação do novo (segundos), o login gerenciado não atende o cliente. Aplique fora de horário de uso, primeiro em staging.
+O papel `apply` do CI não tem `cognito-idp:DeleteManagedLoginBranding`: o bootstrap não dá nenhuma ação `Delete*` ao CI (decisão do autor de 08/12/2026, `infra/bootstrap/README.md`). Num ambiente em que o estilo já existe, o autor apaga o estilo antigo à mão antes do apply. O `plan` seguinte mostra só a criação:
+
+```bash
+aws cognito-idp list-user-pools --max-results 20   # id do pool do ambiente (acp-<stg|prod>)
+aws cognito-idp describe-managed-login-branding-by-client --user-pool-id <pool> --client-id <cliente web>
+aws cognito-idp delete-managed-login-branding --user-pool-id <pool> --managed-login-branding-id <id>
+```
+
+No primeiro apply de um ambiente o estilo ainda não existe, então não há o que apagar. Entre a remoção do estilo antigo e a criação do novo, o login gerenciado não atende o cliente. Aplique fora de horário de uso, primeiro em staging.
 
 Conferir no primeiro apply de staging: a página de login em claro e em escuro (tema do sistema), a logo dentro do formulário e o botão em tinta. Se o Cognito recusar `DYNAMIC`, troque por `LIGHT` (mudança só em `settings`, in-place). Trocar cor é in-place; trocar logo substitui o estilo de novo.
 
