@@ -1,0 +1,52 @@
+--- a/.github/workflows/terraform.yml
++++ b/.github/workflows/terraform.yml
+@@ -13,7 +13,10 @@
+       - ".github/workflows/prices.yml" # os testes dele ficam em infra/tools/tests
+       - ".github/workflows/export-validate.yml" # idem
+       - ".github/workflows/deploy-staging.yml" # idem
+-      - "scripts/build-functions.sh" # idem (test_workflow_deploy_staging.py)
++      - ".github/workflows/validate.yml" # idem (test_workflows_all.py)
++      - ".github/pr-size-ignore" # idem (test_pr_size_ignore.py)
++      - "scripts/pr-size.py" # idem (test_pr_size_ignore.py)
++      - "scripts/build-functions.sh" # idem (test_workflow_deploy_staging.py e test_workflow_deploy_production.py)
+ 
+ permissions:
+   contents: read
+@@ -138,7 +141,7 @@
+           fi
+           marker="<!-- plan-guard:$TF_ENV:$HEAD_SHA -->"
+           body=$(printf '%s\n' "$marker" \
+-            "### plan-guard: o plano de \`$TF_ENV\` apaga, substitui ou esquece recursos" "" \
++            "### plan-guard: o plano de \`$TF_ENV\` apaga, substitui, esquece ou importa recursos" "" \
+             '```' "$report" '```' "" \
+             "O PR fica reprovado até receber a label \`infra:destroy-approved\`." \
+             "**Essa label é exclusiva do autor do projeto (@henriqueluza):** agentes e revisores automáticos nunca a aplicam.")
+@@ -150,5 +153,5 @@
+             echo "::warning::plano destrutivo de $TF_ENV liberado pela label infra:destroy-approved"
+             exit 0
+           fi
+-          echo "::error::plano de $TF_ENV com delete/replace/forget; só o autor libera com infra:destroy-approved"
++          echo "::error::plano de $TF_ENV com delete/replace/forget/import; só o autor libera com infra:destroy-approved"
+           exit 1
+--- a/.github/workflows/deploy-staging.yml
++++ b/.github/workflows/deploy-staging.yml
+@@ -202,7 +202,7 @@
+           terraform init -input=false -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET"
+           terraform plan -input=false -out="$RUNNER_TEMP/tfplan"
+           terraform show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
+-          # Aqui não existe liberação por label: plano com delete/replace/forget para o deploy.
++          # Aqui não existe liberação por label: plano com delete/replace/forget/import para o deploy.
+           code=0
+           python3 "$GITHUB_WORKSPACE/infra/tools/plan_guard.py" "$RUNNER_TEMP/plan.json" || code=$?
+           rm -f "$RUNNER_TEMP/plan.json"
+--- a/.github/workflows/deploy-production.yml
++++ b/.github/workflows/deploy-production.yml
+@@ -241,7 +241,7 @@
+           terraform init -input=false -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET"
+           terraform plan -input=false -out="$RUNNER_TEMP/tfplan"
+           terraform show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.json"
+-          # Sem liberação por label: plano com delete/replace/forget para o deploy. O
++          # Sem liberação por label: plano com delete/replace/forget/import para o deploy. O
+           # plan-guard é o do commit do disparo, não o do SHA publicado.
+           code=0
+           python3 "$GITHUB_WORKSPACE/infra/tools/plan_guard.py" "$RUNNER_TEMP/plan.json" || code=$?
