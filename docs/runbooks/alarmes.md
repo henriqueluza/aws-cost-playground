@@ -47,7 +47,7 @@ aws cloudwatch describe-alarms \
   | limit 20
   ```
 
-- **Mitigar:** se o erro começou após um deploy, faça rollback com o SHA anterior pelo workflow de produção ([`rollback.md`](rollback.md)) e confirme que o alarme sai de `ALARM`. No `llm-proxy`, se a causa for a Claude API ou a chave, desligue com `LLM_ENABLED=false` ([guardrails de custo](guardrails-de-custo.md), "Interruptor manual"). Confira também se o corte do Budgets está ativo: `AccessDenied` nos logs do proxy é o sintoma (passo 5 e "Reverter o corte do Budgets" do mesmo runbook).
+- **Mitigar:** se o erro começou após um deploy, faça rollback com o SHA anterior pelo workflow de produção ([`rollback.md`](rollback.md)) e confirme que o alarme sai de `ALARM`. No `llm-proxy`, se a causa for a Claude API ou a chave, desligue com `LLM_ENABLED=false` ([guardrails de custo](guardrails-de-custo.md), "Interruptor manual"). Confira também se o corte do Budgets está ativo: o sintoma é 500 com `integrationError` "The Lambda service returned a 5xx error" no log de acesso do API Gateway, sem linha no log do proxy, e o e-mail do Budgets (passo 5 e "Reverter o corte do Budgets" do mesmo runbook).
 
 ## `<prefixo>-api-throttles` e `<prefixo>-llm-proxy-throttles`
 
