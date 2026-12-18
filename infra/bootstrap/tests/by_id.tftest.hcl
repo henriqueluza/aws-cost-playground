@@ -148,9 +148,15 @@ run "lista_inteira_de_statements" {
         Action = ["apigateway:POST", "apigateway:PUT"]
         Resource = [
           "arn:aws:apigateway:us-east-2::/tags/arn%3Aaws%3Aapigateway%3Aus-east-2%3A%3A%2Fv2%2Fapis%2F$${*}",
-          "arn:aws:apigateway:us-east-2::/tags/arn%3Aaws%3Aapigateway%3Aus-east-2%3A%3A%2Fv2%2Fapis%2F*%2Fstages%2F$${*}",
           "arn:aws:apigateway:us-east-2::/tags/arn%3Aaws%3Aapigateway%3Aus-east-2%3A%3A%2Fdomainnames%2F${ { staging = "api.staging.example.com", production = "api.example.com" }[env]}",
         ]
+        Condition = { StringEquals = { "aws:RequestTag/environment" = env } }
+      },
+      {
+        Sid       = "StageTagOnCreate"
+        Effect    = "Allow"
+        Action    = "apigateway:TagResource"
+        Resource  = "arn:aws:apigateway:us-east-2::/apis/*/stages"
         Condition = { StringEquals = { "aws:RequestTag/environment" = env } }
       },
       {
@@ -191,7 +197,7 @@ run "lista_inteira_de_statements" {
         )
       },
     ]])
-    error_message = "A política dá exatamente estes 16 Allow, com o ambiente na tag ou no nome do registro. Ação, recurso ou condição a mais ou a menos quebra o assert."
+    error_message = "A política dá exatamente estes 17 Allow, com o ambiente na tag ou no nome do registro. Ação, recurso ou condição a mais ou a menos quebra o assert."
   }
 }
 
@@ -259,13 +265,14 @@ run "forma_e_escopo_por_ambiente" {
             alltrue([for word in ["Delete", "Remove", "Untag", "Admin", "ListUsers", "Import", "Password", "SignUp", "Auth", "apigateway:DELETE", "iam:"] : !strcontains(action, word)]),
             action != "apigateway:PUT" || (s.Sid == "ApiTagOnCreate" && alltrue([for r in s.Resource : strcontains(r, "::/tags/")])),
             !can(regex("^cognito-idp:.*User", action)) || can(regex("^cognito-idp:[A-Za-z]*UserPool", action)),
-            !can(regex("Tag(Resource|sToCertificate)$", action)) || (s.Sid == "TagOwn" && s.Condition.StringEquals["aws:RequestTag/environment"] == env && s.Condition.StringEqualsIfExists["aws:ResourceTag/environment"] == env),
+            action != "apigateway:TagResource" || (s.Sid == "StageTagOnCreate" && s.Resource == "arn:aws:apigateway:us-east-2::/apis/*/stages" && s.Condition == { StringEquals = { "aws:RequestTag/environment" = env } }),
+            !can(regex("Tag(Resource|sToCertificate)$", action)) || action == "apigateway:TagResource" || (s.Sid == "TagOwn" && s.Condition.StringEquals["aws:RequestTag/environment"] == env && s.Condition.StringEqualsIfExists["aws:ResourceTag/environment"] == env),
             action != "cognito-idp:UpdateUserPool" || (s.Action == action && s.Condition.StringEquals["aws:ResourceTag/environment"] == env && s.Condition.Null["aws:TagKeys"] == "true"),
           ]
         ]
       ]
     ]))
-    error_message = "Nenhuma exclusão, nenhuma ação de usuário do Cognito, nenhum DELETE do API Gateway e PUT só no recurso de tags do ApiTagOnCreate, nada de IAM; etiquetar só no Sid TagOwn, com o ambiente no pedido e no recurso, nunca tirar etiqueta, e UpdateUserPool só sem tags no pedido."
+    error_message = "Nenhuma exclusão, nenhuma ação de usuário do Cognito, nenhum DELETE do API Gateway e PUT só no recurso de tags do ApiTagOnCreate, nada de IAM; etiquetar só no Sid TagOwn, com o ambiente no pedido e no recurso (e no API Gateway só a coleção de stages nascendo, StageTagOnCreate), nunca tirar etiqueta, e UpdateUserPool só sem tags no pedido."
   }
 
   # Nada do que o papel já tem negado (Deny sem condição em qualquer recurso) pode voltar por um Allow.
@@ -450,7 +457,6 @@ run "tags_do_api_gateway" {
           # Os dois recursos dos erros do primeiro deploy de staging (run 48690418018).
           "v2%2Fapis%2F*"                                   = true
           "domainnames%2Fapi.staging.example.com"           = true
-          "v2%2Fapis%2Fa1b2c3d4e5%2Fstages%2F*"             = true
           "v2%2Fapis%2Fa1b2c3d4e5"                          = false
           "v2%2Fapis%2Fa1b2c3d4e5%2Fstages%2F%24default"    = false
           "domainnames%2Fapi.example.com"                   = false
@@ -469,6 +475,22 @@ run "tags_do_api_gateway" {
         ]) == expected
       ]
     ]))
-    error_message = "ApiTagOnCreate etiqueta só a API e o stage nascendo (ARN com * literal) e o domínio exato da API do próprio ambiente; nunca uma API, stage ou domínio existente."
+    error_message = "ApiTagOnCreate etiqueta só a API nascendo (ARN com * literal) e o domínio exato da API do próprio ambiente; nunca uma API, stage ou domínio existente."
+  }
+
+  # #540: o stage é etiquetado na criação por `apigateway:TagResource` na coleção de stages da API
+  # (erro do run 50214354231); um stage existente (`/stages/<nome>`) não casa.
+  assert {
+    condition = alltrue(flatten([
+      for env in ["staging", "production"] : [
+        for target, expected in {
+          "arn:aws:apigateway:us-east-2::/apis/ep3u2u1yb3/stages"          = true
+          "arn:aws:apigateway:us-east-2::/apis/ep3u2u1yb3/stages/$default" = false
+          "arn:aws:apigateway:us-east-2::/apis/ep3u2u1yb3"                 = false
+          "arn:aws:apigateway:us-east-1::/apis/ep3u2u1yb3/stages"          = false
+        } : can(regex("^${replace(replace(one([for s in jsondecode(aws_iam_policy.apply_id[env].policy).Statement : s.Resource if s.Sid == "StageTagOnCreate"]), ".", "\\."), "*", ".*")}$", target)) == expected
+      ]
+    ]))
+    error_message = "StageTagOnCreate etiqueta só a coleção de stages (stage nascendo); nunca um stage existente, a API ou outra região."
   }
 }

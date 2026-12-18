@@ -45,13 +45,12 @@ locals {
 
   # Recurso de tag do API Gateway: `/tags/` seguido do ARN do recurso etiquetado, codificado como
   # nos erros do primeiro deploy (#535). `${*}` (escrito `$${*}`) é o `*` literal do ARN de
-  # criação, não um curinga: nenhuma API ou stage existente tem `*` no ID ou no nome.
+  # criação, não um curinga: nenhuma API existente tem `*` no ID. O stage usa outra ação (#540).
   api_tag_prefix = "arn:aws:apigateway:${local.region}::/tags/${urlencode("arn:aws:apigateway:${local.region}::/")}"
   api_domains    = { staging = "api.staging.${var.zone_name}", production = "api.${var.zone_name}" }
   api_tag_arns = {
     for env, domain in local.api_domains : env => [
       "${local.api_tag_prefix}${urlencode("v2/apis/")}$${*}",
-      "${local.api_tag_prefix}${urlencode("v2/apis/")}*${urlencode("/stages/")}$${*}",
       "${local.api_tag_prefix}${urlencode("domainnames/${domain}")}",
     ]
   }
@@ -195,14 +194,24 @@ resource "aws_iam_policy" "apply_id" {
         Condition = { StringEquals = { "aws:RequestTag/environment" = each.key } }
       },
       {
-        # Criar API, stage ou domínio com tags pede `POST`/`PUT` no recurso `/tags/<ARN codificado>`
+        # Criar API ou domínio com tags pede `POST`/`PUT` no recurso `/tags/<ARN codificado>`
         # (#535), que não aceita `aws:ResourceTag`. O ARN delimita: o `*` literal (`${*}`) que a
-        # AWS usa para o recurso ainda sem ID e o domínio exato da API do ambiente. Nenhuma API ou
-        # stage existente casa, então o papel não remarca o que é do outro ambiente.
+        # AWS usa para a API ainda sem ID e o domínio exato da API do ambiente. Nenhuma API
+        # existente casa, então o papel não remarca o que é do outro ambiente.
         Sid       = "ApiTagOnCreate"
         Effect    = "Allow"
         Action    = ["apigateway:POST", "apigateway:PUT"]
         Resource  = local.api_tag_arns[each.key]
+        Condition = { StringEquals = { "aws:RequestTag/environment" = each.key } }
+      },
+      {
+        # Criar o stage com tags pede `apigateway:TagResource` na coleção `/apis/<id>/stages`
+        # (#540). Ela só é o recurso na criação: um stage existente é `/apis/<id>/stages/<nome>`,
+        # que não casa, então o papel não remarca stage de outro ambiente.
+        Sid       = "StageTagOnCreate"
+        Effect    = "Allow"
+        Action    = "apigateway:TagResource"
+        Resource  = "arn:aws:apigateway:${local.region}::/apis/*/stages"
         Condition = { StringEquals = { "aws:RequestTag/environment" = each.key } }
       },
       {
