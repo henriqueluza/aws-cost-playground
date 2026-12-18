@@ -18,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "review-pr.yml"
+# Versões antigas da action não restauram a configuração do revisor a partir da base (FP-2).
+REVIEWER_MIN_PATCH = 292
 VERDICT = ROOT / "scripts" / "review-verdict.sh"
 CONTEXT = ROOT / "scripts" / "review-context.sh"
 SKILLS = [ROOT / base / "skills" / "review-pr" / "SKILL.md" for base in (".claude", ".agents")]
@@ -134,6 +136,11 @@ class WorkflowShape(unittest.TestCase):
         self.assertEqual(len(uses), 4)
         for ref in uses:
             self.assertRegex(ref, r"^(actions/checkout|anthropics/claude-code-action)@[0-9a-f]{40}$")
+
+    def test_a_action_do_revisor_nao_volta_para_versao_antiga(self) -> None:
+        pins = re.findall(r"uses: anthropics/claude-code-action@[0-9a-f]{40} # v1\.0\.(\d+)$", WORKFLOW.read_text(encoding="utf-8"), re.M)
+        self.assertEqual(len(pins), 1, "o pin do revisor não casa com `@<sha> # v1.0.N`")
+        self.assertGreaterEqual(int(pins[0]), REVIEWER_MIN_PATCH)
 
     def test_a_skill_declara_dado_e_filtra_comentario_por_autor(self) -> None:
         for path in SKILLS:
