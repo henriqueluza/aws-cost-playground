@@ -128,7 +128,7 @@ Na prática, viram tarefa manual do autor: o `replace` de `aws_lambda_permission
 
 ### Recursos com ARN por ID (`acp-ci-apply-id-<env>`)
 
-CloudFront, API Gateway v2, Cognito, ACM e Route 53 têm ARN com ID gerado: o prefixo `acp-<prefixo>-*` não os delimita. A política gerenciada `acp-ci-apply-id-<env>` (`by_id.tf`, só `Allow`; de 4,5 a 5,1 mil dos 6.144 caracteres, conforme o tamanho do domínio, que a variável limita a 63 caracteres) usa a tag `environment`, que os roots de `infra/envs/*` aplicam por `default_tags`, e o nome do registro no Route 53. `<env>` é `staging` ou `production`.
+CloudFront, API Gateway v2, Cognito, ACM e Route 53 têm ARN com ID gerado: o prefixo `acp-<prefixo>-*` não os delimita. A política gerenciada `acp-ci-apply-id-<env>` (`by_id.tf`, só `Allow`; abaixo dos 6.144 caracteres permitidos, conferido pelo teste `dominio_mais_longo_cabe_no_limite`, com o domínio no limite de 63 caracteres da variável; o domínio aparece 10 vezes na de produção) usa a tag `environment`, que os roots de `infra/envs/*` aplicam por `default_tags`, e o nome do registro no Route 53. `<env>` é `staging` ou `production`.
 
 | Sid | Permite | Onde | Condição |
 |---|---|---|---|
@@ -143,12 +143,13 @@ CloudFront, API Gateway v2, Cognito, ACM e Route 53 têm ARN com ID gerado: o pr
 | `UserPoolUpdate` | `cognito-idp:UpdateUserPool` | User pools da conta | `aws:ResourceTag/environment` igual a `<env>` e nenhuma tag no pedido (`aws:TagKeys` ausente) |
 | `UserPoolDomainRead` | `cognito-idp:DescribeUserPoolDomain` | `*` (a ação não aceita recurso) | Nenhuma: só leitura |
 | `ApiCreate` | `apigateway:POST` | `/apis` e `/domainnames` | `aws:RequestTag/environment` igual a `<env>` |
+| `ApiTagOnCreate` | `apigateway:POST`, `PUT` | Só três recursos `/tags/<ARN codificado>` (abaixo): a API e o stage em criação e o domínio exato da API do ambiente (`api.staging.<domínio>` ou `api.<domínio>`) | `aws:RequestTag/environment` igual a `<env>` (#535) |
 | `Api` | `apigateway:GET`, `PATCH`, `POST` | `/apis/*` e `/domainnames/*` | `aws:ResourceTag/environment` igual a `<env>` |
 | `ZoneRead` | `route53:GetChange`, `GetHostedZone`, `ListResourceRecordSets`, `ListTagsForResource` | A zona do produto e `change/*` | Nenhuma: só leitura |
 | `ZoneList` | `route53:ListHostedZones` | `*` (a ação não aceita recurso) | Nenhuma: só leitura |
 | `Records` | `route53:ChangeResourceRecordSets` | A zona do produto | Nome do registro, tipo `A` ou `CNAME` e ação `CREATE` ou `UPSERT` (abaixo); as três chaves precisam estar no pedido (`Null`) |
 
-**Tags.** O escopo por tag só vale se o papel não puder trocar a tag. Etiquetar (`TagOwn`) exige o próprio ambiente no pedido e recusa recurso que já tenha `environment` de outro ambiente; não há ação de tirar etiqueta. A condição do recurso é `StringEqualsIfExists` porque criar com tags chama a ação de etiquetar antes de a tag existir (o `CreateDistributionWithTags` do CloudFront exige `cloudfront:TagResource`). O API Gateway fica sem ação de etiquetar: o recurso `/tags/*` não aceita `aws:ResourceTag`. `cognito-idp:UpdateUserPool` também aceita tags no pedido e trocaria `environment` por fora de `TagOwn`; por isso tem statement próprio, que recusa qualquer pedido com tags (o provider não as envia nessa chamada).
+**Tags.** O escopo por tag só vale se o papel não puder trocar a tag. Etiquetar (`TagOwn`) exige o próprio ambiente no pedido e recusa recurso que já tenha `environment` de outro ambiente; não há ação de tirar etiqueta. A condição do recurso é `StringEqualsIfExists` porque criar com tags chama a ação de etiquetar antes de a tag existir (o `CreateDistributionWithTags` do CloudFront exige `cloudfront:TagResource`). O API Gateway só etiqueta na criação (`ApiTagOnCreate`, #535): o recurso `/tags/*` não aceita `aws:ResourceTag`, então o `Resource` é que delimita. Criar API ou stage com tags pede `POST` em `/tags/<ARN codificado>` de um recurso ainda sem ID; a AWS usa o `*` literal no lugar do ID (`${*}` no IAM), e nenhuma API ou stage existente casa com ele, de modo que o papel não remarca o que é do outro ambiente. Criar o domínio pede `PUT` no ARN do domínio, que o `Resource` fixa no nome exato do ambiente. Os três recursos são `/tags/` mais o ARN codificado de `arn:aws:apigateway:us-east-2::/v2/apis/${*}`, `.../v2/apis/*/stages/${*}` e `.../domainnames/<domínio da API>`. A forma do stage ainda não apareceu num erro real; se a AWS pedir outra, o deploy falha fechado e o erro traz o recurso exato. `cognito-idp:UpdateUserPool` também aceita tags no pedido e trocaria `environment` por fora de `TagOwn`; por isso tem statement próprio, que recusa qualquer pedido com tags (o provider não as envia nessa chamada).
 
 **Certificados.** `acm:RequestCertificate` só vale para os nomes do próprio ambiente (os mesmos da tabela do Route 53 abaixo, sem os `_*`). O ACM reaproveita o CNAME de validação de um nome: sem essa condição, staging obteria um certificado válido para `api.<domínio>`.
 
@@ -171,7 +172,7 @@ O domínio entra pela variável `zone_name`, sem default, a mesma `TF_VAR_zone_n
 **Tarefa manual do autor (#338).** Dois grupos ficaram fora por decisão do autor, porque o dano possível é maior (enfraquecer a CSP de produção, tomar a API de produção pela tag). Criar funciona; alterar falha fechado, com `AccessDenied` no deploy:
 
 - Alterar política de cache, política de cabeçalhos (CSP, HSTS) ou OAC que já existe (`cloudfront:UpdateCachePolicy`, `UpdateResponseHeadersPolicy`, `UpdateOriginAccessControl`): os três tipos não aceitam tag e o ARN é um ID.
-- Etiquetar API, stage ou domínio do API Gateway depois de criados (`apigateway:PUT` e `DELETE` em `/tags/*`): o recurso `/tags/*` não aceita `aws:ResourceTag`.
+- Etiquetar API ou stage do API Gateway que já existem, e remover tag (`apigateway:PUT` e `DELETE` em `/tags/*`): o recurso `/tags/*` não aceita `aws:ResourceTag`. Só a criação com tags (`ApiTagOnCreate`) e o domínio do próprio ambiente (`PUT` no ARN dele) são permitidos.
 
 Quando um PR mudar um desses valores, o autor faz a mesma mudança à mão, com credencial temporária de administrador, **antes** do deploy desse PR; o plano do deploy então não mostra diferença nesse recurso:
 
@@ -191,7 +192,7 @@ Quando um PR mudar um desses valores, o autor faz a mesma mudança à mão, com 
 - Não há chave de condição para o nome de um domínio do API Gateway nem para os aliases de uma distribuição: o papel de um ambiente pode criar um domínio do API Gateway, ou pôr um alias na própria distribuição, com um nome do outro ambiente. O certificado continua restrito por `acm:DomainNames`, e o registro DNS pelo nome: faltando um dos dois, o nome não chega a servir tráfego.
 - O `StringEqualsIfExists` de `TagOwn` se apoia numa regra operacional, sem trava automática: recurso sem a tag `environment` não fica na conta. O autor etiqueta ou remove o que achar sem ela.
 - Atualizações que os módulos não disparam hoje ficam de fora e falham fechado se um dia forem pedidas: `acm:UpdateCertificateOptions`, `cognito-idp:SetUserPoolMfaConfig`, `cognito-idp:AddCustomAttributes` e as ações de tirar etiqueta (remover uma tag do `default_tags`).
-- Nada aqui foi testado contra a AWS. Primeiros suspeitos no primeiro deploy, todos com falha fechada: a herança acima; criar API, stage ou domínio com tags pedir `apigateway:PUT` em `/tags/*`; `aws:ResourceTag` não chegar a `cloudfront:CreateInvalidation`; e `UpdateUserPool` sem tags no pedido apagar as tags do pool.
+- Nada aqui foi testado contra a AWS. Primeiros suspeitos no primeiro deploy, todos com falha fechada: a herança acima; criar API, stage ou domínio com tags pedir `apigateway:PUT` em `/tags/*` (confirmado no primeiro deploy de staging e corrigido na #535 para API e domínio; a forma do stage em `ApiTagOnCreate` ainda não foi vista num erro real); `aws:ResourceTag` não chegar a `cloudfront:CreateInvalidation`; e `UpdateUserPool` sem tags no pedido apagar as tags do pool.
 - `#trivy:ignore:AVD-AWS-0057` na política: `Resource: *` em `CreateTagged`, `CertificateRequest`, `UserPoolDomainDistribution` (risco aceito, #338), `EdgePolicies`, `UserPoolDomainRead` e `ZoneList`, e o `*` no lugar do ID nos demais. Nenhuma ação tem curinga.
 
 ### Negações
@@ -338,6 +339,8 @@ terraform apply bootstrap.tfplan
 ```
 
 Reaplicar depois de uma mudança neste diretório é o mesmo roteiro. Na reaplicação que traz a política `acp-ci-apply-named-<env>` (#167), o `plan` deve mostrar 4 criações (2 políticas e 2 anexos) e 2 atualizações no lugar (a política inline `deny-data` de cada papel), sem `delete` nem `replace`. Na que traz a política `acp-ci-apply-id-<env>` (#169), 5 criações (2 políticas, 2 anexos e o papel vinculado a serviço do API Gateway) e nenhuma atualização; se o papel vinculado já existir na conta, importe-o antes (abaixo) e o plano mostra 4. Na que traz as ações da #338, nenhuma criação e 6 atualizações no lugar: as duas políticas gerenciadas e a inline `deny-guardrails` de cada papel. Aplique o bootstrap **antes** do primeiro apply de um ambiente que use o limite (#165): sem a política, a criação dos papéis das funções falha.
+
+Na reaplicação que traz a #535 (`ApiTagOnCreate`), o `plan` deve mostrar 2 atualizações no lugar: `aws_iam_policy.apply_id["staging"]` e `aws_iam_policy.apply_id["production"]`. Nenhuma criação, nenhum `delete` nem `replace`. Depois dela, reexecute a última execução de `deploy-staging.yml` em `main` (a do commit mais recente, que já traz a correção); um deploy que rodou antes da reaplicação falha fechado no mesmo ponto.
 
 Na reaplicação que traz o bucket de artefatos (#209), o `plan` deve mostrar 12 criações (por ambiente: o bucket, os quatro recursos de configuração dele e a política inline `artifacts`), nenhuma atualização, nenhum `delete` nem `replace`. Depois dela, cadastre de novo as variáveis dos Environments (abaixo), que passam a trazer `TF_VAR_PACKAGE_BUCKET`, e aplique o lifecycle manual nos dois buckets (guardrail 7).
 
