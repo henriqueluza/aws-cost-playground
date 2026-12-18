@@ -58,21 +58,38 @@ def _dimension(value: object) -> Dimension:
     return Dimension(unit, begin, end, usd)
 
 
-def _dimensions(terms: object) -> tuple[Dimension, ...]:
-    """Dimensões do único termo OnDemand, ordenadas por início; outros termos são ignorados."""
+def _other_currency(term: object) -> bool:
+    """Termo cujas dimensões só têm preço em moeda que não é USD (ex.: CNY da China)."""
+    dimensions = _obj(_obj(term).get("priceDimensions"))
+    prices = [_obj(_obj(d).get("pricePerUnit")) for d in dimensions.values()]
+    return bool(prices) and all(p and "USD" not in p for p in prices)
+
+
+def _dimensions(terms: object) -> tuple[Dimension, ...] | None:
+    """Dimensões do único termo OnDemand em USD, ordenadas por início; outros termos são ignorados.
+
+    A resposta real traz, para o mesmo SKU, itens extras só em outra moeda (CNY, termos da
+    China): são descartados. `None` se todos os termos OnDemand são de outra moeda.
+    """
     on_demand = _obj(_obj(terms).get("OnDemand", {}))
-    if len(on_demand) > 1:
+    usd = {key: term for key, term in on_demand.items() if not _other_currency(term)}
+    if on_demand and not usd:
+        return None
+    if len(usd) > 1:
         raise PricingError("mais de um termo OnDemand no produto")
     found = [
         _dimension(item)
-        for term in on_demand.values()
+        for term in usd.values()
         for item in _obj(_obj(term).get("priceDimensions")).values()
     ]
     return tuple(sorted(found, key=lambda x: _num(x.begin)))
 
 
-def parse_product(raw: object) -> Product:
-    """Valida um item do `PriceList` (string JSON, entrada não confiável)."""
+def parse_product(raw: object) -> Product | None:
+    """Valida um item do `PriceList` (string JSON, entrada não confiável).
+
+    `None` para o item que só tem preço em outra moeda que não USD (não é preço do catálogo).
+    """
     if not isinstance(raw, str) or len(raw) > _MAX_RAW:
         raise PricingError(_FORMAT)
     try:
@@ -91,6 +108,8 @@ def parse_product(raw: object) -> Product:
     except PricingError as exc:
         # As mensagens internas são fixas; o SKU já foi validado acima.
         raise PricingError(f"{exc} (SKU {sku})") from None
+    if dimensions is None:
+        return None
     return Product(sku, family, attributes, dimensions)
 
 

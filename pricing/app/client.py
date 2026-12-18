@@ -51,6 +51,8 @@ def fetch_products(client: PricingClient, query: Query, *, max_pages: int = 50) 
                 except PricingError as exc:
                     # Mensagens do parse são fixas (no máximo o SKU validado).
                     raise PricingError(f"{query.service_code}: {exc}") from None
+                if product is None:
+                    continue
                 if product.sku in products:
                     raise PricingError(f"SKU repetido em {query.service_code}: {product.sku}")
                 products[product.sku] = product

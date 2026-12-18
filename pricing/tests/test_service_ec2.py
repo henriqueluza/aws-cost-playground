@@ -181,3 +181,22 @@ def test_generate_matches_versioned_seed(region: str, tmp_path: Path) -> None:
     for price in (*produced["prices"], *seeded["prices"]):
         del price["tiers"]
     assert produced["prices"] == seeded["prices"]
+
+
+@pytest.mark.parametrize("region", REGIONS)
+def test_build_ignores_multi_az_gp3(region: str) -> None:
+    """Resposta real de 18/12/2026: o filtro do gp3 casa o volume comum e o Multi-AZ (2x)."""
+    real = [
+        p
+        for line in (FIXTURES / f"real-ebs-gp3-{region}.jsonl").read_text("utf-8").splitlines()
+        if (p := parse_product(line)) is not None
+    ]
+    assert len(real) == 2
+    assert sum("MULTI_AZ_1" in p.attributes["usagetype"] for p in real) == 1
+    multi = [p for p in real if "MULTI_AZ_1" in p.attributes["usagetype"]]
+    answer = [*fetched(region), *multi]
+    # Sem o filtro de `usagetype`, `single_product` recusava: "mais de um produto da AWS".
+    gp3 = next(p for p in SERVICE.build(region, answer) if p.sku == EBS)
+    assert gp3 == expected(region)[-1]
+    # Só o Multi-AZ na resposta: nenhum preço de gp3 (nunca o Multi-AZ no lugar do comum).
+    assert all(p.sku != EBS for p in SERVICE.build(region, multi))

@@ -1,5 +1,6 @@
 import copy
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -185,3 +186,51 @@ def test_tiers_limit_is_16() -> None:
 def test_tiers_rejects(dims: list[Dimension]) -> None:
     with pytest.raises(PricingError):
         tiers(dims)
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def real_items(name: str) -> list[str]:
+    return (FIXTURES / f"{name}.jsonl").read_text("utf-8").splitlines()
+
+
+@pytest.mark.parametrize(
+    "name", ["real-multiple-terms-cloudwatch", "real-multiple-terms-codepipeline"]
+)
+def test_real_price_list_other_currency_items(name: str) -> None:
+    """Resposta real de 18/12/2026: o mesmo SKU vem em um item USD e em outro só CNY (2 termos)."""
+    usd, cny = real_items(name)
+    assert len(json.loads(cny)["terms"]["OnDemand"]) == 2
+    product = parse_product(usd)
+    assert product is not None
+    assert len(product.dimensions) >= 1
+    assert all(d.usd == "0" and d.unit for d in product.dimensions)
+    assert parse_product(cny) is None
+
+
+def test_two_usd_terms_still_fail() -> None:
+    term = {"priceDimensions": {"R": dim()}}
+    with pytest.raises(PricingError, match="mais de um termo OnDemand"):
+        parse_product(item(terms={"OnDemand": {"A": term, "B": term}}))
+
+
+def test_usd_term_next_to_cny_term_is_kept() -> None:
+    cny = {"priceDimensions": {"R": dim(pricePerUnit={"CNY": "1"})}}
+    product = parse_product(
+        item(terms={"OnDemand": {"A": {"priceDimensions": {"R": dim()}}, "B": cny}})
+    )
+    assert product is not None
+    assert [d.usd for d in product.dimensions] == ["0.0000002"]
+
+
+def test_empty_price_per_unit_still_fails() -> None:
+    term = {"priceDimensions": {"R": dim(pricePerUnit={})}}
+    with pytest.raises(PricingError):
+        parse_product(item(terms={"OnDemand": {"A": term}}))
+
+
+def test_mixed_usd_and_cny_dimensions_in_one_term_still_fail() -> None:
+    term = {"priceDimensions": {"R1": dim(), "R2": dim(pricePerUnit={"CNY": "1"})}}
+    with pytest.raises(PricingError):
+        parse_product(item(terms={"OnDemand": {"A": term}}))

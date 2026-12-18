@@ -210,3 +210,13 @@ def test_botocore_error_has_no_aws_text() -> None:
         fetch_products(FakeClient(pages()), QUERY)
     assert "AmazonEC2" in str(err.value)
     assert "VAZOU" not in str(err.value)
+
+
+def test_other_currency_item_of_same_sku_is_skipped() -> None:
+    cny = json.loads(item("A"))
+    (term,) = cny["terms"]["OnDemand"].values()
+    (dimension,) = term["priceDimensions"].values()
+    dimension["pricePerUnit"] = {"CNY": "1"}
+    with stubbed() as (client, stubber):
+        stubber.add_response("get_products", {"PriceList": [item("A"), json.dumps(cny)]})
+        assert [p.sku for p in fetch_products(client, QUERY)] == ["A"]
