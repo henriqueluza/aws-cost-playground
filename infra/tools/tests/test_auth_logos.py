@@ -27,6 +27,16 @@ class AuthLogosTest(unittest.TestCase):
                 svg = (ASSETS / name).read_text(encoding="utf-8")
                 self.assertEqual(forbidden_attributes(svg), [])
 
+    def test_proporcao_aceita_pelo_cognito(self) -> None:
+        # #538: "Assets of SubType LOGO must have a width:height ratio between 1:1 and 4:1".
+        for name in LOGOS:
+            with self.subTest(logo=name):
+                root = ET.fromstring((ASSETS / name).read_text(encoding="utf-8"))
+                width, height = float(root.attrib["width"]), float(root.attrib["height"])
+                view_width, view_height = (float(v) for v in root.attrib["viewBox"].split()[2:])
+                self.assertEqual(width / height, view_width / view_height, "width/height diferente do viewBox")
+                self.assertTrue(1 <= width / height <= 4, f"proporção {width / height:.2f}:1 fora de 1:1 a 4:1")
+
     def test_detecta_o_atributo_que_o_cognito_recusou(self) -> None:
         svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="x"><path d="M0 0"/></svg>'
         self.assertEqual(forbidden_attributes(svg), ["svg#role", "svg#aria-label"])
