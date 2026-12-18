@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "source": "seed",
-  "generatedAt": "2026-11-25T00:00:00Z",
+  "source": "price-list",
+  "generatedAt": "2026-12-18T05:17:34Z",
   "files": [
     {
       "path": "sa-east-1/alb.json",
