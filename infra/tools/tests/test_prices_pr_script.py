@@ -181,6 +181,27 @@ class PublishScriptTest(unittest.TestCase):
         self.assertEqual(self.tip(), "")
         self.assertEqual([c for c in self.gh_calls() if c.startswith("pr create")], [])
 
+    def test_source_change_with_same_prices_creates_pr(self) -> None:
+        self.write(MANIFEST, '{"source": "price-list", "generated": "b"}\n')
+        self.ok("pr criado")
+        changed = self.git(self.origin, "diff", "--name-only", self.main_sha, self.tip())
+        self.assertEqual(changed.splitlines(), [MANIFEST])
+
+    def test_same_source_as_remote_tip_is_no_change_without_push(self) -> None:
+        self.write(MANIFEST, '{"source": "price-list", "generated": "b"}\n')
+        self.ok("pr criado")
+        tip = self.tip()
+        self.write(MANIFEST, '{"source": "price-list", "generated": "c"}\n')
+        self.ok("sem mudança")
+        self.assertEqual(self.tip(), tip)
+
+    def test_invalid_manifest_fails_without_publishing(self) -> None:
+        self.write(MANIFEST, "{não é json\n")
+        proc = self.publish()
+        self.assert_failed_without_publishing(proc)
+        self.assertIn("manifest.json inválido", proc.stderr)
+        self.assertEqual(self.tip(), "")
+
     def test_same_content_as_remote_tip_is_no_change_without_push(self) -> None:
         self.write(LAMBDA, '{"price": 2}\n')
         self.ok("pr criado")
