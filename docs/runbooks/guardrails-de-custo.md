@@ -94,9 +94,11 @@ IAM → Policies → Create policy → JSON, nome `acp-llm-proxy-corte`:
 }
 ```
 
-Com ela anexada, o proxy perde toda chamada à AWS, exceto escrever log: não lê a chave no SSM e não consome a quota no DynamoDB. A quota é consumida **antes** da chamada à Claude API: é a ordem do ADR ("Fluxo da estimativa de carga", passo 2) e um critério de aceite da rota de estimativa (#62). Por isso a requisição falha antes de chegar à Anthropic, mesmo num ambiente quente que já tenha a chave em memória. Isso só vale se o proxy **falhar fechado**: um erro do DynamoDB ao consumir a quota, inclusive `AccessDenied`, precisa encerrar a requisição sem chamar a LLM (pedido comentado na #62). Durante o corte, `GET /quota`, que também vai para o proxy (#19), falha junto.
+**O que se vê de fato (teste em staging de 18/12/2026, #546):** com a política anexada, a função nem chega a executar. O API Gateway responde **500**, com `integrationError` "The Lambda service returned a 5xx error" (04:33:07), e o log da função não tem linha nenhuma. O efeito de custo é o esperado: o código que chamaria a Anthropic não roda, e `GET /quota`, que também vai para o proxy (#19), falha junto. Para diagnosticar durante um corte, use o log de acesso do API Gateway (`/aws/vendedlogs/apigateway/acp-<prefixo>-http-api`), não o da função.
 
-**O que se vê de fato (teste em staging de 18/12/2026, #546):** a função nem chega a executar. O `Deny` em `NotAction` nega também o que a AWS usa para iniciar a função (as variáveis de ambiente cifradas), e a invocação falha antes do código: o API Gateway responde **500**, com `integrationError` "The Lambda service returned a 5xx error", e o log da função não tem linha nenhuma. O efeito de custo é o mesmo ou melhor, porque o código que chamaria a Anthropic não roda. A ordem quota antes da LLM e a falha fechada continuam valendo para os outros erros. Para diagnosticar durante um corte, use o log de acesso do API Gateway (`/aws/vendedlogs/apigateway/acp-<prefixo>-http-api`), não o da função.
+**Causa provável (hipótese, não verificada):** o `Deny` em `NotAction` nega também o que a AWS usa para iniciar a função (a decifragem das variáveis de ambiente), e a invocação falha antes do código. Observado: o 500 e a ausência de log. Inferido: o motivo.
+
+**Se a função executasse** (por exemplo, se a política mudar), a ordem do ADR ("Fluxo da estimativa de carga", passo 2) manteria a proteção: o proxy não leria a chave no SSM nem consumiria a quota no DynamoDB, e a quota é consumida **antes** da chamada à Claude API (critério de aceite da rota de estimativa, #62). Isso só vale se o proxy **falhar fechado**: um erro do DynamoDB ao consumir a quota, inclusive `AccessDenied`, precisa encerrar a requisição sem chamar a LLM (pedido comentado na #62). O `NotAction` com `logs:*` foi pensado para o diagnóstico, mas no corte observado ele não produz log.
 
 **Teste em staging antes de confiar no corte:**
 
@@ -107,7 +109,7 @@ aws iam attach-role-policy --role-name <papel-llm-proxy-stg> \
 # da função), e o uso no Console da Anthropic não muda.
 aws iam detach-role-policy --role-name <papel-llm-proxy-stg> \
   --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/acp-llm-proxy-corte
-# Depois de uns 15 s, a estimativa seguinte volta com 200.
+# Na tentativa seguinte (o tempo não foi medido), a estimativa volta com 200.
 ```
 
 A mudança de IAM leva alguns segundos para valer. Este teste prova a política, não o Budgets: o teste ponta a ponta fica no fim do passo 5. Se o fluxo do proxy mudar (por exemplo, chamar a LLM antes de consumir a quota), refaça os dois testes.
@@ -278,7 +280,7 @@ Não use `aws lambda update-function-configuration --environment` para isso: o c
 
 ## Reverter o corte do Budgets
 
-**Sintoma:** o e-mail do Budgets avisa que a ação rodou, e os logs do proxy mostram `AccessDenied`.
+**Sintoma:** o e-mail do Budgets avisa que a ação rodou, e o API Gateway responde 500 com `integrationError` "The Lambda service returned a 5xx error" no log de acesso (o log do proxy fica vazio, porque a função não executa). Confirme com `aws iam list-attached-role-policies --role-name <papel-llm-proxy>`: a política `acp-llm-proxy-corte` aparece anexada.
 
 **Atenção:** depois de revertida, o Budgets não avalia mais a ação no resto do período. O corte fica **desarmado até o mês virar**, e o que protege no resto do mês são as quotas, o limite de taxa, o limite do workspace da Anthropic e o interruptor `LLM_ENABLED`.
 
