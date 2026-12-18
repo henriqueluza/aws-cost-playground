@@ -19,12 +19,12 @@ const section = (container: HTMLElement, id: string): HTMLElement => {
 };
 
 describe('/privacidade', () => {
-  it('mostra título, vigência de 10/12/2026 e um índice com todas as seções', () => {
+  it('mostra título, vigência de 18/12/2026 e um índice com todas as seções', () => {
     const { container } = renderPage();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Política de privacidade' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('10/12/2026')).toHaveAttribute('datetime', '2026-12-10');
+    expect(screen.getByText('18/12/2026')).toHaveAttribute('datetime', '2026-12-18');
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
     for (const s of privacyPolicy.sections) {
       expect(within(toc).getByRole('link', { name: s.heading })).toHaveAttribute(
@@ -74,13 +74,19 @@ describe('/privacidade', () => {
     expect(text).toMatch(/por cerca de 25 horas só o identificador/);
   });
 
-  it('diz que nenhum dado vai a provedor de IA enquanto o recurso estiver desligado', () => {
+  it('declara a Anthropic como operadora da estimativa e o que ela recebe', () => {
     const { container } = renderPage();
     const text = section(container, 'terceiros').textContent;
-    expect(text).toMatch(/nenhum dado é enviado a provedor de IA/);
-    expect(text).toMatch(/atualizada antes de o recurso ser ativado/);
     expect(text).toContain('Amazon Web Services');
-    expect(text).not.toMatch(/Anthropic/);
+    expect(text).toMatch(/Usamos dois operadores/);
+    expect(text).toMatch(/Anthropic \(Claude API\)/);
+    expect(text).toMatch(/Recebe a descrição de carga, os tipos de bloco/);
+    expect(text).toMatch(/O serviço não envia o seu e-mail nem o identificador da sua conta/);
+    expect(container.textContent).not.toMatch(/desligad|provedor de IA/);
+    expect(section(container, 'transferencia').textContent).toMatch(/processada pela Anthropic/);
+    expect(section(container, 'finalidades').textContent).toMatch(
+      /Gerar a estimativa automática de uso quando você a pede: execução do contrato de uso do serviço \(art\. 7º, V\)/,
+    );
   });
 
   it('descreve o armazenamento do navegador sem cookies de terceiros', () => {
