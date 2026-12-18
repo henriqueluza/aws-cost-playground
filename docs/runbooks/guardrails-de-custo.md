@@ -94,16 +94,20 @@ IAM → Policies → Create policy → JSON, nome `acp-llm-proxy-corte`:
 }
 ```
 
-Com ela anexada, o proxy perde toda chamada à AWS, exceto escrever log: não lê a chave no SSM e não consome a quota no DynamoDB. A quota é consumida **antes** da chamada à Claude API: é a ordem do ADR ("Fluxo da estimativa de carga", passo 2) e um critério de aceite da rota de estimativa (#62). Por isso a requisição falha antes de chegar à Anthropic, mesmo num ambiente quente que já tenha a chave em memória. Isso só vale se o proxy **falhar fechado**: um erro do DynamoDB ao consumir a quota, inclusive `AccessDenied`, precisa encerrar a requisição sem chamar a LLM (pedido comentado na #62). Os logs continuam, para diagnosticar. Durante o corte, `GET /quota`, que também vai para o proxy (#19), falha junto.
+Com ela anexada, o proxy perde toda chamada à AWS, exceto escrever log: não lê a chave no SSM e não consome a quota no DynamoDB. A quota é consumida **antes** da chamada à Claude API: é a ordem do ADR ("Fluxo da estimativa de carga", passo 2) e um critério de aceite da rota de estimativa (#62). Por isso a requisição falha antes de chegar à Anthropic, mesmo num ambiente quente que já tenha a chave em memória. Isso só vale se o proxy **falhar fechado**: um erro do DynamoDB ao consumir a quota, inclusive `AccessDenied`, precisa encerrar a requisição sem chamar a LLM (pedido comentado na #62). Durante o corte, `GET /quota`, que também vai para o proxy (#19), falha junto.
+
+**O que se vê de fato (teste em staging de 18/12/2026, #546):** a função nem chega a executar. O `Deny` em `NotAction` nega também o que a AWS usa para iniciar a função (as variáveis de ambiente cifradas), e a invocação falha antes do código: o API Gateway responde **500**, com `integrationError` "The Lambda service returned a 5xx error", e o log da função não tem linha nenhuma. O efeito de custo é o mesmo ou melhor, porque o código que chamaria a Anthropic não roda. A ordem quota antes da LLM e a falha fechada continuam valendo para os outros erros. Para diagnosticar durante um corte, use o log de acesso do API Gateway (`/aws/vendedlogs/apigateway/acp-<prefixo>-http-api`), não o da função.
 
 **Teste em staging antes de confiar no corte:**
 
 ```bash
 aws iam attach-role-policy --role-name <papel-llm-proxy-stg> \
   --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/acp-llm-proxy-corte
-# Faça uma estimativa com uma conta de teste: deve falhar, e o uso no Console da Anthropic não muda.
+# Faça uma estimativa com uma conta de teste: deve falhar (500 no log de acesso do API Gateway, sem linha no log
+# da função), e o uso no Console da Anthropic não muda.
 aws iam detach-role-policy --role-name <papel-llm-proxy-stg> \
   --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/acp-llm-proxy-corte
+# Depois de uns 15 s, a estimativa seguinte volta com 200.
 ```
 
 A mudança de IAM leva alguns segundos para valer. Este teste prova a política, não o Budgets: o teste ponta a ponta fica no fim do passo 5. Se o fluxo do proxy mudar (por exemplo, chamar a LLM antes de consumir a quota), refaça os dois testes.
