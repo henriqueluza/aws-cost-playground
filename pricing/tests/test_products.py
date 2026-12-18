@@ -204,7 +204,8 @@ def test_real_price_list_other_currency_items(name: str) -> None:
     assert len(json.loads(cny)["terms"]["OnDemand"]) == 2
     product = parse_product(usd)
     assert product is not None
-    assert [d.unit for d in product.dimensions] and all(d.usd == "0" for d in product.dimensions)
+    assert len(product.dimensions) >= 1
+    assert all(d.usd == "0" and d.unit for d in product.dimensions)
     assert parse_product(cny) is None
 
 
@@ -221,3 +222,15 @@ def test_usd_term_next_to_cny_term_is_kept() -> None:
     )
     assert product is not None
     assert [d.usd for d in product.dimensions] == ["0.0000002"]
+
+
+def test_empty_price_per_unit_still_fails() -> None:
+    term = {"priceDimensions": {"R": dim(pricePerUnit={})}}
+    with pytest.raises(PricingError):
+        parse_product(item(terms={"OnDemand": {"A": term}}))
+
+
+def test_mixed_usd_and_cny_dimensions_in_one_term_still_fail() -> None:
+    term = {"priceDimensions": {"R1": dim(), "R2": dim(pricePerUnit={"CNY": "1"})}}
+    with pytest.raises(PricingError):
+        parse_product(item(terms={"OnDemand": {"A": term}}))
