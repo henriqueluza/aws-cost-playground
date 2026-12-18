@@ -1,9 +1,12 @@
 import type { LegalDocument } from './document';
 
-/** Texto final (Issue #517). Cada afirmação foi conferida no código; a lista está em `docs/handoff/517.md`. */
+/**
+ * Texto final (Issue #517), com a IA ligada na #553. Cada afirmação foi conferida no código; a lista
+ * está em `docs/handoff/517.md` e `docs/handoff/553.md`.
+ */
 export const privacyPolicy: LegalDocument = {
   title: 'Política de privacidade',
-  effective: '2026-12-10',
+  effective: '2026-12-18',
   lead: 'Quais dados o Cost Playground for AWS trata, para quê, onde ficam, por quanto tempo e como você pode apagá-los.',
   sections: [
     {
@@ -45,7 +48,7 @@ export const privacyPolicy: LegalDocument = {
             },
             {
               term: 'Descrição de carga',
-              text: 'O texto em que você descreve o uso esperado. Ele é salvo junto com o design. Não inclua dado pessoal ou sensível neste campo. Hoje a estimativa automática por inteligência artificial está desligada, e nenhum dado vai a um provedor de IA.',
+              text: 'O texto em que você descreve o uso esperado. Ele é salvo junto com o design. Não inclua dado pessoal ou sensível neste campo. Quando você pede a estimativa automática, este texto vai para a Anthropic, como explica a seção sobre compartilhamento.',
             },
             {
               term: 'Contadores de uso',
@@ -71,6 +74,7 @@ export const privacyPolicy: LegalDocument = {
           kind: 'ul',
           items: [
             'Criar e manter a sua conta, e salvar e abrir os seus designs: execução do contrato de uso do serviço (art. 7º, V).',
+            'Gerar a estimativa automática de uso quando você a pede: execução do contrato de uso do serviço (art. 7º, V).',
             'Aplicar o limite diário de estimativas e manter registros técnicos: legítimo interesse em manter o serviço seguro e em evitar abuso e custo descontrolado (art. 7º, IX), com o mínimo de dados.',
           ],
         },
@@ -86,7 +90,7 @@ export const privacyPolicy: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Usamos um operador, que trata os dados só para prestar o serviço:',
+          text: 'Usamos dois operadores, que tratam os dados só para prestar o serviço:',
         },
         {
           kind: 'dl',
@@ -95,11 +99,11 @@ export const privacyPolicy: LegalDocument = {
               term: 'Amazon Web Services (AWS)',
               text: 'Hospeda o site e a API e guarda os dados: Amazon Cognito (e-mail e senha), DynamoDB (designs e contadores), CloudFront e S3 (o site), Lambda e API Gateway (a API) e CloudWatch (registros técnicos). O CloudFront não grava log de acesso.',
             },
+            {
+              term: 'Anthropic (Claude API)',
+              text: 'Gera a estimativa automática de uso, só quando você a pede. Recebe a descrição de carga, os tipos de bloco com as opções escolhidas e as conexões do diagrama. Não recebe o seu e-mail nem o identificador da sua conta. Pela política da Anthropic, os dados enviados pela API não são usados para treinar modelos por padrão.',
+            },
           ],
-        },
-        {
-          kind: 'p',
-          text: 'Enquanto a estimativa por inteligência artificial estiver desligada, nenhum dado é enviado a provedor de IA, e esta política será atualizada antes de o recurso ser ativado.',
         },
         {
           kind: 'p',
@@ -113,7 +117,7 @@ export const privacyPolicy: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'A infraestrutura fica na região us-east-2 da AWS (Ohio, Estados Unidos), fora do Brasil. Por isso há transferência internacional de dados, feita para prestar o serviço que você usa (LGPD, art. 33).',
+          text: 'A infraestrutura fica na região us-east-2 da AWS (Ohio, Estados Unidos), fora do Brasil. Por isso há transferência internacional de dados, feita para prestar o serviço que você usa (LGPD, art. 33). A estimativa automática é processada pela Anthropic, empresa dos Estados Unidos, com a mesma finalidade.',
         },
       ],
     },

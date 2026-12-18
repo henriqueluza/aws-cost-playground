@@ -10,7 +10,7 @@ const CONTACT = 'henriqueluza@gmail.com';
  */
 export const termsOfUse: LegalDocument = {
   title: 'Termos de uso',
-  effective: '2026-12-08',
+  effective: '2026-12-18',
   lead: 'As regras para usar o Cost Playground for AWS, o que ele promete e o que não promete.',
   sections: [
     {
@@ -62,7 +62,7 @@ export const termsOfUse: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Usar o editor, o cálculo e a comparação de designs não exige conta. Salvar designs exige entrar com uma conta, e a estimativa de carga também exigirá quando estiver ativa. O cadastro está fechado: por ora as contas são criadas pelo responsável, e novos cadastros podem abrir mais tarde.',
+          text: 'Usar o editor, o cálculo e a comparação de designs não exige conta. Salvar designs exige entrar com uma conta, e pedir a estimativa de carga também exige. O cadastro está fechado: por ora as contas são criadas pelo responsável, e novos cadastros podem abrir mais tarde.',
         },
         {
           kind: 'p',
@@ -76,11 +76,11 @@ export const termsOfUse: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Hoje a estimativa de carga por inteligência artificial está desligada: nenhum dado é enviado a provedor de IA, e os números de uso vêm dos valores padrão ou do que você alterar à mão. Estes termos e a política de privacidade serão atualizados antes de o recurso ser ativado.',
+          text: 'A estimativa de carga por inteligência artificial usa a Claude API, da Anthropic. Quando você a pede, a descrição de carga, os tipos de bloco com as opções escolhidas e as conexões do diagrama são enviados à Anthropic, como explica a política de privacidade. Não escreva dado pessoal ou sensível na descrição de carga. Sem pedir a estimativa, os números de uso vêm dos valores padrão ou do que você alterar à mão.',
         },
         {
           kind: 'p',
-          text: 'Quando estiver ativa, a estimativa pode errar. Cada valor mostra a origem (estimado pela IA, padrão ou alterado à mão), e o que você alterar à mão prevalece sobre a IA. Revise os números antes de confiar neles.',
+          text: 'A estimativa pode errar. Cada valor mostra a origem (estimado pela IA, padrão ou alterado à mão), e o que você alterar à mão prevalece sobre a IA. Revise os números antes de confiar neles.',
         },
       ],
     },
@@ -95,7 +95,7 @@ export const termsOfUse: LegalDocument = {
         {
           kind: 'ul',
           items: [
-            'Estimativas de carga, quando a estimativa por IA estiver ativa: 5 por dia por conta e 30 por dia no total, somando todas as contas.',
+            'Estimativas de carga por IA: 5 por dia por conta e 30 por dia no total, somando todas as contas.',
             'Designs salvos: até 10 por conta.',
             'Cada design: até 100 blocos.',
             'Descrição de carga: até 2.000 caracteres.',

@@ -24,7 +24,7 @@ describe('/privacidade', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Política de privacidade' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('10/12/2026')).toHaveAttribute('datetime', '2026-12-10');
+    expect(screen.getByText('18/12/2026')).toHaveAttribute('datetime', '2026-12-18');
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
     for (const s of privacyPolicy.sections) {
       expect(within(toc).getByRole('link', { name: s.heading })).toHaveAttribute(
@@ -74,13 +74,17 @@ describe('/privacidade', () => {
     expect(text).toMatch(/por cerca de 25 horas só o identificador/);
   });
 
-  it('diz que nenhum dado vai a provedor de IA enquanto o recurso estiver desligado', () => {
+  it('declara a Anthropic como operadora da estimativa e o que ela recebe', () => {
     const { container } = renderPage();
     const text = section(container, 'terceiros').textContent;
-    expect(text).toMatch(/nenhum dado é enviado a provedor de IA/);
-    expect(text).toMatch(/atualizada antes de o recurso ser ativado/);
     expect(text).toContain('Amazon Web Services');
-    expect(text).not.toMatch(/Anthropic/);
+    expect(text).toMatch(/Usamos dois operadores/);
+    expect(text).toMatch(/Anthropic \(Claude API\)/);
+    expect(text).toMatch(/Recebe a descrição de carga, os tipos de bloco/);
+    expect(text).toMatch(/Não recebe o seu e-mail nem o identificador da sua conta/);
+    expect(text).not.toMatch(/desligad/);
+    expect(section(container, 'transferencia').textContent).toMatch(/processada pela Anthropic/);
+    expect(section(container, 'finalidades').textContent).toMatch(/estimativa automática de uso/);
   });
 
   it('descreve o armazenamento do navegador sem cookies de terceiros', () => {
