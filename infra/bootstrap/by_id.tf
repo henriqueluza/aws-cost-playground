@@ -7,7 +7,7 @@ variable "zone_name" {
   type        = string
 
   # A chave de condição do Route 53 compara nomes normalizados: minúsculas e sem ponto final.
-  # O domínio aparece nove vezes na política de produção: o teto de tamanho a mantém em 6.144.
+  # O domínio aparece dez vezes na política de produção: o teto de tamanho a mantém em 6.144.
   validation {
     condition     = can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.zone_name)) && length(var.zone_name) <= 63
     error_message = "Informe o domínio em minúsculas, sem ponto final e sem curinga, com até 63 caracteres (por exemplo, exemplo.com)."
@@ -42,6 +42,19 @@ locals {
 
   # Certificados nas duas regiões de `local.certificate_regions` (`boundary.tf`).
   certificate_arns = [for r in local.certificate_regions : "arn:aws:acm:${r}:${local.account_id}:certificate/*"]
+
+  # Recurso de tag do API Gateway: `/tags/` seguido do ARN do recurso etiquetado, codificado como
+  # nos erros do primeiro deploy (#535). `${*}` (escrito `$${*}`) é o `*` literal do ARN de
+  # criação, não um curinga: nenhuma API ou stage existente tem `*` no ID ou no nome.
+  api_tag_prefix = "arn:aws:apigateway:${local.region}::/tags/${urlencode("arn:aws:apigateway:${local.region}::/")}"
+  api_domains    = { staging = "api.staging.${var.zone_name}", production = "api.${var.zone_name}" }
+  api_tag_arns = {
+    for env, domain in local.api_domains : env => [
+      "${local.api_tag_prefix}${urlencode("v2/apis/")}$${*}",
+      "${local.api_tag_prefix}${urlencode("v2/apis/")}*${urlencode("/stages/")}$${*}",
+      "${local.api_tag_prefix}${urlencode("domainnames/${domain}")}",
+    ]
+  }
 
   # ARN montado por nome, como `local.apply_named_arn`.
   apply_id_arn = { for env in keys(local.environments) : env => "${local.iam_arn}:policy/acp-ci-apply-id-${env}" }
@@ -179,6 +192,17 @@ resource "aws_iam_policy" "apply_id" {
         Effect    = "Allow"
         Action    = "apigateway:POST"
         Resource  = ["arn:aws:apigateway:${local.region}::/apis", "arn:aws:apigateway:${local.region}::/domainnames"]
+        Condition = { StringEquals = { "aws:RequestTag/environment" = each.key } }
+      },
+      {
+        # Criar API, stage ou domínio com tags pede `POST`/`PUT` no recurso `/tags/<ARN codificado>`
+        # (#535), que não aceita `aws:ResourceTag`. O ARN delimita: o `*` literal (`${*}`) que a
+        # AWS usa para o recurso ainda sem ID e o domínio exato da API do ambiente. Nenhuma API ou
+        # stage existente casa, então o papel não remarca o que é do outro ambiente.
+        Sid       = "ApiTagOnCreate"
+        Effect    = "Allow"
+        Action    = ["apigateway:POST", "apigateway:PUT"]
+        Resource  = local.api_tag_arns[each.key]
         Condition = { StringEquals = { "aws:RequestTag/environment" = each.key } }
       },
       {
